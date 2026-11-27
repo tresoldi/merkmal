@@ -159,7 +159,7 @@ MK_API mk_status mk_registry_add_model_text_n(
  * valid until mk_registry_free; mk_system_kind's string, behind the same
  * signature, is static instead. See docs/guide/c-api.md, Systems. */
 MK_API mk_status mk_system_name(const mk_system *system, const char **out);
-/** One of "categorical", "valued", or "trained", in static storage. Coverage
+/** Either "categorical" or "valued", in static storage. Coverage
  * means different things by kind; see mk_system_segment_distance_ex. */
 MK_API mk_status mk_system_kind(const mk_system *system, const char **out);
 

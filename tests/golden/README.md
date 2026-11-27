@@ -13,7 +13,6 @@ output.
 | `geometry_weighted_distances.tsv` | `tests/c/test_geometry.c` | The same, under each weight preset |
 | `geometry_cases.tsv` | `tests/c/test_geometry.c` (input) | The named feature sets the two files above refer to |
 | `contrast_baseline.tsv` | `tools/contrast_baseline.py --check` | Declared pairs of distinct graphemes at distance zero |
-| `*_full.tsv`, `classfeat_*.tsv`, `*_partitions.tsv` | none | See [Fixtures not replayed](#fixtures-not-replayed) |
 
 `{system}` is each built-in system: `descriptive`, `distinctive`, `phoible`,
 `pbase-hc`, `pbase-jfh`, `pbase-spe` and `pbase-uftc`.
@@ -52,20 +51,6 @@ python tools/regenerate_golden.py
 A `geometry_*` row names feature sets, not graphemes. A new set is first defined
 in `geometry_cases.tsv`.
 
-## Fixtures not replayed
-
-`{system}_features_full.tsv`, `{system}_distances_full.tsv` and the
-`classfeat_*` files were produced by the Python implementation that preceded
-the C library (see the repository history before release 0.9.0). No test
-replays them, and `tools/regenerate_golden.py` does not rewrite them, since
-rewriting them from the C library would remove the record they keep. For most
-graphemes of the categorical and PHOIBLE systems they differ from the output of
-the current library; they are a record, not expectations.
-
-`descriptive_partitions.tsv` and `phoible_partitions.tsv` assign graphemes to
-classes at four levels (`prosody`, `coarse`, `medium`, `fine`). No test or tool reads
-them.
-
 ## `contrast_baseline.tsv`
 
 Not a parity fixture. It lists every pair of distinct graphemes that scores
@@ -97,10 +82,6 @@ systems it is a `name=value` pair (`syllabic=+|voice=-`).
 | GRAPHEME_A | First IPA grapheme |
 | GRAPHEME_B | Second IPA grapheme |
 | DISTANCE | `merkmal.distance(a, b, system=...)`, to 10 decimal places (a few rows at full `repr` precision) |
-
-The archived `classfeat_distances*.tsv` files hold a different quantity, the
-`grapheme_cost` of the earlier Python implementation (a blend of class and
-feature costs).
 
 ### `geometry_cases.tsv`
 

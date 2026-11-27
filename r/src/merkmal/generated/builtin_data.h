@@ -15,8 +15,7 @@
 
 typedef enum mki_system_type {
     MKI_SYSTEM_CATEGORICAL = 1,
-    MKI_SYSTEM_VALUED = 2,
-    MKI_SYSTEM_TRAINED = 3
+    MKI_SYSTEM_VALUED = 2
 } mki_system_type;
 
 /* One inventory row as pointers, and the storage that backs it.

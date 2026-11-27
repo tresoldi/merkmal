@@ -714,9 +714,6 @@ mki_scorer mki_scorer_for(const mki_builtin_system *system)
         return mk_score_valued;
     }
     if (system->kind != MKI_SYSTEM_CATEGORICAL) {
-        /* MKI_SYSTEM_TRAINED names a kind the library has no scorer for.
-         * Saying so here gives callers one answer to test instead of each
-         * guessing what such a kind means. */
         return NULL;
     }
     /* Declared dimensions of its own, so it is scored on those and never reads

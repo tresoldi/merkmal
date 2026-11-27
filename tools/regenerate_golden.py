@@ -21,10 +21,7 @@ needs a CHANGELOG.md entry.
 
 Scope: the fixtures the C tests replay, namely `{model}_features.tsv`,
 `{model}_distances.tsv`, and the geometry fixtures keyed by
-`geometry_cases.tsv`. The `_full` and `classfeat` fixtures are archived output
-of the earlier Python implementation and are left as they are, since
-rewriting them from the C build would remove the record they keep. See
-tests/golden/README.md.
+`geometry_cases.tsv`. See tests/golden/README.md.
 
 With --check, nothing is written and the exit status is 1 if any fixture would
 change or any row would be dropped.
@@ -42,7 +39,6 @@ import merkmal
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests" / "golden"
 
-# classfeat is not a system of the C library; its fixtures are archived.
 SYSTEMS = [
     "descriptive",
     "distinctive",

@@ -349,9 +349,8 @@ mk_status mk_system_segment_distance_with_weights(const mk_system *system, const
 ```
 
 `mk_system_name` and `mk_system_kind` serve a caller that holds a system
-pointer but not the name under which it was looked up. The kind is one of
-`categorical`, `valued` or `trained`; no built-in system is of kind
-`trained`. The kind determines what coverage means: in a valued system it is a
+pointer but not the name under which it was looked up. The kind is
+`categorical` or `valued`. The kind determines what coverage means: in a valued system it is a
 fraction of the declared dimensions, in a categorical one it is 1.0 for any
 pair that reaches a scored dimension. The two functions have the same
 signature but different lifetimes: the name is owned by the registry, the kind

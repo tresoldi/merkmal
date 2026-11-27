@@ -493,29 +493,6 @@ def validate_model_dir(model_dir: Path, expected_name: str | None = None) -> Non
         else:
             error("Missing state_symbols: the meaning of each cell must be declared")
 
-    elif model_type == "trained":
-        if header[0] != "GRAPHEME":
-            error(f"First column should be GRAPHEME, got {header[0]}")
-
-        # weights.json
-        w_path = model_dir / "weights.json"
-        if w_path.exists():
-            ok("weights.json present")
-        else:
-            warn("No weights.json")
-
-        # sound_classes
-        sc = mj.get("sound_classes", {})
-        ok(f"sound_classes: {len(sc)} classes")
-
-        # class_prototypes
-        cp = mj.get("class_prototypes", {})
-        ok(f"class_prototypes: {len(cp)} prototypes")
-
-        # feature_names
-        fn = mj.get("feature_names", [])
-        ok(f"feature_names: {len(fn)} dimensions")
-
     else:
         error(f"Unknown model type: {model_type}")
 

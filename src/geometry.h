@@ -101,9 +101,7 @@ typedef mk_status (*mki_scorer)(
     double *coverage
 );
 
-/* Which scorer a system is scored by. Never NULL for a system the library can
- * score, NULL for one it cannot (MKI_SYSTEM_TRAINED) -- which is the only place
- * the caller has to decide anything.
+/* Which scorer a system is scored by. Never NULL for any registered system.
  *
  * Three scorers, selected here and nowhere else:
  *

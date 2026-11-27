@@ -20,8 +20,6 @@ static const char *mk_kind_name(mki_system_type kind)
         return "categorical";
     case MKI_SYSTEM_VALUED:
         return "valued";
-    case MKI_SYSTEM_TRAINED:
-        return "trained";
     default:
         return "unknown";
     }

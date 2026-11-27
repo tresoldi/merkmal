@@ -22,7 +22,6 @@ Summary of bundled data licenses
   CC-BY-4.0          descriptive, distinctive
   CC-BY-NC-SA-4.0    pbase-hc, pbase-jfh, pbase-spe, pbase-uftc
   CC-BY-SA-3.0       phoible
-  MIT                classfeat
 
 Redistribution consequences
 ---------------------------
@@ -47,21 +46,6 @@ Redistribution consequences
 
 Per-artifact detail
 -------------------
-
-[classfeat]  (data/models/classfeat)
-  artifact_version:        1.0.0
-  upstream_name:           merkmal (first-party)
-  upstream_release:        (n/a)
-  upstream_url:            https://github.com/tresoldi/merkmal
-  upstream_commit_or_doi:  (n/a)
-  retrieved:               (n/a)
-  license_spdx:            MIT
-  citation:                Tresoldi, Tiago. merkmal.
-  transformation:          Hand-authored grapheme/sound-name inventory. The sound names follow standard IPA descriptive terminology as codified by the International Phonetic Association; no CLTS data was used as a source.
-  redistribution_notes:    Same terms as the merkmal source code.
-  sha256(inventory.tsv):   5baef5bb6d8bafb37a6b6f0f5b333cbd3fd60f575fb6955af3234377ef2ca30b
-  sha256(model.json):      090dc40c53d7845e737bd25d8f9738b4371287396abc4e10f64d4082bf503515
-  sha256(weights.json):    ad93e3c032773432c7da34bdb27f8480dcfac8cce945fa72d7a46aed05e6ed01
 
 [descriptive]  (data/models/descriptive)
   artifact_version:        2.0.0

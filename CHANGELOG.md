@@ -21,6 +21,12 @@ commit history, in [docs/](docs/README.md) and in the design records in
   `AbstractSegment.from_grapheme`, `AbstractSegment.covering` and
   `AbstractSegment.columns`.
 
+### Removed
+
+- Uncompiled `data/models/classfeat/`, the unreachable `"trained"` system kind,
+  and the unreplayed pre-0.9.0 golden fixture files (`classfeat_*.tsv`,
+  `*_full.tsv`, `*_partitions.tsv`).
+
 ### Fixed
 
 - Python: `Registry.add_model_text` now validates `manifest` before registering

@@ -81,11 +81,9 @@ static char mk_vector_valued_state(const mk_feature_view *view, const char *feat
     return '\0';
 }
 
-/* Every kind but categorical, MKI_SYSTEM_TRAINED included, which no scorer
- * reads (see mki_scorer_for). */
 static bool mk_vector_is_valued(const mki_builtin_system *builtin)
 {
-    return builtin->kind != MKI_SYSTEM_CATEGORICAL;
+    return builtin->kind == MKI_SYSTEM_VALUED;
 }
 
 static bool mk_vector_uses_scalar_dimensions(const mki_builtin_system *builtin)
