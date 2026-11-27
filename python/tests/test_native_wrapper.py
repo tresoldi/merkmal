@@ -1306,6 +1306,50 @@ def test_cli_machine_modes_are_a_stable_contract(capsys: pytest.CaptureFixture[s
         assert captured.out == ""
         assert captured.err.startswith("error: ")
 
+
+def test_cli_diagnose_fingerprint_node_weights_and_stdin(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io
+    import json
+
+    # --node-weights works before or after distance and is recorded when given.
+    assert main(["--json", "distance", "a¹", "a⁵", "--node-weights", "ignore-tone"]) == 0
+    weighted = json.loads(capsys.readouterr().out)
+    assert weighted["node_weights"] == "ignore-tone"
+    assert weighted["distance"] == 0.0
+    with pytest.raises(SystemExit) as raised:
+        main(["--node-weights", "flat", "features", "p"])
+    assert raised.value.code == 2
+
+    # diagnose handles valid and invalid graphemes without failing exit status.
+    assert main(["--json", "diagnose", "pʰ", "pʰ̳zz"]) == 0
+    diagnosed = json.loads(capsys.readouterr().out)
+    assert [row["ok"] for row in diagnosed["diagnoses"]] == [True, False]
+    assert diagnosed["diagnoses"][1]["valid_prefix"] == "pʰ"
+
+    # diagnose and segment read from piped stdin when '-' or omitted.
+    monkeypatch.setattr("sys.stdin", io.StringIO("p\n<?>"))
+    assert main(["--jsonl", "diagnose"]) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["status"] for row in rows] == ["ok", "source markup, not a sound"]
+
+    monkeypatch.setattr("sys.stdin", io.StringIO("tʃa\n"))
+    assert main(["--system", "descriptive", "--json", "segment", "-"]) == 0
+    seg = json.loads(capsys.readouterr().out)
+    assert seg["segments"] == ["tʃ", "a"]
+
+    # fingerprint prints system or operation provenance.
+    assert main(["--json", "--system", "descriptive", "fingerprint"]) == 0
+    fp = json.loads(capsys.readouterr().out)
+    assert fp["sha256"] == merkmal.system_fingerprint(system="descriptive")[1]
+    assert main(["--json", "fingerprint", "-w", "flat"]) == 0
+    op_fp = json.loads(capsys.readouterr().out)
+    assert op_fp["node_weights"] == "flat"
+    assert op_fp["sha256"] == merkmal.operation_fingerprint(node_weights="flat")[1]
+    assert main(["fingerprint", "-w", "no-such-preset"]) == 1
+    assert capsys.readouterr().out == ""
+
     # The modes are exclusive.
     with pytest.raises(SystemExit):
         main(["--json", "--tsv", "systems"])

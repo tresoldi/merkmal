@@ -10,6 +10,9 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ### Added
 
+- CLI: `merkmal diagnose` (accepting one or more graphemes or newline-separated
+  standard input), `merkmal fingerprint`, `--node-weights` (`-w`) on `distance`
+  and `fingerprint`, and standard-input support on `segment`.
 - Python: `merkmal.inventory(system=)` and `Registry.inventory(system=)`,
   exposing `mk_system_inventory`; `Registry.diagnose`,
   `Registry.distance_with_coverage` (`compatibility_dissimilarity`),

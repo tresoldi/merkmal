@@ -41,6 +41,16 @@ def _add_format_options(parser: argparse.ArgumentParser, default: Any) -> None:
         )
 
 
+def _add_node_weights_option(parser: argparse.ArgumentParser, default: Any) -> None:
+    parser.add_argument(
+        "-w",
+        "--node-weights",
+        dest="node_weights",
+        default=default,
+        help="geometry weight preset name (for distance and fingerprint)",
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Create the parser: global options, then one subcommand."""
     parser = argparse.ArgumentParser(prog="merkmal")
@@ -50,26 +60,52 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help=f"feature system name; defaults to {merkmal.DEFAULT_SYSTEM}",
     )
+    _add_node_weights_option(parser, default=None)
     _add_format_options(parser, default=None)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    commands = {
-        "systems": ("list built-in feature systems", []),
-        "features": ("print features for one grapheme", ["grapheme"]),
-        "distance": ("print segment distance", ["a", "b"]),
-        "normalize": ("normalize one grapheme (independent of the system)", ["grapheme"]),
-        "segment": (
-            "segment IPA text: by base character, or as --system reads it when given",
-            ["text"],
+    systems_cmd = sub.add_parser("systems", help="list built-in feature systems")
+    _add_format_options(systems_cmd, default=argparse.SUPPRESS)
+
+    features_cmd = sub.add_parser("features", help="print features for one grapheme")
+    features_cmd.add_argument("grapheme")
+    _add_format_options(features_cmd, default=argparse.SUPPRESS)
+
+    diagnose_cmd = sub.add_parser(
+        "diagnose",
+        help="diagnose one or more graphemes (or read lines from stdin when '-' or piped)",
+    )
+    diagnose_cmd.add_argument("graphemes", nargs="*")
+    _add_format_options(diagnose_cmd, default=argparse.SUPPRESS)
+
+    distance_cmd = sub.add_parser("distance", help="print segment distance")
+    distance_cmd.add_argument("a")
+    distance_cmd.add_argument("b")
+    _add_node_weights_option(distance_cmd, default=argparse.SUPPRESS)
+    _add_format_options(distance_cmd, default=argparse.SUPPRESS)
+
+    normalize_cmd = sub.add_parser(
+        "normalize", help="normalize one grapheme (independent of the system)"
+    )
+    normalize_cmd.add_argument("grapheme")
+    _add_format_options(normalize_cmd, default=argparse.SUPPRESS)
+
+    segment_cmd = sub.add_parser(
+        "segment",
+        help=(
+            "segment IPA text (or stdin when '-' or piped): "
+            "by base character, or as --system reads it"
         ),
-    }
-    for name, (help_text, positionals) in commands.items():
-        command = sub.add_parser(name, help=help_text)
-        for positional in positionals:
-            command.add_argument(positional)
-        # SUPPRESS: a subcommand that is not given a mode must not reset one
-        # given before the subcommand.
-        _add_format_options(command, default=argparse.SUPPRESS)
+    )
+    segment_cmd.add_argument("text", nargs="?", default=None)
+    _add_format_options(segment_cmd, default=argparse.SUPPRESS)
+
+    fingerprint_cmd = sub.add_parser(
+        "fingerprint",
+        help="print the semantic fingerprint (or operation fingerprint with --node-weights)",
+    )
+    _add_node_weights_option(fingerprint_cmd, default=argparse.SUPPRESS)
+    _add_format_options(fingerprint_cmd, default=argparse.SUPPRESS)
 
     return parser
 
@@ -115,29 +151,86 @@ def _run(args: argparse.Namespace) -> tuple[list[str], dict[str, Any], list[dict
         result = {"system": system, "grapheme": args.grapheme, "features": features}
         records = [{"grapheme": args.grapheme, "feature": f} for f in features]
         return features, result, records
+    if args.command == "diagnose":
+        targets = (
+            [line for line in sys.stdin.read().splitlines() if line]
+            if not args.graphemes or args.graphemes == ["-"]
+            else list(args.graphemes)
+        )
+        records = []
+        lines = []
+        for grapheme in targets:
+            diag = merkmal.diagnose(grapheme, system=system)
+            records.append(
+                {
+                    "system": system,
+                    "grapheme": grapheme,
+                    "ok": diag["ok"],
+                    "status": diag["status"],
+                    "valid_prefix": diag["valid_prefix"],
+                    "offset": diag["offset"],
+                    "offending": diag["offending"],
+                }
+            )
+            if diag["ok"]:
+                lines.append(f"{grapheme}\tok")
+            else:
+                lines.append(
+                    f"{grapheme}\t{diag['status']}"
+                    f"\tvalid_prefix={diag['valid_prefix']!r}"
+                    f"\toffending={diag['offending']!r}"
+                )
+        return lines, {"system": system, "diagnoses": records}, records
     if args.command == "distance":
-        score, coverage, why = merkmal.distance_with_coverage(args.a, args.b, system=system)
-        record = {
-            "system": system,
-            "a": args.a,
-            "b": args.b,
-            "distance": score,
-            "coverage": coverage,
-            "comparability": why,
-        }
-        return [str(merkmal.distance(args.a, args.b, system=system))], record, [record]
+        score, coverage, why = merkmal.distance_with_coverage(
+            args.a, args.b, system=system, node_weights=args.node_weights
+        )
+        record: dict[str, Any] = {"system": system}
+        if args.node_weights is not None:
+            record["node_weights"] = args.node_weights
+        record.update(
+            {
+                "a": args.a,
+                "b": args.b,
+                "distance": score,
+                "coverage": coverage,
+                "comparability": why,
+            }
+        )
+        return [str(score)], record, [record]
     if args.command == "normalize":
         normalized = merkmal.normalize(args.grapheme)
         record = {"input": args.grapheme, "normalized": normalized}
         return [normalized], record, [record]
+    if args.command == "fingerprint":
+        if args.node_weights is None:
+            payload, digest = merkmal.system_fingerprint(system=system)
+            record = {"system": system, "sha256": digest, "payload": payload}
+        else:
+            merkmal.sound_distance([], [], node_weights=args.node_weights)
+            payload, digest = merkmal.operation_fingerprint(
+                system=system, node_weights=args.node_weights
+            )
+            record = {
+                "system": system,
+                "node_weights": args.node_weights,
+                "sha256": digest,
+                "payload": payload,
+            }
+        return [*payload.splitlines(), f"sha256={digest}"], record, [record]
+    text = (
+        sys.stdin.read().rstrip("\r\n")
+        if args.text is None or args.text == "-"
+        else args.text
+    )
     # Orthographic segmentation needs no system; with --system the text is cut
     # as that system reads it, so the option is never silently ignored.
     if args.system is None:
-        segments = list(merkmal.segment_ipa(args.text))
-        result = {"text": args.text, "segments": segments}
+        segments = list(merkmal.segment_ipa(text))
+        result = {"text": text, "segments": segments}
     else:
-        segments = list(merkmal.system_segment_ipa(args.text, system=args.system))
-        result = {"system": args.system, "text": args.text, "segments": segments}
+        segments = list(merkmal.system_segment_ipa(text, system=args.system))
+        result = {"system": args.system, "text": text, "segments": segments}
     records = [{"index": i, "segment": segment} for i, segment in enumerate(segments)]
     return segments, result, records
 
@@ -152,6 +245,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "normalize" and args.system is not None:
         parser.error("normalize does not depend on a system; drop --system")
+    if args.node_weights is not None and args.command not in ("distance", "fingerprint"):
+        parser.error("--node-weights applies only to distance and fingerprint")
+    if args.command == "diagnose" and not args.graphemes and sys.stdin.isatty():
+        parser.error("diagnose requires at least one grapheme or piped standard input")
+    if args.command == "segment" and args.text is None and sys.stdin.isatty():
+        parser.error("segment requires text or piped standard input")
 
     try:
         # Computed in full before anything is written, so a failure leaves

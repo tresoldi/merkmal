@@ -143,16 +143,22 @@ The package installs a `merkmal` command, also available as `python -m merkmal`:
 ```sh
 merkmal systems
 merkmal features p
+merkmal diagnose pʰ "pʰ̳zz"
 merkmal distance ai au
+merkmal distance --node-weights ignore-tone a¹ a⁵
 merkmal normalize ã
 merkmal segment "tʃa pʰa"
+merkmal fingerprint
 merkmal --system phoible features bʰ
 ```
 
 `--system` (`-s`) precedes the subcommand. With it, `segment` cuts the text as
 that system reads it (`system_segment_ipa`); without it, at each base
 character (`segment_ipa`). `normalize` does not depend on a system and refuses
-the option. The default output is meant for
+the option. `--node-weights` (`-w`) selects a geometry weight preset for
+`distance` and `fingerprint` (before or after the subcommand) and is refused by
+other subcommands. `diagnose` and `segment` read from standard input when given
+`-` or when piped without positional text. The default output is meant for
 reading and may change between releases. The machine-readable modes are the
 stable interface; each may be given before or after the subcommand:
 
@@ -168,9 +174,11 @@ Records by subcommand:
 | --- | --- | --- |
 | `systems` | `{"systems": [...]}` | `system` |
 | `features` | `{"system", "grapheme", "features": [...]}` | `grapheme`, `feature` |
-| `distance` | `{"system", "a", "b", "distance", "coverage", "comparability"}` | the same fields |
+| `diagnose` | `{"system", "diagnoses": [...]}` | `system`, `grapheme`, `ok`, `status`, `valid_prefix`, `offset`, `offending` |
+| `distance` | `{"system", "a", "b", "distance", "coverage", "comparability"}` (plus `"node_weights"` when given) | the same fields |
 | `normalize` | `{"input", "normalized"}` | the same fields |
 | `segment` | `{"text", "segments": [...]}`, with `"system"` when given | `index`, `segment` |
+| `fingerprint` | `{"system", "sha256", "payload"}` (plus `"node_weights"` when given) | the same fields |
 
 `system` is the system used: the one named, or `merkmal.DEFAULT_SYSTEM`. Text is
 UTF-8. In TSV, a backslash, tab or newline inside a value is written `\\`, `\t`
