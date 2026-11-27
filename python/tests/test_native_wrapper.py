@@ -493,6 +493,8 @@ def test_registry_and_module_share_one_implementation() -> None:
     # Omitting the system uses the same default on both paths.
     assert registry.get_features("p") == merkmal.get_features("p")
     assert registry.is_segment("a") == merkmal.is_segment("a")
+    assert registry.inventory() == merkmal.inventory()
+    assert "p" in merkmal.inventory("descriptive")
     assert registry.distance("p", "b") == merkmal.distance("p", "b")
     assert registry.list_systems() == merkmal.list_systems()
     assert registry.system_segment_ipa("tʃa") == merkmal.system_segment_ipa("tʃa")
@@ -502,6 +504,67 @@ def test_registry_and_module_share_one_implementation() -> None:
     assert merkmal.distance("p", "b", node_weights="flat") == registry.distance(
         "p", "b", node_weights="flat"
     )
+
+
+def test_registry_methods_and_abstract_segments_work_with_runtime_models() -> None:
+    registry = merkmal.Registry()
+    model_text = (
+        "@model toy\n@type categorical\n"
+        "grapheme p consonant voiceless bilabial stop\n"
+        "grapheme b consonant voiced bilabial stop\n"
+        "grapheme m consonant voiced bilabial nasal\n"
+    )
+    # Invalid manifests fail atomically without registering the model.
+    with pytest.raises(TypeError, match="mapping"):
+        registry.add_model_text(model_text, manifest="bad")  # type: ignore[arg-type]
+    assert "toy" not in registry.list_systems()
+    with pytest.raises(ValueError, match="missing required fields"):
+        registry.add_model_text(model_text, manifest={"name": "toy"})
+    assert "toy" not in registry.list_systems()
+    with pytest.raises(ValueError, match="must match @model"):
+        registry.add_model_text(
+            model_text,
+            manifest={
+                "name": "other",
+                "version": "1.0",
+                "source": "test",
+                "interpretation": "phonemic",
+                "license": "CC0-1.0",
+            },
+        )
+    assert "toy" not in registry.list_systems()
+
+    registry.add_model_text(model_text)
+    assert registry.inventory(system="toy") == ["p", "b", "m"]
+    diag = registry.diagnose("q", system="toy")
+    assert not diag["ok"] and diag["offending"] == "q"
+    cmp = registry.distance_with_coverage("p", "b", system="toy")
+    assert cmp.score > 0.0 and cmp.coverage == 1.0 and cmp.comparability == "ok"
+    assert registry.compatibility_dissimilarity("p", "b", system="toy") == cmp
+    labels = registry.vector_labels(system="toy")
+    vec_p = registry.feature_vector("p", system="toy")
+    assert len(labels) == len(vec_p)
+    assert registry.fixed_space_distance("p", "b", system="toy") > 0.0
+
+    # AbstractSegment supports runtime models on an explicit Registry and refuses
+    # cross-registry comparisons even when system names collide.
+    stop_bundle = merkmal.AbstractSegment.covering(["p", "b"], system="toy", registry=registry)
+    assert stop_bundle.compatible("p") and stop_bundle.compatible("b")
+    assert not stop_bundle.compatible("m")
+    assert set(stop_bundle.compatible_graphemes()) == {"p", "b"}
+    assert stop_bundle.with_cells(voice="+").compatible_graphemes() == ["b"]
+    assert stop_bundle.compare("p").minimum == 0.0
+
+    other_registry = merkmal.Registry()
+    other_registry.add_model_text(model_text)
+    other_bundle = merkmal.AbstractSegment.from_grapheme(
+        "p", system="toy", registry=other_registry
+    )
+    assert other_bundle != merkmal.AbstractSegment.from_grapheme(
+        "p", system="toy", registry=registry
+    )
+    with pytest.raises(ValueError, match="different systems"):
+        stop_bundle.compare(other_bundle)
 
 
 def test_runtime_model_stays_inside_its_registry() -> None:

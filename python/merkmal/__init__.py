@@ -83,6 +83,18 @@ def distance_with_coverage(*args: Any, **kwargs: Any) -> Comparison:
     return Comparison(*_native.distance_with_coverage(*args, **kwargs))
 
 
+def _fixed_space_distance_from_vectors(
+    left: tuple[float, ...], right: tuple[float, ...], labels: tuple[str, ...]
+) -> float:
+    if len(left) != len(right):
+        raise ValueError("feature vectors have different widths")
+    if "components" in labels:
+        parts = labels.index("components")
+        if left[parts] == 0.0 and right[parts] == 0.0:
+            left, right = left[:parts], right[:parts]
+    return float(sum(abs(x - y) for x, y in zip(left, right, strict=True)) / len(left))
+
+
 def fixed_space_distance(
     a: str, b: str, *, system: str | None = None
 ) -> float:
@@ -96,16 +108,13 @@ def fixed_space_distance(
     the pairwise-complete score of ``distance_with_coverage``; a ``NaN`` cell
     (a valued system's unknown) makes the result ``NaN``.
     """
-    left = feature_vector(a, system=system)
-    right = feature_vector(b, system=system)
-    if len(left) != len(right):
-        raise ValueError("feature vectors have different widths")
-    labels = vector_labels(system=system)
-    if "components" in labels:
-        parts = labels.index("components")
-        if left[parts] == 0.0 and right[parts] == 0.0:
-            left, right = left[:parts], right[:parts]
-    return float(sum(abs(x - y) for x, y in zip(left, right, strict=True)) / len(left))
+    return _fixed_space_distance_from_vectors(
+        feature_vector(a, system=system),
+        feature_vector(b, system=system),
+        vector_labels(system=system),
+    )
+
+
 # A name that states the scorer's pairwise-complete semantics, so that the
 # coverage-normalized score is not mistaken for a fixed-space metric. An
 # alias, not a separate calculation.
@@ -114,6 +123,7 @@ feature_vector = _native.feature_vector
 vector_labels = _native.vector_labels
 feature_distance = _native.feature_distance
 get_features = _native.get_features
+inventory = _native.inventory
 is_segment = _native.is_segment
 list_systems = _native.list_systems
 merge_tone_digits = _native.merge_tone_digits
@@ -241,7 +251,7 @@ class Registry:
     def add_model_text(
         self, model_text: str, *, manifest: Mapping[str, Any] | None = None
     ) -> None:
-        """Register a categorical model given in the runtime model format.
+        """Register a model given in the runtime model format.
 
         ``manifest``, if given, is metadata recorded with the model and
         included in ``operation_fingerprint``: a mapping with at least
@@ -250,11 +260,10 @@ class Registry:
         Raises ``ParseError`` (a ``NativeError``) for a model that does not parse,
         ``ValueError`` for a name already registered or for an incomplete or
         mismatched manifest, and ``TypeError`` if ``manifest`` is not a
-        mapping. The model is registered before the
-        manifest is checked, so it stays registered when only the manifest is
-        rejected.
+        JSON-serializable mapping. Manifest validation runs before native
+        registration, so a rejected manifest never leaves the model registered.
         """
-        _native.add_model_text(model_text, registry=self._handle)
+        serialized_manifest: dict[str, Any] | None = None
         if manifest is not None:
             if not isinstance(manifest, Mapping):
                 raise TypeError("manifest must be a mapping")
@@ -262,16 +271,27 @@ class Registry:
             missing = sorted(required - set(manifest))
             if missing:
                 raise ValueError("manifest missing required fields: " + ", ".join(missing))
-            match = re.search(r"(?m)^\s*@model\s+(\S+)", model_text)
-            if match is None or manifest["name"] != match.group(1):
-                raise ValueError("manifest name must match @model")
-            self._manifests[str(manifest["name"])] = json.loads(
-                json.dumps(manifest, ensure_ascii=False, sort_keys=True)
+            if isinstance(model_text, str):
+                match = re.search(r"(?m)^[ \t]*@model[ \t]+(\S+)[ \t]*(?:#.*)?$", model_text)
+                if match is not None and manifest["name"] != match.group(1):
+                    raise ValueError("manifest name must match @model")
+            serialized_manifest = json.loads(
+                json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True)
             )
+        _native.add_model_text(model_text, registry=self._handle)
+        if serialized_manifest is not None:
+            match = re.search(r"(?m)^\s*@model\s+(\S+)", model_text)
+            if match is None or serialized_manifest["name"] != match.group(1):
+                raise ValueError("manifest name must match @model")
+            self._manifests[str(serialized_manifest["name"])] = serialized_manifest
 
     def list_systems(self) -> list[str]:
         """Return the names of built-in and registered systems."""
         return cast("list[str]", _native.list_systems(registry=self._handle))
+
+    def inventory(self, *, system: str | None = None) -> list[str]:
+        """Return the listed graphemes of ``system``, in inventory order."""
+        return cast("list[str]", _native.inventory(system=system, registry=self._handle))
 
     def get_features(self, grapheme: str, *, system: str | None = None) -> frozenset[str]:
         """Return the feature set for ``grapheme`` in ``system``."""
@@ -285,6 +305,13 @@ class Registry:
         return cast(
             "bool",
             _native.is_segment(grapheme, system=system, registry=self._handle),
+        )
+
+    def diagnose(self, grapheme: str, *, system: str | None = None) -> dict[str, Any]:
+        """Return the resolution diagnosis for ``grapheme`` in ``system``."""
+        return cast(
+            "dict[str, Any]",
+            _native.diagnose(grapheme, system=system, registry=self._handle),
         )
 
     def distance(
@@ -301,6 +328,49 @@ class Registry:
             _native.distance(
                 a, b, system=system, node_weights=node_weights, registry=self._handle
             ),
+        )
+
+    def distance_with_coverage(
+        self,
+        a: str,
+        b: str,
+        *,
+        system: str | None = None,
+        node_weights: str | None = None,
+    ) -> Comparison:
+        """Return the dissimilarity of two graphemes with its coverage."""
+        return Comparison(
+            *_native.distance_with_coverage(
+                a, b, system=system, node_weights=node_weights, registry=self._handle
+            )
+        )
+
+    compatibility_dissimilarity = distance_with_coverage
+
+    def feature_vector(
+        self, grapheme: str, *, system: str | None = None
+    ) -> tuple[float, ...]:
+        """Return the fixed-width numeric vector for ``grapheme`` in ``system``."""
+        return cast(
+            "tuple[float, ...]",
+            _native.feature_vector(grapheme, system=system, registry=self._handle),
+        )
+
+    def vector_labels(self, *, system: str | None = None) -> tuple[str, ...]:
+        """Return the column names of ``feature_vector`` for ``system``."""
+        return cast(
+            "tuple[str, ...]",
+            _native.vector_labels(system=system, registry=self._handle),
+        )
+
+    def fixed_space_distance(
+        self, a: str, b: str, *, system: str | None = None
+    ) -> float:
+        """Return the mean absolute difference of two graphemes' feature vectors."""
+        return _fixed_space_distance_from_vectors(
+            self.feature_vector(a, system=system),
+            self.feature_vector(b, system=system),
+            self.vector_labels(system=system),
         )
 
     def system_segment_ipa(self, ipa: str, *, system: str | None = None) -> list[str]:
@@ -405,26 +475,58 @@ class AbstractSegment:
     See docs/method/abstract-segments.md.
     """
 
-    __slots__ = ("system", "text")
+    __slots__ = ("_registry", "system", "text")
 
-    def __init__(self, text: str = "", *, system: str | None = None) -> None:
+    def __init__(
+        self,
+        text: str = "",
+        *,
+        system: str | None = None,
+        registry: Registry | None = None,
+    ) -> None:
+        self._registry = registry
         self.system = system or DEFAULT_SYSTEM
-        self.text = _native.bundle_parse(text, system=self.system)
+        self.text = _native.bundle_parse(
+            text,
+            system=self.system,
+            registry=None if registry is None else registry._handle,
+        )
+
+    def _registry_handle(self) -> Any:
+        return None if self._registry is None else self._registry._handle
 
     @classmethod
-    def from_grapheme(cls, grapheme: str, *, system: str | None = None) -> AbstractSegment:
+    def from_grapheme(
+        cls,
+        grapheme: str,
+        *,
+        system: str | None = None,
+        registry: Registry | None = None,
+    ) -> AbstractSegment:
         """The fully specified bundle of a grapheme.
 
         Raises ``NotImplementedError`` for a tone or a synthesized cluster,
         neither of which is one feature set on the segmental tier.
         """
         segment = cls.__new__(cls)
+        segment._registry = registry
         segment.system = system or DEFAULT_SYSTEM
-        segment.text = _native.bundle_parse(grapheme, system=segment.system, from_grapheme=True)
+        segment.text = _native.bundle_parse(
+            grapheme,
+            system=segment.system,
+            registry=None if registry is None else registry._handle,
+            from_grapheme=True,
+        )
         return segment
 
     @classmethod
-    def covering(cls, graphemes: list[str], *, system: str | None = None) -> AbstractSegment:
+    def covering(
+        cls,
+        graphemes: list[str],
+        *,
+        system: str | None = None,
+        registry: Registry | None = None,
+    ) -> AbstractSegment:
         """The smallest bundle whose completions include every grapheme given.
 
         Per column, the union of the graphemes' values. A node group whose
@@ -435,8 +537,10 @@ class AbstractSegment:
         if not graphemes:
             raise ValueError("covering: no graphemes")
         system = system or DEFAULT_SYSTEM
-        values = dict(cls.columns(system=system))
-        members = [cls.from_grapheme(g, system=system).cells for g in graphemes]
+        values = dict(cls.columns(system=system, registry=registry))
+        members = [
+            cls.from_grapheme(g, system=system, registry=registry).cells for g in graphemes
+        ]
         cells: dict[str, str] = {}
         for column, domain in values.items():
             applies: set[str] = set()
@@ -464,12 +568,24 @@ class AbstractSegment:
             if na:
                 cell = f"{cell}|0" if cell else "0"
             cells[column] = cell
-        return cls(";".join(f"{k}={v}" for k, v in cells.items()), system=system)
+        return cls(
+            ";".join(f"{k}={v}" for k, v in cells.items()),
+            system=system,
+            registry=registry,
+        )
 
     @staticmethod
-    def columns(*, system: str | None = None) -> list[tuple[str, list[str]]]:
+    def columns(
+        *, system: str | None = None, registry: Registry | None = None
+    ) -> list[tuple[str, list[str]]]:
         """Column names and the values each can take, in order."""
-        return cast("list[tuple[str, list[str]]]", _native.bundle_columns(system=system))
+        return cast(
+            "list[tuple[str, list[str]]]",
+            _native.bundle_columns(
+                system=system,
+                registry=None if registry is None else registry._handle,
+            ),
+        )
 
     @property
     def cells(self) -> dict[str, str]:
@@ -480,7 +596,7 @@ class AbstractSegment:
         """A copy with some cells replaced (keyword names are column names)."""
         merged = self.cells | cells
         text = ";".join(f"{k}={v}" for k, v in merged.items())
-        return AbstractSegment(text, system=self.system)
+        return AbstractSegment(text, system=self.system, registry=self._registry)
 
     def compare(
         self,
@@ -493,22 +609,35 @@ class AbstractSegment:
 
         ``node_weights`` names a weight preset, as in ``distance``; ``weights``
         is its former name and is deprecated. Raises ``ValueError`` if the
-        bundles belong to different systems.
+        bundles belong to different systems or registries.
         """
         node_weights = _node_weights_argument(node_weights, weights, "compare")
         if isinstance(other, str):
-            other = AbstractSegment.from_grapheme(other, system=self.system)
-        if other.system != self.system:
+            other = AbstractSegment.from_grapheme(
+                other, system=self.system, registry=self._registry
+            )
+        if other.system != self.system or other._registry is not self._registry:
             raise ValueError("compare: abstract segments of different systems")
         return BundleComparison(
             *_native.bundle_compare(
-                self.text, other.text, system=self.system, node_weights=node_weights
+                self.text,
+                other.text,
+                system=self.system,
+                registry=self._registry_handle(),
+                node_weights=node_weights,
             )
         )
 
     def compatible(self, grapheme: str) -> bool:
         """Whether the grapheme is one of this bundle's completions."""
-        return bool(_native.bundle_compatible(self.text, grapheme, system=self.system))
+        return bool(
+            _native.bundle_compatible(
+                self.text,
+                grapheme,
+                system=self.system,
+                registry=self._registry_handle(),
+            )
+        )
 
     def compatible_graphemes(
         self, *, node_weights: str | None = None, weights: str | None = None
@@ -522,17 +651,24 @@ class AbstractSegment:
         return cast(
             "list[str]",
             _native.bundle_compatible_graphemes(
-                self.text, system=self.system, node_weights=node_weights
+                self.text,
+                system=self.system,
+                registry=self._registry_handle(),
+                node_weights=node_weights,
             ),
         )
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, AbstractSegment):
             return False
-        return (self.system, self.text) == (other.system, other.text)
+        return (self._registry, self.system, self.text) == (
+            other._registry,
+            other.system,
+            other.text,
+        )
 
     def __hash__(self) -> int:
-        return hash((self.system, self.text))
+        return hash((self._registry, self.system, self.text))
 
     def __repr__(self) -> str:
         specified = {k: v for k, v in self.cells.items() if v != "*"}
@@ -558,6 +694,7 @@ __all__ = [
     "GeometryError",
     "feature_vector",
     "get_features",
+    "inventory",
     "HAVE_UTF8PROC",
     "UNICODE_VERSION",
     "DATA_PROFILE",

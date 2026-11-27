@@ -39,6 +39,7 @@ Every function that takes `system` uses `merkmal.DEFAULT_SYSTEM`
 | Function | Result |
 | --- | --- |
 | `list_systems()` | Names of the available systems |
+| `inventory(system=)` | Listed graphemes of a system, in inventory order |
 | `get_features(g, system=)` | Feature labels of a grapheme |
 | `is_segment(g, system=)` | Whether the system recognizes a grapheme; does not raise for unknown input |
 | `diagnose(g, system=)` | Why a grapheme is refused: status, valid prefix, offending text |
@@ -120,15 +121,20 @@ grapheme X consonant voiceless bilabial stop
 registry.get_features("X", system="toy")
 ```
 
-A `Registry` provides `list_systems`, `get_features`, `is_segment`, `distance`,
-`system_segment_ipa`, `system_fingerprint`, `operation_fingerprint`,
-`model_manifest` and `add_model_text`. Each is the module-level function of the
-same name, applied to that registry; the other functions read the built-in
-systems only. The native registry lives as long as the object.
+A `Registry` provides `list_systems`, `inventory`, `get_features`, `is_segment`,
+`diagnose`, `distance`, `distance_with_coverage` (alias
+`compatibility_dissimilarity`), `feature_vector`, `vector_labels`,
+`fixed_space_distance`, `system_segment_ipa`, `system_fingerprint`,
+`operation_fingerprint`, `model_manifest` and `add_model_text`. Each is the
+module-level function of the same name, applied to that registry. `AbstractSegment`
+and its class methods (`from_grapheme`, `covering`, `columns`) also accept
+`registry=` for bundles over a runtime model. The native registry lives as long
+as the object.
 Module-level functions use a shared registry of the built-in systems only, so a
 model added to a `Registry` is visible only through it. A name that is already
-registered raises `ValueError`. The format is described in
-`docs/guide/runtime-model-format.md` in the repository.
+registered raises `ValueError`; `manifest` validation runs before native
+registration, so a rejected manifest never leaves the model registered. The
+format is described in `docs/guide/runtime-model-format.md` in the repository.
 
 ## Command line
 

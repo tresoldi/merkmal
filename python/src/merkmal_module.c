@@ -396,6 +396,50 @@ static PyObject *py_list_systems(PyObject *self, PyObject *args, PyObject *kwarg
     return result;
 }
 
+static PyObject *py_inventory(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"system", "registry", NULL};
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *system_name = default_system_name;
+    mk_registry *registry;
+    const mk_system *system;
+    mk_string_list *graphemes = NULL;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "|OO:inventory", keywords, &system_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "inventory");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "inventory");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_inventory(system, &graphemes);
+    if (status != MK_OK) {
+        status_error(status, "inventory");
+        goto done;
+    }
+    result = py_string_list_to_list(graphemes);
+
+done:
+    mk_string_list_free(graphemes);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_get_features(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {"grapheme", "system", "registry", NULL};
@@ -1534,6 +1578,8 @@ static PyMethodDef methods[] = {
      "bundle_compatible_graphemes(text, system=None, registry=None, weights=None) -> list[str]"},
     {"list_systems", (PyCFunction)py_list_systems, METH_VARARGS | METH_KEYWORDS,
      "List the systems in a registry."},
+    {"inventory", (PyCFunction)py_inventory, METH_VARARGS | METH_KEYWORDS,
+     "inventory(system=None, registry=None) -> list[str]"},
     {"diagnose", (PyCFunction)py_diagnose, METH_VARARGS | METH_KEYWORDS,
      "diagnose(grapheme, system=None, registry=None) -> dict"},
     {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,

@@ -8,8 +8,21 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ## Unreleased
 
+### Added
+
+- Python: `merkmal.inventory(system=)` and `Registry.inventory(system=)`,
+  exposing `mk_system_inventory`; `Registry.diagnose`,
+  `Registry.distance_with_coverage` (`compatibility_dissimilarity`),
+  `Registry.feature_vector`, `Registry.vector_labels` and
+  `Registry.fixed_space_distance`; and `registry=` on `AbstractSegment`,
+  `AbstractSegment.from_grapheme`, `AbstractSegment.covering` and
+  `AbstractSegment.columns`.
+
 ### Fixed
 
+- Python: `Registry.add_model_text` now validates `manifest` before registering
+  the model in the native registry, so an invalid or mismatched manifest no
+  longer leaves the model partially registered without its provenance metadata.
 - Python: `Geometry.distance` and `geometry_distance` now score feature sets
   with the same semantics as the C leaf scorer (`mk_score_leaf`): untouched
   dimensions are omitted rather than counted as agreements, negative leaf
