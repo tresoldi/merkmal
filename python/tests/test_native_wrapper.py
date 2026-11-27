@@ -608,6 +608,49 @@ def test_alternative_geometry_is_explicit_and_fingerprinted() -> None:
     assert len(digest) == 64
 
 
+@requires_checkout
+def test_loaded_geometry_matches_native_leaf_scorer() -> None:
+    geometry = merkmal.load_geometry(
+        Path(__file__).resolve().parents[2] / "data" / "geometries" / "clements-hume.json"
+    )
+    pairs = [
+        ("p", "b"),
+        ("p", "t"),
+        ("p", "pʰ"),
+        ("a", "aː"),
+        ("a", "i"),
+        ("a¹", "a⁵"),
+        ("a¹⁵", "a⁵¹"),
+        ("s", "ʃ"),
+        ("ǃ", "ǂ"),
+    ]
+    presets = (
+        None,
+        "flat",
+        "ignore-tone",
+        "ignore-prosodic",
+        "ignore-length",
+        "segmental",
+        "tone-only",
+        "tone-heavy",
+    )
+    for left, right in pairs:
+        fa = merkmal.get_features(left, system="descriptive")
+        fb = merkmal.get_features(right, system="descriptive")
+        for preset in presets:
+            expected = merkmal.sound_distance(fa, fb, node_weights=preset)
+            actual = geometry.distance(fa, fb, preset=preset)
+            assert actual == pytest.approx(expected, abs=1e-12), (left, right, preset)
+
+    # A negative pole against an unmarked set is a half-step, not 0.0.
+    assert geometry.distance(["voiceless"], []) == pytest.approx(
+        merkmal.sound_distance(["voiceless"], []), abs=1e-12
+    )
+    assert geometry.distance(["voiceless"], []) == pytest.approx(0.5, abs=1e-12)
+    with pytest.raises(merkmal.GeometryError):
+        geometry.distance([], [], preset="no-such-preset")
+
+
 def test_diagnose_says_where_a_grapheme_went_wrong() -> None:
     """Checking transcriptions is the workflow a validated inventory should be
     best at, and there the diagnosis is the product. "Unknown grapheme" does not

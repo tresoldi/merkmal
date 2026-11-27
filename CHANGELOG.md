@@ -6,6 +6,20 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## Unreleased
+
+### Fixed
+
+- Python: `Geometry.distance` and `geometry_distance` now score feature sets
+  with the same semantics as the C leaf scorer (`mk_score_leaf`): untouched
+  dimensions are omitted rather than counted as agreements, negative leaf
+  features score 0.5 against an unmarked feature set instead of 0.0, unary
+  leaves score 1.0 when present on one side only, `feature_to_node` labels are
+  grouped once per touched node at `1 / depth` without double-counting leaf or
+  scale labels, ordinal scales apply `default_level` when one side is marked,
+  and weight presets propagate from ancestor nodes and treat `__flat__` as unit
+  dimension weights.
+
 ## 0.12.0 (2026-11-26)
 
 ### Added
