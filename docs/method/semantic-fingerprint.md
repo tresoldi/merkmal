@@ -75,11 +75,13 @@ include:
 These belong to the provenance of the result and must be recorded alongside
 the digest.
 
-The resolver, tone and comparison policies, the scorer and the geometry name
-are fixed identifiers compiled into the library, not hashes of the code that
-implements them. The payload therefore detects a change to the data files, but
-not a change to that code made without a change of identifier. Typological
-sampling is outside the scope of a system identity.
+The resolver, tone and comparison policy names, the scorer and the geometry
+name identify algorithmic families rather than hashes of the C implementation.
+Code changes that alter resolved feature sets or distances move the fingerprint
+through `behavior_version`, which `tools/regenerate_golden.py --check` enforces
+against the golden fixtures; internal refactors that preserve all golden
+outputs leave both `behavior_version` and the policy names unchanged.
+Typological sampling is outside the scope of a system identity.
 
 ## Operation fingerprints
 

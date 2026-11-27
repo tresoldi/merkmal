@@ -199,7 +199,10 @@ rows of a runtime model. The derivation is:
 - `obstruent` for a stop, fricative, affricate, click or implosive that is not
   nasal, `sonorant` otherwise for a nasal, lateral, approximant, trill, tap or
   vowel (so the lateral fricatives and affricates `ɬ ɮ tɬ` are obstruents);
-  `continuant` or `non-continuant`, from the manner;
+  `continuant` (fricative, approximant, trill, vowel) or `non-continuant`
+  (stop, affricate, nasal, click, implosive), from the manner, while `tap`
+  (`ɾ ɽ ⱱ`) receives neither and therefore lies at a half-step on `continuant`
+  from both stops and trills;
 - `anterior` or `non-anterior`, `distributed` or `non-distributed`, from the
   coronal place;
 - the articulator features `labial`, `coronal`, `dorsal` and `guttural`, from
