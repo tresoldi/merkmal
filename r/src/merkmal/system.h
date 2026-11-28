@@ -7,17 +7,17 @@
 #include "merkmal.h"
 
 #include "generated/builtin_data.h"
+#include "model_text.h"
 
 struct mk_system {
     /* Points at `owned` when `owns` is set, and at a compiled-in table
      * otherwise. Everything downstream reads only through this. */
     const mki_builtin_system *builtin;
     mki_builtin_system owned;
-    /* The allocation `owned.name` borrows, and NULL unless `owns`. It is held
-     * separately because mki_builtin_system::name is const -- it names a string
-     * literal for a compiled system -- and the destructor should not have to
-     * cast that away to free what this struct allocated. */
+    /* Mutable allocations borrowed by `owned` when `owns` is set, kept here so
+     * the destructor frees them without casting away const. */
     char *owned_name;
+    mki_owned_valued owned_valued;
     bool owns;
 };
 

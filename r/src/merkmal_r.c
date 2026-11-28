@@ -14,6 +14,7 @@
 #define R_NO_REMAP
 #include <R.h>
 #include <Rinternals.h>
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -393,6 +394,9 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
     const mk_system *sys = get_system(reg, system);
     const char *preset = optional_string(weights, "node_weights");
     R_xlen_t n = XLENGTH(x);
+    if (n > INT_MAX) {
+        Rf_error("merkmal: input exceeds R matrix row limit");
+    }
     SEXP m = PROTECT(Rf_allocMatrix(REALSXP, (int)n, (int)n));
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
@@ -452,6 +456,9 @@ SEXP r_mk_feature_vectors(SEXP reg, SEXP system, SEXP x)
     double *row;
     if (status != MK_OK) {
         fail_status(status, "vector width");
+    }
+    if (n > INT_MAX || width > (size_t)INT_MAX) {
+        Rf_error("merkmal: input exceeds R matrix dimension limit");
     }
     m = PROTECT(Rf_allocMatrix(REALSXP, (int)n, (int)width));
     st = PROTECT(Rf_allocVector(STRSXP, n));

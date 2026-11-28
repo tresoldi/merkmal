@@ -14,13 +14,37 @@
 
 #include <stddef.h>
 
+/* Heap storage backing a runtime `@type valued` system's `mki_builtin_system`
+ * pointers, kept unqualified here so the destructor frees every allocation
+ * without casting away const. */
+typedef struct mki_owned_valued_effect {
+    char *modifier;
+    const char **feature_views;
+    char *states;
+    size_t feature_count;
+} mki_owned_valued_effect;
+
+typedef struct mki_owned_valued {
+    char **feature_names;
+    char **node_names;
+    mki_feature_node_map *geometry_map;
+    double *dimension_weights;
+    size_t feature_count;
+    mki_owned_valued_effect *effect_storage;
+    mki_valued_effect *effects;
+    size_t effect_count;
+} mki_owned_valued;
+
 /* A parsed model, before it is installed into a registry. On MK_OK the caller
- * owns `name` and `entries` and releases them with mki_parsed_model_clear;
- * mki_parse_model_text leaves nothing allocated in it on failure. */
+ * owns `name`, `entries`, and `valued`, and releases them with
+ * mki_parsed_model_clear; mki_parse_model_text leaves nothing allocated in it
+ * on failure. */
 typedef struct mki_parsed_model {
     char *name;
+    mki_system_type kind;
     mki_builtin_entry *entries;
     size_t entry_count;
+    mki_owned_valued valued;
 } mki_parsed_model;
 
 /* Parses and validates `model_text`.
@@ -60,6 +84,9 @@ mk_status mki_parse_model_text_n(
     mki_parsed_model *out,
     char **diagnostic
 );
+
+/* Frees the owned valued tables of a runtime model and zeroes `*valued`. */
+void mki_owned_valued_clear(mki_owned_valued *valued);
 
 /* Frees whatever a parsed model owns and zeroes it. Safe on a zeroed struct,
  * and safe to call twice. */

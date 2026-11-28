@@ -409,5 +409,37 @@ int main(void)
     failed |= check_unterminated_and_embedded_nul();
     failed |= check_wide_row_fingerprint();
     failed |= check_format_version();
+    {
+        static const struct {
+            const char *model;
+            mk_status expected;
+        } valued_bad[] = {
+            {"@model v1\n@type valued\ngrapheme p voice=-\n", MK_ERR_PARSE},
+            {"@model v2\n@type valued\n@feature voice NoSuchNode\ngrapheme p voice=-\n", MK_ERR_PARSE},
+            {"@model v3\n@type valued\n@feature voice Laryngeal\ngrapheme p undeclared=+\n", MK_ERR_PARSE},
+            {"@model v4\n@type valued\n@feature voice Laryngeal\ngrapheme p voice=z\n", MK_ERR_PARSE},
+            {"@model v5\n@type valued\n@feature voice Laryngeal\ngrapheme p voice=+ voice=-\n", MK_ERR_PARSE},
+            {"@model v6\n@type valued\n@feature voice Laryngeal\ngrapheme p voice=?\n", MK_ERR_PARSE},
+            {"@model v7\n@type categorical\n@feature voice Laryngeal\ngrapheme p consonant stop\n", MK_ERR_PARSE},
+        };
+        size_t k;
+
+        for (k = 0; k < sizeof(valued_bad) / sizeof(valued_bad[0]); k++) {
+            mk_registry *vreg = NULL;
+            char *diag = NULL;
+            mk_status st;
+
+            if (mk_registry_new_builtin(&vreg) != MK_OK) {
+                return 1;
+            }
+            st = mk_registry_add_model_text_ex(vreg, valued_bad[k].model, &diag);
+            if (st != valued_bad[k].expected || diag == NULL) {
+                fprintf(stderr, "valued_bad[%zu]: got %s, diag=%s\n", k, mk_status_string(st), diag ? diag : "(null)");
+                failed = 1;
+            }
+            mk_string_free(diag);
+            mk_registry_free(vreg);
+        }
+    }
     return failed ? 1 : 0;
 }

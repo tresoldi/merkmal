@@ -57,6 +57,7 @@ static void mk_free_owned_system(mk_system *system)
         free(entry->features);
     }
     free(system->owned.entries);
+    mki_owned_valued_clear(&system->owned_valued);
     system->builtin = NULL;
     system->owned_name = NULL;
     memset(&system->owned, 0, sizeof(system->owned));
@@ -263,9 +264,15 @@ mk_status mk_registry_add_model_text_n(
      * that every reader sees. */
     slot->owned_name = model.name;
     slot->owned.name = model.name;
-    slot->owned.kind = MKI_SYSTEM_CATEGORICAL;
+    slot->owned.kind = model.kind;
     slot->owned.entries = model.entries;
     slot->owned.entry_count = model.entry_count;
+    slot->owned_valued = model.valued;
+    slot->owned.geometry_map = slot->owned_valued.geometry_map;
+    slot->owned.geometry_map_count = slot->owned_valued.feature_count;
+    slot->owned.dimension_weights = slot->owned_valued.dimension_weights;
+    slot->owned.valued_effects = slot->owned_valued.effects;
+    slot->owned.valued_effect_count = slot->owned_valued.effect_count;
     slot->builtin = &slot->owned;
     slot->owns = true;
     registry->system_count++;

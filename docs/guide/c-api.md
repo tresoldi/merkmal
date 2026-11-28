@@ -315,12 +315,14 @@ system up by name, a second system under an existing name would be
 unreachable; the caller can instead rename the model and retry. A runtime
 model therefore cannot replace a built-in system by reusing its name.
 
-Runtime models are validated strictly unless they declare `@validation
-permissive`: every feature must be known to the geometry, every grapheme must
-carry a feature that is scored, graphemes must be unique, and unrecognized
-lines are rejected. Without this check, a model whose features the geometry
-does not know would register and then return `0.0` for every comparison,
-which cannot be told apart from "these segments are identical".
+Runtime models (`@type categorical` or `@type valued`) are validated strictly
+unless they declare `@validation permissive`: every categorical feature must be
+known to the geometry (and every `@feature` in a valued model must name a real
+geometry node), every grapheme must carry a feature that is scored, graphemes
+must be unique, and unrecognized lines are rejected. Without this check, a
+model whose features the geometry does not know would register and then return
+`0.0` for every comparison, which cannot be told apart from "these segments are
+identical".
 `mk_registry_add_model_text_ex` returns, on failure, an owned diagnostic
 naming the offending line and token; it is freed with `mk_string_free`.
 

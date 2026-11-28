@@ -10,6 +10,10 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ### Added
 
+- C, Python, R and WebAssembly: runtime `@type valued` models in
+  `mk_registry_add_model_text` (with `@feature FEATURE NODE` declarations,
+  `FEATURE=STATE` grapheme rows, full feature-vector and `mk_bundle` support,
+  and inventory-learned diacritic effects).
 - CLI: `merkmal diagnose` (accepting one or more graphemes or newline-separated
   standard input), `merkmal fingerprint`, `--node-weights` (`-w`) on `distance`
   and `fingerprint`, and standard-input support on `segment`.
@@ -29,6 +33,10 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ### Fixed
 
+- WebAssembly and R bindings: `web/merkmal_wasm.c` now serializes floating-point
+  values with `%.15g` instead of `%.6g` and requires whitespace after `@model`
+  when extracting registered model names; `r/src/merkmal_r.c` checks `INT_MAX`
+  before allocating R matrices.
 - Python: `Registry.add_model_text` now validates `manifest` before registering
   the model in the native registry, so an invalid or mismatched manifest no
   longer leaves the model partially registered without its provenance metadata.

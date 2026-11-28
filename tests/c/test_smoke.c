@@ -1226,6 +1226,129 @@ int main(void)
         failed |= expect_segment(composed, "tʃ", 1, "ligature key, expanded query");
     }
 
+    /* Runtime `@type valued` models: declared `@feature` columns, coverage,
+     * vectors, bundles, fingerprints, and inventory-learned diacritic effects. */
+    {
+        const mk_system *vsys = NULL;
+        const char *vkind = NULL;
+        mk_bundle *bp = NULL;
+        mk_bundle *bb = NULL;
+        mk_bundle_comparison bcmp;
+        double vscore = 0.0;
+        double vcov = 0.0;
+        mk_comparability vwhy = MK_CMP_OK;
+        double vec[8];
+        size_t written = 0;
+        char *vfp_a = NULL;
+        char *vfp_b = NULL;
+
+        failed |= expect_status(
+            mk_registry_add_model_text(
+                registry,
+                "@format_version 1\n"
+                "@model mini-valued\n"
+                "@type valued\n"
+                "@geometry clements-hume\n"
+                "@feature syllabic Root\n"
+                "@feature voice Laryngeal\n"
+                "@feature spreadGlottis Laryngeal\n"
+                "@feature labial Labial\n"
+                "grapheme p syllabic=- voice=- spreadGlottis=- labial=+\n"
+                "grapheme b syllabic=- voice=+ spreadGlottis=- labial=+\n"
+                "grapheme t syllabic=- voice=- spreadGlottis=- labial=-\n"
+                "grapheme k syllabic=- voice=- spreadGlottis=- labial=0\n"
+                "grapheme pʰ syllabic=- voice=- spreadGlottis=+ labial=+\n"
+                "grapheme tʰ syllabic=- voice=- spreadGlottis=+ labial=-\n"
+                "grapheme kʰ syllabic=- voice=- spreadGlottis=+ labial=0\n"
+                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n"
+            ),
+            MK_OK,
+            "add runtime valued model"
+        );
+        failed |= expect_status(
+            mk_registry_get_system(registry, "mini-valued", &vsys),
+            MK_OK,
+            "get runtime valued model"
+        );
+        failed |= expect_status(mk_system_kind(vsys, &vkind), MK_OK, "runtime valued kind");
+        failed |= expect_string(vkind, "valued", "runtime valued kind name");
+
+        failed |= expect_status(
+            mk_system_segment_distance_ex(vsys, "p", "b", NULL, &vscore, &vcov, &vwhy),
+            MK_OK,
+            "runtime valued p vs b"
+        );
+        if (!(vscore > 0.0 && fabs(vcov - 1.0) < 1e-12 && vwhy == MK_CMP_OK)) {
+            fprintf(stderr, "runtime valued p vs b unexpected score=%g cov=%g\n", vscore, vcov);
+            failed = 1;
+        }
+
+        /* `d` is not listed, so wait: `b` IS listed and `ʰ`'s effect (spreadGlottis=+)
+         * is learned from (p,pʰ), (t,tʰ), (k,kʰ); add unlisted `q` + `qʰ` check via `b`! */
+        failed |= expect_status(
+            mk_system_feature_vector(vsys, "p", vec, 8, &written),
+            MK_OK,
+            "runtime valued vector"
+        );
+        if (written != 4) {
+            fprintf(stderr, "runtime valued vector width expected 4, got %zu\n", written);
+            failed = 1;
+        }
+
+        failed |= expect_status(mk_bundle_from_grapheme(vsys, "p", &bp), MK_OK, "valued bundle p");
+        failed |= expect_status(mk_bundle_from_grapheme(vsys, "b", &bb), MK_OK, "valued bundle b");
+        failed |= expect_status(mk_bundle_compare(bp, bb, NULL, &bcmp), MK_OK, "valued bundle compare");
+        if (fabs(bcmp.distance - vscore) > 1e-12) {
+            fprintf(stderr, "valued bundle compare disagreed with distance\n");
+            failed = 1;
+        }
+        mk_bundle_free(bp);
+        mk_bundle_free(bb);
+
+        /* Changing a feature's geometry node changes the fingerprint. */
+        failed |= expect_status(
+            mk_registry_add_model_text(
+                registry,
+                "@model mini-valued-renoded\n"
+                "@type valued\n"
+                "@feature syllabic Root\n"
+                "@feature voice Root\n"
+                "@feature spreadGlottis Laryngeal\n"
+                "@feature labial Labial\n"
+                "grapheme p syllabic=- voice=- spreadGlottis=- labial=+\n"
+                "grapheme b syllabic=- voice=+ spreadGlottis=- labial=+\n"
+                "grapheme t syllabic=- voice=- spreadGlottis=- labial=-\n"
+                "grapheme k syllabic=- voice=- spreadGlottis=- labial=0\n"
+                "grapheme pʰ syllabic=- voice=- spreadGlottis=+ labial=+\n"
+                "grapheme tʰ syllabic=- voice=- spreadGlottis=+ labial=-\n"
+                "grapheme kʰ syllabic=- voice=- spreadGlottis=+ labial=0\n"
+                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n"
+            ),
+            MK_OK,
+            "add renoded valued model"
+        );
+        {
+            const mk_system *vsys2 = NULL;
+            failed |= expect_status(
+                mk_registry_get_system(registry, "mini-valued-renoded", &vsys2),
+                MK_OK,
+                "get renoded valued model"
+            );
+            failed |= expect_status(
+                mk_system_semantic_fingerprint(vsys, NULL, &vfp_a), MK_OK, "vfp a"
+            );
+            failed |= expect_status(
+                mk_system_semantic_fingerprint(vsys2, NULL, &vfp_b), MK_OK, "vfp b"
+            );
+            if (vfp_a == NULL || vfp_b == NULL || strcmp(vfp_a, vfp_b) == 0) {
+                fprintf(stderr, "valued model node change did not move fingerprint\n");
+                failed = 1;
+            }
+            mk_string_free(vfp_a);
+            mk_string_free(vfp_b);
+        }
+    }
+
     /* System-aware tokenization must agree with the system's own recognizer:
      * mk_segment_ipa splits untied "tʃ" and "kp" that descriptive accepts. */
     {

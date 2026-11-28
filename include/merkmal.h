@@ -115,17 +115,18 @@ MK_API mk_status mk_registry_get_system(
     const mk_system **out
 );
 
-/** Adds a categorical model described by the runtime text format (see
+/** Adds a categorical or valued model described by the runtime text format (see
  * docs/guide/runtime-model-format.md). The text is copied; it need not outlive the
  * call. A name already registered returns MK_ERR_DUPLICATE_SYSTEM, malformed
  * or invalid text MK_ERR_PARSE, and a model type or geometry other than
- * categorical over clements-hume MK_ERR_UNSUPPORTED_MODEL. On any failure the
- * registry is unchanged.
+ * categorical or valued over clements-hume MK_ERR_UNSUPPORTED_MODEL. On any
+ * failure the registry is unchanged.
  *
  * Validation is strict unless the model says '@validation permissive': every
- * feature must reach a scoring dimension, graphemes must be unique, and
- * unrecognized lines are rejected. Otherwise a model whose features the
- * geometry does not know would score every comparison as zero. See
+ * feature must reach a scoring dimension (or, in a valued model, be declared
+ * with '@feature FEATURE NODE' on a real geometry node), graphemes must be
+ * unique, and unrecognized lines are rejected. Otherwise a model whose features
+ * the geometry does not know would score every comparison as zero. See
  * docs/guide/c-api.md, Registry. */
 MK_API mk_status mk_registry_add_model_text(
     mk_registry *registry,

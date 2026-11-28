@@ -64,7 +64,22 @@ static const char toy_model[] =
     "grapheme Y consonant voiced bilabial stop\n"
     "grapheme Z consonant voiced alveolar nasal\n";
 
-enum { OP_COUNT = 11 };
+static const char toy_valued_model[] =
+    "@model toy-valued\n"
+    "@type valued\n"
+    "@geometry clements-hume\n"
+    "@feature voice Laryngeal\n"
+    "@feature spreadGlottis Laryngeal\n"
+    "@feature labial Labial\n"
+    "grapheme p voice=- spreadGlottis=- labial=+\n"
+    "grapheme b voice=+ spreadGlottis=- labial=+\n"
+    "grapheme t voice=- spreadGlottis=- labial=-\n"
+    "grapheme k voice=- spreadGlottis=- labial=0\n"
+    "grapheme pʰ voice=- spreadGlottis=+ labial=+\n"
+    "grapheme tʰ voice=- spreadGlottis=+ labial=-\n"
+    "grapheme kʰ voice=- spreadGlottis=+ labial=0\n";
+
+enum { OP_COUNT = 12 };
 
 static const char *const op_names[OP_COUNT] = {
     "mk_segment_ipa",
@@ -73,11 +88,12 @@ static const char *const op_names[OP_COUNT] = {
     "mk_system_segment_distance_ex (diphthong)",
     "mk_system_segment_distance_ex (phoible)",
     "mk_system_segment_distance_ex (cross-tier)",
-    "mk_registry_add_model_text_n",
+    "mk_registry_add_model_text_n (categorical)",
     "mk_system_grapheme_features (overlong)",
     "mk_system_segment_distance_ex (marked clusters)",
     "mk_system_feature_vector (cluster)",
-    "mk_system_diagnose and mk_ascii_chao_digits"
+    "mk_system_diagnose and mk_ascii_chao_digits",
+    "mk_registry_add_model_text_n (valued)"
 };
 
 static mk_status run(int op)
@@ -152,6 +168,25 @@ static mk_status run(int op)
             status = mk_ascii_chao_digits("ma55", &converted);
             mk_string_free(converted);
         }
+        break;
+    }
+    case 11: {
+        mk_registry *registry = NULL;
+        char *diagnostic = NULL;
+        long saved = fail_at;
+
+        fail_at = -1;
+        if (mk_registry_new_builtin(&registry) != MK_OK) {
+            return MK_ERR_INVALID_ARGUMENT;
+        }
+        fail_at = saved;
+        status = mk_registry_add_model_text_n(
+            registry, toy_valued_model, sizeof(toy_valued_model) - 1, &diagnostic
+        );
+        fail_at = -1;
+        mk_string_free(diagnostic);
+        mk_registry_free(registry);
+        fail_at = saved;
         break;
     }
     default: {

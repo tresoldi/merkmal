@@ -567,6 +567,41 @@ def test_registry_methods_and_abstract_segments_work_with_runtime_models() -> No
         stop_bundle.compare(other_bundle)
 
 
+def test_runtime_valued_model_scores_vectors_bundles_and_learned_effects() -> None:
+    registry = merkmal.Registry()
+    registry.add_model_text(
+        "\n".join(
+            [
+                "@format_version 1",
+                "@model mini-valued",
+                "@type valued",
+                "@geometry clements-hume",
+                "@feature voice Laryngeal",
+                "@feature spreadGlottis Laryngeal",
+                "@feature labial Labial",
+                "grapheme p voice=- spreadGlottis=- labial=+",
+                "grapheme b voice=+ spreadGlottis=- labial=+",
+                "grapheme t voice=- spreadGlottis=- labial=-",
+                "grapheme k voice=- spreadGlottis=- labial=0",
+                "grapheme pʰ voice=- spreadGlottis=+ labial=+",
+                "grapheme tʰ voice=- spreadGlottis=+ labial=-",
+                "grapheme kʰ voice=- spreadGlottis=+ labial=0",
+            ]
+        )
+    )
+    # Four pairs? Three pairs (p/pʰ, t/tʰ, k/kʰ) teach `ʰ` -> spreadGlottis=+,
+    # so unlisted `bʰ` resolves by synthesizing `ʰ` onto listed `b`!
+    assert registry.is_segment("bʰ", system="mini-valued")
+    assert "spreadGlottis=+" in registry.get_features("bʰ", system="mini-valued")
+    assert "voice=+" in registry.get_features("bʰ", system="mini-valued")
+    cmp = registry.distance_with_coverage("p", "k", system="mini-valued")
+    assert cmp.coverage == pytest.approx(2.0 / 3.0)
+    bundle = merkmal.AbstractSegment.covering(
+        ["p", "b"], system="mini-valued", registry=registry
+    )
+    assert set(bundle.compatible_graphemes()) == {"p", "b"}
+
+
 def test_runtime_model_stays_inside_its_registry() -> None:
     registry = merkmal.Registry()
     registry.add_model_text(

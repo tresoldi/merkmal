@@ -236,6 +236,16 @@ static mk_status mk_runtime_model_sha256(const mk_system *system, char out[65])
     mk_hash_text(&ctx, "runtime-model-v1\nname=");
     mk_hash_text(&ctx, builtin->name);
     mk_hash_text(&ctx, "\n");
+    if (builtin->kind == MKI_SYSTEM_VALUED) {
+        mk_hash_text(&ctx, "kind=valued\n");
+        for (k = 0; k < builtin->geometry_map_count; k++) {
+            mk_hash_text(&ctx, "@feature\t");
+            mk_hash_text(&ctx, builtin->geometry_map[k].feature);
+            mk_hash_text(&ctx, "\t");
+            mk_hash_text(&ctx, builtin->geometry_map[k].node);
+            mk_hash_text(&ctx, "\n");
+        }
+    }
     for (k = 0; k < rows; k++) {
         const mki_builtin_entry *row = &builtin->entries[order[k].index];
         const char **features;

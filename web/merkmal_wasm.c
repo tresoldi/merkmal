@@ -100,7 +100,7 @@ static void jb_catf(jbuf *b, const char *fmt, ...)
 static void jb_num(jbuf *b, double value)
 {
     if (isfinite(value)) {
-        jb_catf(b, "%.6g", value);
+        jb_catf(b, "%.15g", value);
     } else {
         jb_cat(b, "null");
     }
@@ -616,7 +616,7 @@ char *merkmal_register_model(const char *model_text)
         while (*line) {
             while (*line == ' ' || *line == '\t')
                 line++;
-            if (strncmp(line, "@model", 6) == 0) {
+            if (strncmp(line, "@model", 6) == 0 && (line[6] == ' ' || line[6] == '\t')) {
                 const char *p = line + 6;
                 while (*p == ' ' || *p == '\t')
                     p++;

@@ -8,7 +8,9 @@
 
 /* Defined in web/merkmal_wasm.c. */
 char *merkmal_grapheme_features(const char *system_name, const char *grapheme);
+char *merkmal_segment_distance(const char *system_name, const char *a, const char *b);
 char *merkmal_distance_matrix(const char *system_name, const char *segments_csv);
+char *merkmal_register_model(const char *model_text);
 void merkmal_free(char *text);
 
 /* A list longer than the matrix takes is refused, not cut short: it used to
@@ -77,6 +79,31 @@ static int count_nulls(const char *json)
 int main(void)
 {
     int failed = check_matrix_bound();
+    {
+        char *reg_json = merkmal_register_model(
+            "@validation permissive\n"
+            "@modelx ignored\n"
+            "@model wasm-valued\n"
+            "@type valued\n"
+            "@feature voice Laryngeal\n"
+            "@feature coronal Coronal\n"
+            "@feature labial Labial\n"
+            "grapheme p voice=- coronal=- labial=+\n"
+            "grapheme d voice=+ coronal=+ labial=-\n"
+        );
+        char *dist_json = merkmal_segment_distance("wasm-valued", "p", "d");
+
+        if (reg_json == NULL || strstr(reg_json, "\"name\":\"wasm-valued\"") == NULL) {
+            fprintf(stderr, "merkmal_register_model wrong name: %s\n", reg_json ? reg_json : "(null)");
+            failed = 1;
+        }
+        if (dist_json == NULL || strstr(dist_json, "\"ok\":true") == NULL) {
+            fprintf(stderr, "wasm valued distance failed: %s\n", dist_json ? dist_json : "(null)");
+            failed = 1;
+        }
+        merkmal_free(reg_json);
+        merkmal_free(dist_json);
+    }
 #ifdef MERKMAL_TEST_DATA_PROFILE_CC_BY
     /* No system in the cc-by profile has an unknown value. */
     return failed ? 1 : 77;
