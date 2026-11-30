@@ -241,8 +241,12 @@ int main(void)
         MK_OK,
         "features synthesized b̥"
     );
-    if (!list_contains(features, "devoiced") || !list_contains(features, "voiced")) {
-        fprintf(stderr, "features b̥: expected devoiced modifier on voiced base\n");
+    /* Devoicing a voiced base replaces `voiced` with `devoiced` so that `b̥`
+     * sits strictly between `p` and `b` rather than further from `p` than `b`. */
+    if (!list_contains(features, "devoiced") ||
+        list_contains(features, "voiced") ||
+        list_contains(features, "voiceless")) {
+        fprintf(stderr, "features b̥: expected devoiced without conflicting voiced\n");
         failed = 1;
     }
     mk_string_list_free(features);

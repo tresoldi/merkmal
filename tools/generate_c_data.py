@@ -395,6 +395,26 @@ ARTICULATORS = {
 GLIDE_PLACES = frozenset({"palatal", "labio-palatal", "labio-velar", "velar"})
 
 
+def normalize_voice_shift(features: frozenset[str]) -> frozenset[str]:
+    """Resolve conflicting baseline voicing when a voice-shift mark is present.
+
+    CLTS spells `d̪̥` as "devoiced voiced dental stop consonant" and `k̬` as
+    "revoiced voiced velar stop consonant". Leaving both `voiced` and `devoiced`
+    on `d̪̥` makes it agree with `d̪` on `voice` and disagree with `t̪` on both
+    `voice` and `voice_shift`, putting `d̪̥` further from `t̪` than plain `d̪`
+    is. Clearing the overridden baseline pole places shifted segments between
+    full voicing and full voicelessness while preserving redundant shifts such
+    as `p̥` (`voiceless` + `devoiced`) and devoiced vowels (`e̞̥`).
+    """
+    result = set(features)
+    if "devoiced" in result:
+        result.discard("voiced")
+    if "revoiced" in result:
+        result.discard("voiced")
+        result.discard("voiceless")
+    return frozenset(result)
+
+
 def derive_class_features(features: frozenset[str]) -> frozenset[str]:
     added: set[str] = set()
 
@@ -571,7 +591,9 @@ def load_categorical(name: str, geometry: dict[str, object]) -> tuple[str, list[
             filter_categories=filter_categories,
         )
         if features:
-            enriched = derive_class_features(enrich_click_features(features))
+            enriched = derive_class_features(
+                enrich_click_features(normalize_voice_shift(features))
+            )
             check_ordinal_consistency(grapheme, enriched, geometry)
             entries[normalize_input_grapheme(grapheme)] = sorted(enriched)
     scalar_dimensions = []

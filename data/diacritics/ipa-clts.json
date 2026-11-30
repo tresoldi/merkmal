@@ -51,6 +51,11 @@
     "02B2": "pre-palatalized",
     "02B7": "pre-labialized",
     "02C0": "pre-glottalized",
+    "1D50": "pre-nasalized",
+    "1D51": "pre-nasalized",
+    "1DAE": "pre-nasalized",
+    "1DAF": "pre-nasalized",
+    "1DB0": "pre-nasalized",
     "207F": "pre-nasalized"
   },
   "tone_marks": {
@@ -88,6 +93,36 @@
       1,
       1,
       1
+    ],
+    "1DC4": [
+      3,
+      4,
+      5
+    ],
+    "1DC5": [
+      1,
+      2,
+      3
+    ],
+    "1DC6": [
+      3,
+      2,
+      1
+    ],
+    "1DC7": [
+      5,
+      4,
+      3
+    ],
+    "1DC8": [
+      2,
+      4,
+      2
+    ],
+    "1DC9": [
+      4,
+      2,
+      4
     ]
   },
   "tone_levels": {
@@ -112,14 +147,26 @@
       "1": [
         "tone-mid-1"
       ],
+      "1.5": [
+        "tone-mid-1.5"
+      ],
       "2": [
         "tone-mid-2"
+      ],
+      "2.5": [
+        "tone-mid-2.5"
       ],
       "3": [
         "tone-mid-3"
       ],
+      "3.5": [
+        "tone-mid-3.5"
+      ],
       "4": [
         "tone-mid-4"
+      ],
+      "4.5": [
+        "tone-mid-4.5"
       ],
       "5": [
         "tone-mid-5"

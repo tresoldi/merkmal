@@ -14,7 +14,7 @@
  * tests/golden/behavior.tsv, refuses to record changed fixtures under an
  * unchanged version, and with --check (in CI) fails when the two disagree.
  * 1 is every release up to 0.10.0. */
-#define MKI_BEHAVIOR_VERSION "2"
+#define MKI_BEHAVIOR_VERSION "3"
 
 /* The one internal seam for canonical fingerprint construction. The public
  * system entry point delegates here; tests exercise the public interface.

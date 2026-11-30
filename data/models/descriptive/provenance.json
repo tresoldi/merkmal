@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "artifact_id": "descriptive",
-  "artifact_version": "2.0.0",
+  "artifact_version": "3.0.0",
   "upstream_name": "CLTS (Cross-Linguistic Transcription Systems)",
   "upstream_release": "v1.4.1",
   "upstream_url": "https://github.com/cldf-clts/clts",
@@ -15,7 +15,7 @@
     "classes.tsv": "0e89f4bfbc3d2479ab06bbef2546fac5ec38ba6b0391b05837e0e2b581ba4dca",
     "features.tsv": "6b6a59227720e3f28790b0fbb4242819bfaaf05a9a8310aeceb20a1a404102a7",
     "inventory.tsv": "14b7046c0ed839cc6cab39167799ce67c9a7c1aaaaf9111332a7885c76a63666",
-    "model.json": "74b8a3abcef5a8f2ef196b63be44904dede1dd2633892bfc6789d58d8a5094ac"
+    "model.json": "229e854afee1208d7fad1c03fe3ea0cdf69cc233c70ee5898e1d09b99832ca2e"
   },
   "generator": "tools/generate_c_data.py"
 }

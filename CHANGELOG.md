@@ -25,6 +25,27 @@ commit history, in [docs/](docs/README.md) and in the design records in
   `AbstractSegment.from_grapheme`, `AbstractSegment.covering` and
   `AbstractSegment.columns`.
 
+### Changed
+
+- **Breaking:** linguistic and geometry refinements (`clements-hume` 4.0.0,
+  `distinctive` 4.0.0, `descriptive` 3.0.0, `behavior_version` 3):
+  - `devoiced` (`b̥`, `d̪̥`) clears conflicting `voiced`, `revoiced` (`t̬`, `k̬`)
+    clears conflicting `voiceless`/`voiced`, `voice_shift` carries explicit
+    weight `0.25`, and contradictory `devoiced` + `revoiced` on one segment is
+    refused, so partially devoiced and revoiced segments sit strictly between
+    voiced and voiceless counterparts (`0 < d(p, b̥) < d(p, b)`).
+  - `tone_mid_level` is now a 9-point half-step scale (`tone-mid-1`,
+    `tone-mid-1.5`, ..., `tone-mid-5`), removing the 24 upward-rounding
+    collapses between two-digit and three-digit Chao contours (`¹²` vs `¹²²`,
+    `²¹` vs `²²¹`).
+  - `data/diacritics/ipa-clts.json` adds superscript prenasalized prefix
+    modifiers `ᵐ` (`U+1D50`), `ᵑ` (`U+1D51`), `ᶮ` (`U+1DAE`), `ᶯ` (`U+1DAF`) and
+    `ᶰ` (`U+1DB0`), and combining contour tone marks `U+1DC4`–`U+1DC9`
+    (`◌᷄`, `◌᷅`, `◌᷆`, `◌᷇`, `◌᷈`, `◌᷉`).
+  - Synthesized doubly articulated labial-velars (`kp`, `gb`, `ŋm`) carry both
+    `bilabial` and `velar` rather than `labio-velar` alone, so `d(kp, k) < d(kp, q)`
+    and `d(kp, p) < d(kp, f)`.
+
 ### Removed
 
 - Uncompiled `data/models/classfeat/`, the unreachable `"trained"` system kind,

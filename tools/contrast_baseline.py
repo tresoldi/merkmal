@@ -140,7 +140,7 @@ _CHAO_DIGITS = {"⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5}
 _CHAO_LETTERS = {"˩": 1, "˨": 2, "˧": 3, "˦": 4, "˥": 5}
 
 
-def chao_contour(token: str) -> tuple[int, int, int] | None:
+def chao_contour(token: str) -> tuple[float, float, float] | None:
     """The (onset, mid, offset) pitch triple a bare tone token denotes, or None.
 
     Mirrors the resolver, so that two spellings of the same tone are recognized
@@ -148,17 +148,11 @@ def chao_contour(token: str) -> tuple[int, int, int] | None:
     the latter would be circular, since identical features are why they score
     zero.
 
-    One level fills all three slots; two interpolate the middle; three are taken
-    as written. So `⁵`, `⁵⁵`, `⁵⁵⁵` and `˥` are one tone spelled four ways, and
-    `˥˩` is `⁵¹`.
-
-    The midpoint rounds *up*, matching the resolver: `¹²` fills its middle slot
-    with 2, not 1. That is a stipulation, with a visible consequence:
-    `¹²` is the same tone as `¹²²` and a different one from `¹¹²`, so a rise
-    reaches its target early rather than late. Rounding the other way would swap
-    which of those two collapses. This function must not choose independently:
-    if it disagrees with the resolver, the audit either hides a real collapse or
-    reports a false one.
+    One level fills all three slots; two interpolate the exact half-step
+    midpoint on the 9-point `tone_mid_level` scale; three are taken as written.
+    So `⁵`, `⁵⁵`, `⁵⁵⁵` and `˥` are one tone spelled four ways, `¹³` is `¹²³`,
+    `¹⁵` is `¹³⁵` and `˩˥`, and `¹²` (`1.5`) stays distinct from both `¹¹²`
+    (`1`) and `¹²²` (`2`).
     """
     levels = []
     for char in token:
@@ -171,10 +165,11 @@ def chao_contour(token: str) -> tuple[int, int, int] | None:
     if not levels or 0 in levels or len(levels) > 3:
         return None  # neutral tone has no pitch target; over-long runs are rejected
     if len(levels) == 1:
-        return (levels[0], levels[0], levels[0])
+        v = float(levels[0])
+        return (v, v, v)
     if len(levels) == 2:
-        return (levels[0], (levels[0] + levels[1] + 1) // 2, levels[1])
-    return (levels[0], levels[1], levels[2])
+        return (float(levels[0]), (levels[0] + levels[1]) / 2.0, float(levels[1]))
+    return (float(levels[0]), float(levels[1]), float(levels[2]))
 
 
 # Two spellings of one complex segment: a prenasalized stop written with a

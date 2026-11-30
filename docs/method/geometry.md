@@ -81,7 +81,8 @@ on the seven-level vowel-height scale costs one sixth of the scale's weight.
 | `labial_place` | `Labial` | bilabial, labio-dental (2) | 0.3 |
 | `guttural_place` | `Pharyngeal` | pharyngeal, epiglottal, glottal (3) | 0.4 |
 | `duration` | `Length` | ultra-short … ultra-long (5) | 0.5 |
-| `tone_onset_level`, `tone_mid_level`, `tone_offset_level` | `TonalOnset`, `TonalMid`, `TonalOffset` | Chao levels 1–5 (5) | 0.4 each |
+| `tone_onset_level`, `tone_offset_level` | `TonalOnset`, `TonalOffset` | Chao levels 1–5 (5) | 0.4 each |
+| `tone_mid_level` | `TonalMid` | half-step Chao levels 1, 1.5 … 5 (9) | 0.4 |
 
 A scale is skipped for a pair when either segment has no value on it, because
 the property does not apply: a consonant has no vowel height and a toneless
@@ -308,13 +309,15 @@ claim about the sounds. In the default system:
 - d(p, k) = 0.20 is smaller than d(p, t) = d(t, k) = 0.24, because coronals
   carry two further dimensions (`anterior`, `distributed`) that a labial or a
   dorsal leaves unset, so a coronal differs from both on more of them.
-- `kp` is a level of the dorsal scale between velar and uvular, so it is as
-  far from `q` as from `k` (0.11).
+- `/w/` is `labio-velar`, a level of the dorsal scale between velar and uvular
+  (while the synthesized doubly articulated stops and nasal `kp`, `gb` and `ŋm`
+  carry both `bilabial` on `labial_place` and `velar` on `dorsal_place`, so
+  `d(kp, k) < d(kp, q)` and `d(kp, p) < d(kp, f)`).
 - Palatals are dorsal: d(c, k) = 0.07 but d(c, t) = 0.24, and d(ç, x) = 0.06 is
   much smaller than d(ç, ɕ) = 0.28.
 - `a` is front, as in CLTS, so d(a, ɑ) = 0.16 is close to d(a, i) = 0.20.
 
-Moving labial-velars off the dorsal scale, or palatals to the coronal side,
+Moving `/w/` off the dorsal scale, or palatals to the coronal side,
 would be a change of data with these consequences in view; none is made here.
 
 ## The deep variant

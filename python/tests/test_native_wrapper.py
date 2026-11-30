@@ -60,7 +60,7 @@ def test_semantic_fingerprint_is_auditable_and_stable() -> None:
     assert "system=descriptive\n" in payload
     # The code's own version: a change that moves results without touching
     # the data still moves the fingerprint.
-    assert payload.splitlines()[-1] == "behavior_version=2"
+    assert payload.splitlines()[-1] == "behavior_version=3"
     assert len(digest) == 64
     assert set(digest) <= set("0123456789abcdef")
     assert digest == hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -831,13 +831,66 @@ def test_labial_velars_are_one_series() -> None:
     put it 0.73 from `kp` where `gb` sits at 0.18.
     """
     assert merkmal.get_features("ŋm") == frozenset(
-        {"consonant", "labio-velar", "nasal", "voiced"}
+        {"consonant", "bilabial", "velar", "nasal", "voiced"}
         | {"consonantal", "sonorant", "non-continuant", "labial", "dorsal"}
     )
     assert merkmal.distance("gb", "ŋm") < merkmal.distance("kp", "ŋm")
     assert merkmal.distance("kp", "ŋm") < merkmal.distance("kp", "a")
+    assert merkmal.distance("kp", "k") < merkmal.distance("kp", "q")
+    assert merkmal.distance("kp", "p") < merkmal.distance("kp", "f")
     # Close to both of the things it is articulated as, which is the point.
     assert merkmal.distance("ŋm", "ŋ") < 0.25
+
+
+def test_voicing_shifts_prenasals_contour_marks_and_half_step_midpoints() -> None:
+    for system in ("distinctive", "descriptive"):
+        # Devoiced voiced stops and revoiced voiceless stops sit strictly between
+        # plain voiced and voiceless counterparts.
+        assert 0.0 < merkmal.distance("p", "b̥", system=system) < merkmal.distance(
+            "p", "b", system=system
+        )
+        assert 0.0 < merkmal.distance("b", "b̥", system=system) < merkmal.distance(
+            "p", "b", system=system
+        )
+        assert 0.0 < merkmal.distance("t", "t̬", system=system) < merkmal.distance(
+            "t", "d", system=system
+        )
+        assert 0.0 < merkmal.distance("k", "k̬", system=system) < merkmal.distance(
+            "k", "g", system=system
+        )
+        assert merkmal.distance("p", "p̥", system=system) > 0.0
+        assert not merkmal.is_segment("b̥̬", system=system)
+
+        # Superscript nasal prefix modifiers and medial movement.
+        for prenasal, homorganic in (
+            ("ᵐb", "mb"),
+            ("ⁿd", "nd"),
+            ("ᵑg", "ŋg"),
+            ("ᶮɟ", "ɲɟ"),
+            ("ᶯɖ", "ɳɖ"),
+        ):
+            assert merkmal.distance(prenasal, homorganic, system=system) == 0.0
+        assert merkmal.is_segment("ᶰɢ", system=system)
+        assert merkmal.system_segment_ipa("aᵑga", system=system) == ["a", "ᵑg", "a"]
+
+        # Two-digit Chao contours interpolate exact half-step midpoints without
+        # collapsing with three-digit early/late contours.
+        assert "tone-mid-1.5" in merkmal.get_features("a¹²", system=system)
+        assert "tone-mid-1.5" in merkmal.get_features("a²¹", system=system)
+        assert merkmal.distance("¹²", "¹²²", system=system) > 0.0
+        assert merkmal.distance("¹²", "¹¹²", system=system) > 0.0
+        assert merkmal.distance("²¹", "²²¹", system=system) > 0.0
+
+        # Combining contour tone marks U+1DC4..U+1DC9 resolve as tonal vowels.
+        for mark, expected in (
+            ("\u1dc4", {"tone-onset-3", "tone-mid-4", "tone-offset-5"}),
+            ("\u1dc5", {"tone-onset-1", "tone-mid-2", "tone-offset-3"}),
+            ("\u1dc6", {"tone-onset-3", "tone-mid-2", "tone-offset-1"}),
+            ("\u1dc7", {"tone-onset-5", "tone-mid-4", "tone-offset-3"}),
+            ("\u1dc8", {"tone-onset-2", "tone-mid-4", "tone-offset-2"}),
+            ("\u1dc9", {"tone-onset-4", "tone-mid-2", "tone-offset-4"}),
+        ):
+            assert expected <= merkmal.get_features("a" + mark, system=system)
     assert merkmal.distance("ŋm", "m") < 0.25
 
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "merkmal-clements-hume-inspired-v1",
-  "version": "3.0.1",
+  "version": "4.0.0",
   "description": "Merkmal's project-specific articulatory tree, inspired by Clements & Hume (1995) but not an implementation of that theory. See docs/method/geometry.md.",
   "weight_presets": {
     "flat": "__flat__",
@@ -101,7 +101,8 @@
           {
             "name": "voice_shift",
             "positive": "revoiced",
-            "negative": "devoiced"
+            "negative": "devoiced",
+            "weight": 0.25
           },
           {
             "name": "pre_aspiration",
@@ -535,9 +536,13 @@
       "node": "TonalMid",
       "levels": [
         "tone-mid-1",
+        "tone-mid-1.5",
         "tone-mid-2",
+        "tone-mid-2.5",
         "tone-mid-3",
+        "tone-mid-3.5",
         "tone-mid-4",
+        "tone-mid-4.5",
         "tone-mid-5"
       ],
       "weight": 0.4

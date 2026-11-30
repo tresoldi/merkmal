@@ -464,15 +464,6 @@ static const char *mk_match_extra_suffix_feature(const char *text, size_t *bytes
     return NULL;
 }
 
-static const char *mk_match_extra_prefix_feature(const char *text, size_t *bytes_out)
-{
-    if (mki_has_prefix(text, "ᵐ")) {
-        *bytes_out = strlen("ᵐ");
-        return "pre-nasalized";
-    }
-    return NULL;
-}
-
 static const mki_tone_mark *mk_match_tone_mark(const char *text)
 {
     size_t i;
@@ -571,16 +562,29 @@ static mk_status mk_add_chao_tone_features(
     if (status != MK_OK) {
         return status;
     }
-    /* A two-digit contour names its endpoints; the mid target is the midpoint
-     * of the glide. Leaving the slot empty would make "a¹¹" differ from "a¹",
-     * which are the same level tone spelled two ways. */
-    status = mk_add_chao_level_features(
-        modifiers,
-        modifier_count,
-        modifier_cap,
-        "mid",
-        level_count == 3 ? levels[1] : (levels[0] + levels[level_count - 1] + 1) / 2
-    );
+    /* A two-digit contour names its endpoints; the mid target is the exact
+     * half-step midpoint on the 9-point tone_mid_level scale, so `¹²` sits at
+     * `tone-mid-1.5` without collapsing with either `¹¹²` or `¹²²`, while `¹¹`
+     * still lands on `tone-mid-1` and `¹⁵` on `tone-mid-3`. */
+    if (level_count == 3) {
+        status = mk_add_chao_level_features(
+            modifiers, modifier_count, modifier_cap, "mid", levels[1]
+        );
+    } else {
+        int sum = levels[0] + levels[1];
+        if (sum < 2 || sum > 10) {
+            return MK_ERR_UNKNOWN_GRAPHEME;
+        }
+        if (sum % 2 == 0) {
+            status = mk_add_chao_level_features(
+                modifiers, modifier_count, modifier_cap, "mid", sum / 2
+            );
+        } else {
+            char mid_feature[32];
+            snprintf(mid_feature, sizeof(mid_feature), "tone-mid-%d.5", sum / 2);
+            status = mk_add_owned_feature(modifiers, modifier_count, modifier_cap, mid_feature);
+        }
+    }
     if (status != MK_OK) {
         return status;
     }
@@ -905,24 +909,8 @@ static mk_status mk_decompose_diacritics(
             mki_default_prefix_diacritic_count,
             p
         );
-        const char *extra_prefix;
-        size_t extra_prefix_bytes = 0;
         if (prefix == NULL) {
-            extra_prefix = mk_match_extra_prefix_feature(p, &extra_prefix_bytes);
-            if (extra_prefix == NULL) {
-                break;
-            }
-            status = mk_note_mark(marks, &mark_count, p, extra_prefix_bytes);
-            if (status != MK_OK) {
-                goto fail;
-            }
-            status = mk_add_owned_feature(&modifiers, &modifier_count, &modifier_cap, extra_prefix);
-            if (status != MK_OK) {
-                goto fail;
-            }
-            recognized_modifier = 1;
-            p += extra_prefix_bytes;
-            continue;
+            break;
         }
         status = mk_note_mark(marks, &mark_count, p, strlen(prefix->mark));
         if (status != MK_OK) {
@@ -1176,7 +1164,8 @@ static const char *const mk_contradictory_modifiers[][2] = {
     {"advanced", "retracted"},
     {"raised", "lowered"},
     {"more-rounded", "less-rounded"},
-    {"advanced-tongue-root", "retracted-tongue-root"}
+    {"advanced-tongue-root", "retracted-tongue-root"},
+    {"devoiced", "revoiced"}
 };
 
 static bool mk_modifiers_contradict(const char *const *features, size_t count)
@@ -2272,6 +2261,7 @@ static mk_status mk_synthesize_untied_complex(
     size_t count = 0;
     size_t cap = 0;
     const char *place = NULL;
+    const char *secondary_place = NULL;
     const char *phonation = NULL;
     /* Manner defaults to affricate because most entries here are ones; the
      * doubly-articulated segments set it explicitly. */
@@ -2284,26 +2274,24 @@ static mk_status mk_synthesize_untied_complex(
         return MK_ERR_UNKNOWN_GRAPHEME;
     }
 
-    /* The labial-velars are one segment, not two. CLTS v1.4.1 reads `kp` as
-     * "from voiceless velar stop to voiceless bilabial stop cluster", and this
-     * library departs from that for `kp` and `gb`, because in the Niger-Congo
-     * languages that have them the standard analysis is a single
-     * doubly-articulated segment. `ŋm` is the nasal member of exactly that
-     * series -- Yoruba, Ewe, Igbo -- so it gets the same departure: left as a
-     * cluster it would score far from `kp` while `gb` scores close, and the
-     * series would not be coherent. */
+    /* The labial-velars are one segment, not two, with closures on both the
+     * labial (`bilabial`) and dorsal (`velar`) scales so that `kp` is closer
+     * to `k` than to `q` and closer to `p` than to `f`. */
     if (mki_streq(normalized, "kp")) {
-        place = "labio-velar";
+        place = "bilabial";
+        secondary_place = "velar";
         phonation = "voiceless";
         manner = "stop";
         sibilant = 0;
     } else if (mki_streq(normalized, "gb")) {
-        place = "labio-velar";
+        place = "bilabial";
+        secondary_place = "velar";
         phonation = "voiced";
         manner = "stop";
         sibilant = 0;
     } else if (mki_streq(normalized, "ŋm")) {
-        place = "labio-velar";
+        place = "bilabial";
+        secondary_place = "velar";
         phonation = "voiced";
         manner = "nasal";
         sibilant = 0;
@@ -2383,6 +2371,12 @@ static mk_status mk_synthesize_untied_complex(
     status = mk_add_owned_feature(&features, &count, &cap, place);
     if (status != MK_OK) {
         goto fail;
+    }
+    if (secondary_place != NULL) {
+        status = mk_add_owned_feature(&features, &count, &cap, secondary_place);
+        if (status != MK_OK) {
+            goto fail;
+        }
     }
     status = mk_add_owned_feature(&features, &count, &cap, manner);
     if (status != MK_OK) {
@@ -2507,6 +2501,11 @@ static mk_status mk_synthesize_from_diacritics(
         for (i = 0; i < modifier_count; i++) {
             int applied = 0;
 
+            if (mki_streq(modifiers[i], "devoiced")) {
+                mk_remove_owned_feature(features, &count, "voiced");
+            } else if (mki_streq(modifiers[i], "revoiced")) {
+                mk_remove_owned_feature(features, &count, "voiceless");
+            }
             status = mk_apply_place_modifier(
                 &features, &count, &cap, modifiers[i], &applied
             );
@@ -2604,6 +2603,7 @@ static mk_status mk_valued_prenasal_spelling(
         {"ᵑ", "ŋ"},
         {"ᶮ", "ɲ"},
         {"ᶯ", "ɳ"},
+        {"ᶰ", "ɴ"},
     };
     const char *rest = NULL;
     const char *nasal = NULL;
@@ -2657,6 +2657,11 @@ static mk_status mk_valued_prenasal_spelling(
     strcpy(spelled, nasal);
     strcat(spelled, rest);
     status = mk_lookup_normalized(system, spelled, out->inline_features, &found, &out->path);
+    if (status == MK_ERR_UNKNOWN_GRAPHEME) {
+        status = mk_synthesize_from_diacritics(system, spelled, out);
+        free(spelled);
+        return status;
+    }
     free(spelled);
     if (status != MK_OK) {
         return status;

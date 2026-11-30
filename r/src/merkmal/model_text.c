@@ -1099,6 +1099,22 @@ static mk_status mk_finalize_categorical_entries(
                 return status;
             }
         }
+        if (mki_features_contain((const char *const *)dedup, dedup_count, "devoiced") ||
+            mki_features_contain((const char *const *)dedup, dedup_count, "revoiced")) {
+            bool has_revoiced =
+                mki_features_contain((const char *const *)dedup, dedup_count, "revoiced");
+            size_t write_at = 0;
+
+            for (j = 0; j < dedup_count; j++) {
+                if (mki_streq(dedup[j], "voiced") ||
+                    (has_revoiced && mki_streq(dedup[j], "voiceless"))) {
+                    free(dedup[j]);
+                } else {
+                    dedup[write_at++] = dedup[j];
+                }
+            }
+            dedup_count = write_at;
+        }
         added_count = mki_class_features((const char *const *)dedup, dedup_count, added);
         for (j = 0; j < added_count; j++) {
             status = mk_append_unique_feature(&dedup, &dedup_count, &dedup_cap, added[j]);
