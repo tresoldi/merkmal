@@ -499,10 +499,9 @@ def main() -> int:
                     reason = (
                         "the same Chao contour written differently: a level tone "
                         "may be spelled with one, two or three digits or with a "
-                        "tone letter, and all of them denote one tone. A "
-                        "two-digit contour fills its middle slot by rounding the "
-                        "midpoint up, so a rise reaches its target early: 12 is "
-                        "122 and not 112"
+                        "tone letter, and an even-span two-digit contour shares "
+                        "its exact midpoint with the matching three-digit "
+                        "contour (13 is 123, 15 is 135 and ˩˥)"
                     )
                 else:
                     status, reason = "UNDECLARED", "not in the baseline"

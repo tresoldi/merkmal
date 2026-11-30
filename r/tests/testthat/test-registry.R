@@ -16,6 +16,22 @@ test_that("a user model is scored through the same geometry", {
   expect_output(print(reg), "toy")
 })
 
+test_that("a valued user model can be registered and scored", {
+  valued <- paste(
+    "@format_version 1", "@model toy-val", "@type valued",
+    "@feature voice Laryngeal", "@feature labial Labial",
+    "grapheme p voice=- labial=+",
+    "grapheme b voice=+ labial=+",
+    "grapheme t voice=- labial=-",
+    sep = "\n"
+  )
+  reg <- mk_registry()
+  add_model(reg, valued)
+  expect_identical(system_kind("toy-val", registry = reg), "valued")
+  expect_equal(distance("p", "b", system = "toy-val", registry = reg), 0.5)
+  expect_equal(distance("b", "t", system = "toy-val", registry = reg), 1.0)
+})
+
 test_that("a refused model says why", {
   reg <- mk_registry()
   add_model(reg, toy)
