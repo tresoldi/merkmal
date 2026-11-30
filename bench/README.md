@@ -21,6 +21,8 @@ Benchmark Database of Phonetic Alignments (BDPA) need a local checkout of
 | `bench_alignment.py` | Quality as a substitution cost in alignment | `alignment_baseline.txt` | no |
 | `cross_theory.py` | Dependence of segment orderings on the feature system | `cross_theory_baseline.txt` | no |
 | `fit_pair_costs.py` | Effect of substitution costs fitted to alignments | `fit_pair_costs_baseline.txt` | no |
+| `bench_abstract_bounds.py` | Exact `[min, max]` distance intervals vs. stand-in imputation | `abstract_bounds_baseline.txt` | no |
+| `record_provenance.py` | Cryptographic fingerprints of all built-in systems | `paper_provenance.tsv` | `--check` |
 | `sweep_tone_distance.py` | Cost of aligning a tone with a segment | docs/guide/c-api.md | no |
 
 ## Cost
@@ -121,7 +123,7 @@ exhaustively rather than selected, so that the rate does not depend on a choice
 of examples. With `--bdpa`, the script also compares the systems' alignment
 accuracy on BDPA.
 
-**Recorded in.** Not written to a file; the result is reported in
+**Recorded in.** [`cross_theory_baseline.txt`](cross_theory_baseline.txt); see
 [evaluation.md, section 3](../docs/method/evaluation.md#3-dependence-of-orderings-on-the-feature-theory).
 
 ```sh
@@ -141,11 +143,38 @@ human alignments rather than to alignments produced with this library. BDPA
 covers five families, which limits the size of effect the procedure can
 resolve. No fitted costs are distributed with the library.
 
-**Recorded in.** Not written to a file; the result is reported in
+**Recorded in.** [`fit_pair_costs_baseline.txt`](fit_pair_costs_baseline.txt); see
 [evaluation.md, section 4](../docs/method/evaluation.md#4-fitted-pair-costs).
 
 ```sh
 bench/fit_pair_costs.py --bdpa <bdpa-checkout>
+```
+
+### `bench_abstract_bounds.py`: underspecified and reconstructed segments
+
+**Question.** How do exact `[minimum, maximum]` distance intervals over
+`AbstractSegment` bundles compare with single-grapheme stand-in imputation?
+
+**Procedure.** Constructs proto-segment cover symbols (`*H`, `*N`, `*T`) via
+`AbstractSegment.covering` and reports compatibility, point distance, coverage,
+exact Dinkelbach `[minimum, maximum]` bounds, and stand-in distance against
+reflexes and out-of-class segments.
+
+**Recorded in.** [`abstract_bounds_baseline.txt`](abstract_bounds_baseline.txt);
+see [evaluation.md, section 5](../docs/method/evaluation.md#5-underspecified-and-reconstructed-segments).
+
+```sh
+bench/bench_abstract_bounds.py [--record]
+```
+
+### `record_provenance.py`: cryptographic fingerprints
+
+Records or checks the `system_fingerprint` and default `operation_fingerprint`
+SHA-256 digests of every built-in system in
+[`paper_provenance.tsv`](paper_provenance.tsv).
+
+```sh
+bench/record_provenance.py [--record | --check]
 ```
 
 ### `sweep_tone_distance.py`: tone against segment

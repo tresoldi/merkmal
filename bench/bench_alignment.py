@@ -356,6 +356,12 @@ def run(bdpa: Path, record: bool) -> int:
             emit(f"    {name:22} {100 * d:+6.2f}%  [{100 * lo:+.2f}, {100 * hi:+.2f}]  {verdict}")
 
     if record:
+        import merkmal
+
+        fp_lines = [
+            f"#   {sys_name:14} {merkmal.operation_fingerprint(system=sys_name)[1]}"
+            for sys_name in ("distinctive", "descriptive", "phoible", "pbase-spe")
+        ]
         header = [
             "# BDPA alignment benchmark, recorded from a deliberate run.",
             "#",
@@ -363,6 +369,9 @@ def run(bdpa: Path, record: bool) -> int:
             "# cost against LingPy's SCA classes through an identical Needleman-Wunsch.",
             "# The split and the bootstrap are by alignment, since the pairs drawn from",
             "# one alignment are not independent. Read the two blocks together.",
+            "#",
+            "# Operation fingerprints (default weights):",
+            *fp_lines,
             "#",
             "# Regenerate with: bench/bench_alignment.py --bdpa <bdpa-checkout> --record",
             "",

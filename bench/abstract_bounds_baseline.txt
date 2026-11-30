@@ -1,0 +1,33 @@
+# Exact interval distances over underspecified / reconstructed segments.
+#
+# Regenerate with: bench/bench_abstract_bounds.py --record
+
+Operation fingerprints (default weights):
+  descriptive    3494259bfd0b31e322b2f7db60eab229ce65dd5e0964b4bc891973451a7886a7
+  distinctive    399484fc8f4f10c5939cf5acee00e7ca24330dde7e77d4b21b2e9dd34d45519a
+
+*H (guttural laryngeal)  [system=descriptive, covering=ħ,ʕ,h, stand-in=h]
+  target     compat    point     cov          [min, max]   stand-in d
+  ħ             yes   0.0000   0.750    [0.0000, 0.2500]       0.1111
+  ʕ             yes   0.0000   0.750    [0.0000, 0.2500]       0.2500
+  h             yes   0.0000   0.750    [0.0000, 0.2500]       0.0000
+  x              no   0.2581   0.861    [0.2222, 0.3611]       0.2222
+  k              no   0.5806   0.861    [0.5000, 0.6389]       0.5000
+  a              no   0.7802   0.858    [0.7406, 0.7406]       0.7406
+
+*N (archiphonemic nasal)  [system=distinctive, covering=m,n,ŋ, stand-in=n]
+  target     compat    point     cov          [min, max]   stand-in d
+  m             yes   0.0000   0.637    [0.0000, 0.2706]       0.2152
+  n             yes   0.0000   0.616    [0.0000, 0.2706]       0.0000
+  ŋ             yes   0.0000   0.616    [0.0000, 0.2706]       0.2152
+  p              no   0.3947   0.637    [0.3333, 0.5400]       0.5000
+  s              no   0.6250   0.670    [0.4712, 0.6800]       0.4712
+  a              no   0.7782   0.689    [0.7396, 0.8281]       0.7596
+
+*T (voicing-neutralized coronal stop)  [system=distinctive, covering=t,d, stand-in=t]
+  target     compat    point     cov          [min, max]   stand-in d
+  t             yes   0.0000   0.897    [0.0000, 0.1027]       0.0000
+  d             yes   0.0000   0.897    [0.0000, 0.1027]       0.1027
+  n              no   0.2055   0.907    [0.1863, 0.2795]       0.2795
+  s              no   0.2795   0.915    [0.2557, 0.3409]       0.2557
+  k              no   0.2656   0.895    [0.2378, 0.3427]       0.2378

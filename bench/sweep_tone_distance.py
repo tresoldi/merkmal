@@ -68,7 +68,8 @@ tone_groups = {
 keys = sorted(tone_groups)
 half = len(keys) // 2
 dev = [pr for k in keys[:half] for pr in tone_groups[k]]
-test = [pr for k in keys[half:] for pr in tone_groups[k]]
+test_groups = {k: tone_groups[k] for k in keys[half:]}
+test = [pr for prs in test_groups.values() for pr in prs]
 n_pairs = sum(len(v) for v in tone_groups.values())
 print(f"alignments containing tone: {len(keys)}; pairs from them: {n_pairs}")
 print(f"dev {len(dev)} / test {len(test)}  (split between alignments)\n")
@@ -101,7 +102,9 @@ if len(saturated) > 1:
 
 low = min(rows, key=lambda r: abs(r[0] - 0.5))
 best = min(saturated, key=lambda r: r[0])
-d, lo, hi = bench.bootstrap_delta(test, make_sub(best[0]), best[1], make_sub(low[0]), low[1])
+d, lo, hi = bench.bootstrap_delta(
+    test_groups, make_sub(best[0]), best[1], make_sub(low[0]), low[1]
+)
 verdict = "not significant" if lo < 0 < hi else "SIGNIFICANT"
 print(f"\nT={best[0]:.2f} (saturation floor) vs T={low[0]:.2f} (the geometry's own value):"
       f" {100 * d:+.2f}%  [{100 * lo:+.2f}, {100 * hi:+.2f}]  {verdict}")

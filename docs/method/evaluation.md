@@ -4,7 +4,8 @@ This document reports how the library's output compares with external
 references. The figures are taken from the committed baselines in `bench/`
 (`alignment_baseline.txt`, `coverage_baseline.txt` and
 `corpus/coverage-floors.json`, `cross_theory_baseline.txt`,
-`fit_pair_costs_baseline.txt`),
+`fit_pair_costs_baseline.txt`, `abstract_bounds_baseline.txt`,
+`paper_provenance.tsv`),
 which are regenerated only together with a change intended to move them; each
 section names the script that reproduces its result. Internal consistency
 checks (golden fixtures, the contrast baseline, the generated-data check) are
@@ -40,18 +41,19 @@ perfectly reproduced alignments on the evaluation half):
 | All pairs (2,250) | identity | 0.70 | 85.27% | 76.89% |
 | | consonant/vowel | 0.80 | 92.66% | 88.36% |
 | | LingPy SCA | 0.30 | 96.24% | 94.13% |
-| | merkmal `distinctive` | 0.30 | 95.95% | 92.98% |
-| | merkmal `descriptive` | 0.40 | 95.58% | 92.18% |
+| | merkmal `distinctive` | 0.40 | 95.71% | 93.60% |
+| | merkmal `descriptive` | 0.40 | 95.62% | 92.27% |
 | | merkmal `phoible` | 0.60 | 92.09% | 87.91% |
 | | merkmal `pbase-spe` | 0.60 | 92.03% | 88.00% |
 | Pairs fully readable by `distinctive` (2,163; 96.1%) | LingPy SCA | 0.40 | 96.16% | 94.17% |
-| | merkmal `distinctive` | 0.40 | 96.00% | 94.08% |
-| | merkmal `descriptive` | 0.50 | 95.61% | 93.26% |
+| | merkmal `distinctive` | 0.40 | 95.84% | 93.99% |
+| | merkmal `descriptive` | 0.50 | 95.53% | 93.17% |
 
 Bootstrap 95% intervals for the difference in column accuracy from SCA, over
-all pairs: `distinctive` −0.22% [−0.78, +0.35], `descriptive` −0.56%
-[−1.26, +0.16], `phoible` −3.68% [−4.94, −2.47], `pbase-spe` −3.71%
-[−4.98, −2.49]; on the readable pairs, `distinctive` −0.03% [−0.73, +0.59].
+all pairs: `distinctive` −0.27% [−0.99, +0.41], `descriptive` −0.52%
+[−1.22, +0.19], `phoible` −3.68% [−4.94, −2.47], `pbase-spe` −3.71%
+[−4.98, −2.49]; on the readable pairs, `distinctive` −0.10% [−0.79, +0.53],
+`descriptive` −0.44% [−1.17, +0.24].
 
 **Interpretation.** The categorical systems are slightly below SCA as point
 estimates, and the difference is not resolved at this sample size: an interval
@@ -94,9 +96,9 @@ in `bench/corpus/provenance.json`.
 
 **Results.** Recognition floors per system are recorded in
 `bench/corpus/coverage-floors.json`, and the check fails if coverage falls below
-them. For `distinctive` and `descriptive` the floors are 95.36% of segment types
-and 99.72% of tokens; for `phoible` 77.79% and 95.77%, and for the P-base
-systems 63.41-67.09% and 95.02-95.32%. The valued floors fell after 0.10.0,
+them. For `distinctive` and `descriptive` the floors are 95.40% of segment types
+and 99.72% of tokens; for `phoible` 78.11% and 95.78%, and for the P-base
+systems 63.44-67.12% and 95.02-95.32%. The valued floors fell after 0.10.0,
 when a valued system began refusing a mark whose effect it cannot learn from
 its own table instead of reading the segment as its base (`kˀ`, `ä`, `i̠` in
 P-base). The categorical floors were 95.44% until 0.10.0, which refuses a mark
@@ -126,8 +128,11 @@ six systems give a judgement, evaluated in each of the seven built-in systems:
 feature sets, among them the acoustic features of Jakobson, Fant and Halle.
 
 **Result** (`bench/cross_theory_baseline.txt`). Of 28,769 orderings, 66.5%
-are unanimous and 33.5% differ between systems. A conclusion drawn from one feature system is therefore in part a
-conclusion about that system, and the system used should be reported.
+are unanimous and 33.5% differ between systems. On BDPA alignment accuracy, the
+seven systems span 4.71 points (`distinctive` 95.58% and `descriptive` 95.13%
+at 96.4% readable pairs, down to `pbase-uftc` 90.87% at 74.9% readable). A
+conclusion drawn from one feature system is therefore in part a conclusion
+about that system, and the system used should be reported.
 
 **Reproduction.** `bench/cross_theory.py [--bdpa <BDPA checkout>]`.
 
@@ -141,12 +146,47 @@ with segment-pair costs estimated by pointwise mutual information and shrunk
 towards the geometry's costs.
 
 **Result** (`bench/fit_pair_costs_baseline.txt`). No detectable difference:
-mean +0.26 points of column accuracy, 95% interval [−0.70, +1.22], improvement
+mean +0.27 points of column accuracy, 95% interval [−0.69, +1.22], improvement
 in three of five folds. BDPA covers five
 families and is 65% Indo-European, which suffices to detect a large effect but
 not to resolve a small one. No fitted costs are distributed with the library.
 
 **Reproduction.** `bench/fit_pair_costs.py --bdpa <BDPA checkout>`.
+
+## 5. Underspecified and reconstructed segments
+
+**Question.** How much epistemic spread is hidden when an underspecified
+proto-segment or archiphoneme is replaced by a concrete stand-in grapheme?
+
+**Procedure.** Three common comparative-method cover symbols are constructed via
+`AbstractSegment.covering` and compared against compatible reflexes and
+out-of-class segments (`bench/abstract_bounds_baseline.txt`): a guttural
+laryngeal `*H` covering `{ħ, ʕ, h}` (`descriptive`, stand-in `h`), an
+archiphonemic nasal `*N` covering `{m, n, ŋ}` (`distinctive`, stand-in `n`),
+and a voicing-neutralized coronal stop `*T` covering `{t, d}` (`distinctive`,
+stand-in `t`). Exact `[minimum, maximum]` bounds over all valid completions of
+the coverage-normalized ratio are solved via Dinkelbach's fractional algorithm
+([abstract-segments.md](abstract-segments.md)).
+
+**Result** (`bench/abstract_bounds_baseline.txt`). For every compatible reflex,
+the abstract bundle has point distance `0.0000` and exact lower bound `0.0000`,
+while the upper bound records the worst-case realization cost (`[0.0000, 0.2500]`
+for `*H`, `[0.0000, 0.2706]` for `*N`, `[0.0000, 0.1027]` for `*T`). A concrete
+stand-in assigns an arbitrary `0.0000` to itself and positive point distances to
+its sister reflexes (`d(h, ʕ) = 0.2500`, `d(n, m) = d(n, ŋ) = 0.2152`,
+`d(t, d) = 0.1027`), and collapses non-zero intervals against out-of-class
+segments (`*N` vs. `s` spans `[0.4712, 0.6800]`, whereas stand-in `n` reports a
+single `0.4712`).
+
+**Reproduction.** `bench/bench_abstract_bounds.py [--record]`.
+
+## 6. Provenance fingerprints
+
+Every baseline above was recorded at `behavior_version=3` and Unicode `16.0.0`.
+The exact `merkmal-system-fingerprint-v2` and default-weight
+`merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
+systems are archived in `bench/paper_provenance.tsv` and checked with
+`bench/record_provenance.py --check`.
 
 ## References
 
