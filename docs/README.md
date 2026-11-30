@@ -4,13 +4,14 @@
 
 | Document | Contents |
 | --- | --- |
+| [guide/overview.md](guide/overview.md) | Choosing a feature system, segmenting IPA, reading distances with coverage, vectors, abstract segments, and a cross-language table |
 | [guide/installation.md](guide/installation.md) | Building, installing and linking the C library; data profiles |
-| [guide/c-api.md](guide/c-api.md) | The C interface: ownership, status codes, every public function |
+| [guide/c-api.md](guide/c-api.md) | The C interface: ownership, lifetimes, concurrency, status codes, every public declaration |
 | [../python/README.md](../python/README.md) | The Python package and the `merkmal` command line |
 | [../r/README.md](../r/README.md) | The R package |
-| [guide/runtime-model-format.md](guide/runtime-model-format.md) | The text format for models supplied at run time |
-| [guide/custom-models.md](guide/custom-models.md) | Defining and validating a custom feature model |
-| [guide/webassembly.md](guide/webassembly.md) | The WebAssembly build and the browser demonstration |
+| [guide/webassembly.md](guide/webassembly.md) | The browser interface ([merkmal.tresoldi.org](https://merkmal.tresoldi.org)) and embedding WebAssembly |
+| [guide/custom-models.md](guide/custom-models.md) | Designing, validating and registering custom categorical and valued models |
+| [guide/runtime-model-format.md](guide/runtime-model-format.md) | Formal specification of the runtime model text format |
 
 ## Method
 

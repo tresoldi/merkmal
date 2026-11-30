@@ -1,16 +1,19 @@
 # merkmal for R
 
-merkmal maps IPA transcriptions of speech segments to phonological feature
-representations under several feature systems, and computes dissimilarities
-between segments from those representations. This package is the R interface
-to the merkmal C99 library. The C core is compiled into the package and every
-computation calls it; there is no separate implementation and no system
-dependency. Results are those of the Python package and the command line for
-the same version: the tests replay the library's golden fixtures, and
-fingerprints agree with Python's digest for digest.
+`merkmal` maps IPA transcriptions of speech segments to phonological feature
+representations across seven built-in feature systems, and computes
+dissimilarities between segments through a feature geometry. The C99 library is
+compiled directly into the R package with Unicode 16.0.0 normalization tables
+included — there is no external system library to install and no separate R
+reimplementation. Results match the C library, Python package, and command line
+to the last decimal place, and semantic/operation fingerprints agree with
+Python's SHA-256 digests byte for byte.
 
-The library, its method and its limits are documented in the
-[repository](https://github.com/tresoldi/merkmal).
+For shared phonological background and how the feature systems and scorers work,
+see the [overview guide](https://github.com/tresoldi/merkmal/blob/master/docs/guide/overview.md),
+the [feature geometry method](https://github.com/tresoldi/merkmal/blob/master/docs/method/geometry.md),
+and the [empirical evaluation](https://github.com/tresoldi/merkmal/blob/master/docs/method/evaluation.md)
+in the [repository](https://github.com/tresoldi/merkmal).
 
 ## Installation
 
@@ -19,72 +22,242 @@ The library, its method and its limits are documented in the
 remotes::install_github("tresoldi/merkmal", subdir = "r")
 ```
 
-The package needs R 4.1 or later and a C compiler (Rtools on Windows, the
-Xcode command line tools on macOS).
+Requires R 4.1 or later and a standard C compiler (Xcode Command Line Tools on
+macOS, Rtools on Windows, `gcc` or `clang` on Linux).
 
-## Usage
+## Built-in feature systems
+
+Every segment function takes `system` (default `"distinctive"`) and `registry`
+(default `NULL`, the shared built-in registry):
+
+| System | Kind | Basis | Source |
+| --- | --- | --- | --- |
+| `"distinctive"` (default) | `"categorical"` | 56 scalar dimensions + 10 ordered scales over CLTS descriptions | CLTS 1.4.1 |
+| `"descriptive"` | `"categorical"` | Direct CLTS articulatory labels scored on the geometry | CLTS 1.4.1 |
+| `"phoible"` | `"valued"` | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments | PHOIBLE 2.0 |
+| `"pbase-spe"` | `"valued"` | 25 SPE features (Chomsky and Halle 1968) | P-base |
+| `"pbase-jfh"` | `"valued"` | 15 acoustic features (Jakobson, Fant and Halle 1952) | P-base |
+| `"pbase-hc"`, `"pbase-uftc"` | `"valued"` | Halle–Clements (1983) and Unified Feature Theory (Clements and Hume 1995) | P-base |
+
+## Function reference
+
+| Function | Returns |
+| --- | --- |
+| `list_systems(registry = NULL)` | Character vector of system names |
+| `system_kind(system, registry)` | `"categorical"` or `"valued"` |
+| `system_inventory(system, registry)` | Character vector of graphemes listed in `system`'s base table |
+| `is_segment(x, system, registry)` | Logical vector (`NA` for `NA_character_`) |
+| `get_features(x, system, registry)` | Named list of sorted character vectors (`NULL` with warning when refused) |
+| `diagnose(x, system, registry)` | Data frame: `grapheme`, `status`, `ok`, `valid_prefix`, `offset`, `offending` |
+| `distance(a, b, system, node_weights, registry)` | Numeric vector of dissimilarities in `[0, 1]` (recycled over `a`, `b`) |
+| `distance_with_coverage(a, b, ...)` | Data frame: `a`, `b`, `distance`, `coverage`, `comparability` |
+| `distance_matrix(x, system, node_weights, registry)` | Symmetric numeric matrix with `dimnames` `list(x, x)` |
+| `feature_vectors(x, system, registry)` | Numeric matrix (`nrow = length(x)`), columns named by `vector_labels()` |
+| `vector_labels(system, registry)` | Character vector of column names for `feature_vectors()` |
+| `feature_distance(a, b)` | Integer vector of edge counts in the geometry tree (`NA` if off-tree) |
+| `sound_distance(a, b, node_weights)` | Distance in `[0, 1]` between two character vectors of feature labels |
+| `normalize(x)`, `unicode_normalize(x, form)` | merkmal NFC + IPA rewrites (`ʧ` -> `tʃ`); plain `"NFC"` or `"NFD"` |
+| `segment_ipa(x)`, `system_segment_ipa(x, system, registry)` | List of segment vectors (orthographic vs. longest match in `system`) |
+| `segment_ipa_merged(x)`, `merge_tone_digits(segments)` | Attaches Chao tone digits/letters to preceding syllabic segments |
+| `split_tone(x)` | Data frame: `segment`, `base`, `tone` (`NA` when untoned) |
+| `ascii_chao_digits(x)` | Rewrites ASCII `0`–`5` to superscript Chao digits (`"ma55"` -> `"ma⁵⁵"`) |
+| `mk_registry()`, `add_model(registry, text)` | Custom registry accepting `@type categorical` and `@type valued` models |
+| `abstract_segment()`, `abstract_segment_from_grapheme()`, `with_cells()`, `cells()`, `segment_columns()`, `column_values()`, `compare_abstract()`, `is_compatible()`, `compatible_graphemes()` | Underspecified / reconstructed feature bundles and exact `[minimum, maximum]` intervals |
+| `system_fingerprint()`, `operation_fingerprint()` | `list(payload = ..., digest = ...)` for reproducible provenance |
+| `build_info()` | Named list: `version`, `data_profile`, `unicode_version` |
+
+Every exported function has an R help page (`?distance`, `?diagnose`,
+`?abstract_segment`, `?system_fingerprint`).
+
+## Common workflows in R
+
+### Vectorized wordlist auditing and `NA` semantics
+
+Unlike Python (which raises an exception on a single bad token), R functions are
+vectorized over character columns and return `NA` with a single summarized
+`warning()` when one or more segments are refused. That lets you score or audit
+an entire wordlist table in one call without aborting on a stray character or
+CLDF `<?>` gap, then inspect the failures with `diagnose()`:
 
 ```r
 library(merkmal)
 
-list_systems()                                   # the built-in feature systems
-get_features("pʰ")                               # feature labels
-distance("p", c("b", "t", "a"))                  # vectorized, default system
-distance("p", "b", system = "phoible")           # another feature theory
-distance_with_coverage("ai", "au", system = "phoible")
-diagnose(c("tʰ", "pʰ1", "<?>"))                  # why a segment is refused
-system_segment_ipa("tʃa")                        # list(c("tʃ", "a"))
-segment_ipa_merged("tʰoŋ⁵⁵")                     # list(c("tʰ", "o⁵⁵", "ŋ"))
+tokens <- c("tʰ", "kʷ", "pʰ1", "ɑ̠̠", "<?>")
+is_segment(tokens)
+#> [1]  TRUE  TRUE FALSE FALSE FALSE
 
-d <- distance_matrix(c("p", "b", "t", "d", "a", "i"))
-plot(hclust(as.dist(d)))                         # clustering of segments
-
-system_fingerprint()$digest                      # store with any result kept
+diagnose(tokens)
+#>   grapheme                     status    ok valid_prefix offset offending
+#> 1       tʰ                         ok  TRUE           tʰ      3          
+#> 2       kʷ                         ok  TRUE           kʷ      3          
+#> 3      pʰ1           unknown grapheme FALSE           pʰ      3         1
+#> 4       ɑ̠̠                parse error FALSE            ɑ̠      4         ̠
+#> 5      <?> source markup, not a sound FALSE                   0         <
 ```
 
-Every function that reads segments takes `system` (default `"distinctive"`)
-and `registry` (default: the built-in systems), and is vectorized over its
-segment arguments. A segment a system cannot read gives `NA` with a warning,
-never a guessed value; `is_segment()` tests and `diagnose()` explains.
+### Distances, coverage, weight presets, and clustering
 
-| Function | Result |
-| --- | --- |
-| `list_systems()`, `system_kind()`, `system_inventory()` | The systems of a registry, their kind, their tables |
-| `is_segment()`, `get_features()`, `diagnose()` | Whether, how and why not a grapheme is read |
-| `distance()`, `distance_with_coverage()`, `distance_matrix()` | Distances, with coverage and comparability, or for every pair |
-| `feature_vectors()`, `vector_labels()` | Fixed-width numeric vectors, one row per grapheme |
-| `normalize()`, `unicode_normalize()` | merkmal's normalized form; plain NFC or NFD |
-| `segment_ipa()`, `system_segment_ipa()` | Orthographic segmentation; segmentation as a system reads it |
-| `segment_ipa_merged()`, `merge_tone_digits()`, `split_tone()`, `ascii_chao_digits()` | Chao tones attached to and split from their segments |
-| `feature_distance()`, `sound_distance()` | Measurements in the feature geometry itself |
-| `system_fingerprint()`, `operation_fingerprint()` | The identity of the data and settings behind a result |
-| `mk_registry()`, `add_model()` | A registry with feature systems of your own, in the runtime text format |
-| `abstract_segment()`, `with_cells()`, `compare_abstract()`, `is_compatible()`, `compatible_graphemes()` | Feature bundles with unspecified values, compared with exact bounds |
-| `build_info()` | The library version, data profile and Unicode version |
+`distance()` and `distance_with_coverage()` recycle `a` and `b` to a common
+length. When working with valued systems (`"phoible"`, `"pbase-*"`) or tonal
+data, check `distance_with_coverage()` so low-coverage or cross-tier pairs are
+not misread:
 
-`?distance` and the other help pages document each function.
+```r
+distance("p", c("b", "t", "a"))
+#> [1] 0.1250000 0.2377622 0.8966942
+
+# In PHOIBLE, diphthongs leave changing trajectories unspecified:
+distance_with_coverage(c("ai", "a"), c("au", "˥"), system = "phoible")
+#>    a  b distance  coverage comparability
+#> 1 ai au        0 0.6052632            ok
+#> 2  a  ˥        1 0.0000000    cross-tier
+
+# Ignore suprasegmental tone differences via a geometry preset:
+distance("a⁵⁵", "a¹¹", node_weights = "ignore-tone")
+#> [1] 0
+```
+
+`distance_matrix()` computes all pairwise distances in C and returns a labeled
+symmetric matrix ready for `stats::as.dist()`, hierarchical clustering, or
+multidimensional scaling:
+
+```r
+inv <- c("p", "b", "m", "t", "d", "n", "k", "g", "ŋ", "i", "e", "a", "o", "u")
+d <- distance_matrix(inv, system = "distinctive")
+hc <- hclust(as.dist(d), method = "average")
+coords <- cmdscale(as.dist(d), k = 2)
+```
+
+### Numeric feature matrices
+
+`feature_vectors()` returns a numeric matrix (`1` present, `-1` applicable and
+absent, `0` inapplicable, `NaN` unknown in a valued system, `(0, 1]` for ordered
+scales; refused graphemes yield an `NA` row with a warning):
+
+```r
+X <- feature_vectors(c("p", "b", "m", "a", "i"), system = "phoible")
+dim(X)
+#> [1]  5 38
+X[, c("syllabic", "sonorant", "consonantal", "labial", "periodicGlottalSource")]
+```
+
+### Tokenizing transcriptions and handling tone
+
+`segment_ipa()` splits at each base character not joined by a tie bar;
+`system_segment_ipa()` takes the longest sequence the chosen system reads as a
+single segment (`"tʃa"` -> `c("tʃ", "a")`, `"kpa"` -> `c("kp", "a")`). Neither
+is a language-specific phonemic analysis — keep spaces between phonemes (`"k p"`)
+when a sequence is a cluster rather than a complex segment:
+
+```r
+system_segment_ipa(c("tʃa", "kpa"))
+#> [[1]]
+#> [1] "tʃ" "a"
+#> [[2]]
+#> [1] "kp" "a"
+
+segment_ipa_merged("tʰoŋ⁵⁵")
+#> [[1]]
+#> [1] "tʰ"  "o⁵⁵" "ŋ"
+
+split_tone(c("o⁵⁵", "ŋ"))
+#>   segment base tone
+#> 1     o⁵⁵    o   ⁵⁵
+#> 2       ŋ    ŋ <NA>
+```
+
+Plain ASCII digits (`"ma55"`, `"ji6"`) are not read as tone unless converted
+explicitly with `ascii_chao_digits()`, avoiding confusion with romanized tone
+category numbers.
+
+### Underspecified and reconstructed segments
+
+`abstract_segment()` and `abstract_segment_from_grapheme()` construct feature
+bundles whose uncertain dimensions hold sets, ranges, `?`, or `*`, and
+`compare_abstract()` returns exact `[minimum, maximum]` bounds across all
+completions ([abstract-segments.md](https://github.com/tresoldi/merkmal/blob/master/docs/method/abstract-segments.md)):
+
+```r
+# Voiceless stop of unknown oral place: start from /p/, open the place columns
+p <- abstract_segment_from_grapheme("p")
+place_cols <- c("labial", "coronal", "dorsal",
+                "labial_place", "coronal_place", "dorsal_place",
+                "anterior", "distributed")
+proto_stop <- do.call(
+  with_cells,
+  c(list(p), setNames(as.list(rep("*", length(place_cols))), place_cols))
+)
+
+is_compatible(proto_stop, c("p", "t", "k", "b", "a"))
+#> [1]  TRUE  TRUE  TRUE FALSE FALSE
+
+cmp <- compare_abstract(proto_stop, abstract_segment_from_grapheme("b"))
+c(point = cmp$distance, min = cmp$minimum, max = cmp$maximum)
+```
+
+### Custom categorical and valued models
+
+Create an isolated registry with `mk_registry()` and add either `@type
+categorical` or `@type valued` models in the
+[runtime model format](https://github.com/tresoldi/merkmal/blob/master/docs/guide/runtime-model-format.md):
+
+```r
+reg <- mk_registry()
+add_model(reg, paste(
+  "@format_version 1",
+  "@model mini-spe",
+  "@type valued",
+  "@feature voice Laryngeal",
+  "@feature labial Labial",
+  "grapheme p voice=- labial=+",
+  "grapheme b voice=+ labial=+",
+  "grapheme t voice=- labial=-",
+  sep = "\n"
+))
+
+distance(c("b", "t"), "p", system = "mini-spe", registry = reg)
+#> [1] 0.6 0.4
+```
+
+### Provenance and reproducibility
+
+Record `operation_fingerprint()$digest` and `build_info()$unicode_version` with
+any saved distance matrix, alignment, or phylogenetic input. Integer options in
+`operation_fingerprint()` should be passed as R integers (`3L`) so JSON
+serialization matches Python identically:
+
+```r
+fp <- operation_fingerprint(
+  system = "distinctive",
+  node_weights = "ignore-tone",
+  tokenization_policy = "system",
+  seed = 1L
+)
+fp$digest
+build_info()
+```
 
 ## Strings and locales
 
-Graphemes are passed to the library as UTF-8 and returned marked as UTF-8.
-Read wordlists with their encoding declared (for example
-`read.delim(path, encoding = "UTF-8")`). In an R session whose locale is not
-UTF-8, IPA typed at the console may not reach R as the characters you see;
-`Sys.setlocale("LC_CTYPE", "C.UTF-8")` (or `en_US.UTF-8`) avoids this.
+Graphemes are passed to C as UTF-8 (`enc2utf8()`) and returned marked as UTF-8.
+Declare file encodings explicitly when reading wordlists
+(`read.delim(path, encoding = "UTF-8")`). In non-UTF-8 console locales (older
+Windows setups), set `Sys.setlocale("LC_CTYPE", "C.UTF-8")` (or `"en_US.UTF-8"`)
+before typing literal IPA characters interactively.
 
 ## Building from the repository
 
-The package compiles a copy of the C core kept in `src/merkmal/`, written by
-`tools/sync_r_sources.py` at the repository root and committed, so that an
-install from GitHub needs nothing outside `r/`. After changing the C core:
+`r/src/merkmal/` holds a synced copy of the C core written by
+`tools/sync_r_sources.py` at the repository root and committed so
+`remotes::install_github(..., subdir = "r")` needs nothing outside `r/`:
 
 ```sh
 python tools/sync_r_sources.py
-R CMD build r && R CMD check merkmal_*.tar.gz
+R CMD build r && R CMD check --no-manual merkmal_*.tar.gz
 ```
 
-## License
+## License and citation
 
-The source code is MIT. The feature data compiled into the package carries the
-terms of its sources (CC BY 4.0, CC BY-SA 3.0 and CC BY-NC-SA 4.0); see
-`LICENSE` and `inst/NOTICE`.
+Source code is MIT (`LICENSE`). Bundled feature tables retain their upstream
+terms (`CC BY 4.0`, `CC BY-SA 3.0`, and `CC BY-NC-SA 4.0`); full citations and
+attributions are in `inst/NOTICE` (`system.file("NOTICE", package = "merkmal")`).

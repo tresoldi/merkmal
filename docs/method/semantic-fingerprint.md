@@ -19,8 +19,10 @@ The strings returned are owned by the caller and freed with `mk_string_free`.
 Either output may be `NULL`, but not both.
 
 Python exposes the same interface as `merkmal.system_fingerprint(system=...)`
-and `Registry.system_fingerprint(system=...)`; both return
-`(payload, digest)`.
+and `Registry.system_fingerprint(system=...)`, returning `(payload, digest)`;
+R exposes `system_fingerprint(system = ..., registry = ...)` returning
+`list(payload = ..., digest = ...)`; and the command line exposes
+`merkmal fingerprint`.
 
 ## Payload, version 2
 
@@ -85,11 +87,14 @@ Typological sampling is outside the scope of a system identity.
 
 ## Operation fingerprints
 
-Python also provides `operation_fingerprint(...)`, which composes the system
+Python and R also provide `operation_fingerprint(...)` (and the CLI provides
+`merkmal fingerprint --node-weights ...`), which composes the system
 payload with caller-selected settings: the weight preset, tokenization, tone,
-comparison and missingness policies, a geometry loaded with `load_geometry`
-(by name, version and hash), and any further JSON-serializable options, with
-keys sorted. Its payload begins `schema=merkmal-operation-fingerprint-v1`.
+comparison and missingness policies, a geometry loaded with `load_geometry` in
+Python (by name, version and hash), a custom model's provenance manifest on a
+Python `Registry`, and any further JSON-serializable options, with keys sorted.
+Its payload begins `schema=merkmal-operation-fingerprint-v1`, and Python and R
+produce identical payloads and SHA-256 digests for identical settings.
 This digest, rather than the system digest, is the appropriate key for cached
 distances and derived results.
 

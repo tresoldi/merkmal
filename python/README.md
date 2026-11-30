@@ -1,14 +1,18 @@
 # merkmal
 
 merkmal maps IPA transcriptions of speech segments to phonological feature
-representations under several feature systems, and computes dissimilarities
-between segments from those representations. This package is the Python
-interface and command line of the merkmal C99 library. The extension module,
-`merkmal._native`, is built against the CPython Limited API and calls the C
-library for every computation; the package contains no separate implementation.
+representations under seven built-in feature systems, and computes
+dissimilarities between segments from those representations. This package is the
+Python interface and `merkmal` command line of the merkmal C99 library. The
+extension module, `merkmal._native`, is built against the CPython Limited API
+(`cp312-abi3`) and delegates every calculation to the C core; there is no
+separate Python implementation and no runtime dependency.
 
-The library, its method and its limits are documented in the
-[repository](https://github.com/tresoldi/merkmal).
+For cross-language workflows and phonological background, see the
+[overview guide](https://github.com/tresoldi/merkmal/blob/master/docs/guide/overview.md),
+the [feature geometry method](https://github.com/tresoldi/merkmal/blob/master/docs/method/geometry.md),
+and the [empirical evaluation](https://github.com/tresoldi/merkmal/blob/master/docs/method/evaluation.md)
+in the [repository](https://github.com/tresoldi/merkmal).
 
 ## Installation
 
@@ -16,182 +20,278 @@ The library, its method and its limits are documented in the
 python -m pip install merkmal
 ```
 
-The package requires CPython 3.12 or later and has no runtime dependencies.
-Wheels are `cp312-abi3`, built with `Py_LIMITED_API=0x030C0000`.
+Requires CPython 3.12 or later. Pre-built `cp312-abi3` wheels are published for
+Linux (`x86_64` and `aarch64`); other platforms compile the bundled C99 sources
+directly during `pip install` using any standard C compiler. To build without
+the share-alike (PHOIBLE) and non-commercial (P-base) tables, install from
+source with `MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal`
+(see [Installation](https://github.com/tresoldi/merkmal/blob/master/docs/guide/installation.md#data-profiles)).
 
-## Usage
+## Built-in feature systems
+
+Every function taking `system` defaults to `merkmal.DEFAULT_SYSTEM`
+(`"distinctive"`):
+
+| System | Kind | Basis | Source |
+| --- | --- | --- | --- |
+| `distinctive` (default) | categorical | 56 scalar dimensions + 10 ordered scales over CLTS articulatory descriptions | CLTS 1.4.1 |
+| `descriptive` | categorical | Direct CLTS articulatory labels scored on geometry leaves, scales and node groups | CLTS 1.4.1 |
+| `phoible` | valued | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments | PHOIBLE 2.0 |
+| `pbase-spe` | valued | 25 SPE features (Chomsky and Halle 1968) | P-base |
+| `pbase-jfh` | valued | 15 acoustic features (Jakobson, Fant and Halle 1952) | P-base |
+| `pbase-hc`, `pbase-uftc` | valued | Halle and Clements (1983) and Unified Feature Theory (Clements and Hume 1995) | P-base |
+
+Use `distinctive` for sequence alignment, cognate scoring and general phonetic
+clustering, `descriptive` when inspecting articulatory labels, and the valued
+systems when comparing feature theories (around one third of strict triples
+`d(A, B) < d(A, C)` differ across the seven systems). Distances measure phonetic
+dissimilarity under a feature description, not the historical probability of a
+sound change.
+
+## Quick start
 
 ```python
 import merkmal
 
-merkmal.list_systems()                            # names of the built-in systems
-merkmal.get_features("pʰ")                        # frozenset of feature labels
-merkmal.distance("p", "b")                        # 0.125, default system
-merkmal.distance("p", "b", system="phoible")      # another feature system
-merkmal.distance_with_coverage("ai", "au")        # score, coverage, comparability
+merkmal.list_systems()                            # ['descriptive', 'distinctive', ...]
+merkmal.get_features("pʰ")                        # frozenset({'aspirated', 'bilabial', ...})
+merkmal.distance("p", "b")                        # 0.125
+merkmal.distance("p", "b", system="phoible")      # 0.040540540540540536
+merkmal.distance_with_coverage("ai", "au")        # Comparison(score=0.09189..., coverage=1.0, comparability='ok')
 merkmal.segment_ipa_merged("tʰoŋ⁵⁵")              # ['tʰ', 'o⁵⁵', 'ŋ']
-merkmal.merge_tone_digits(["a", "⁵", "⁵"])        # ['a⁵⁵']
 ```
 
-Every function that takes `system` uses `merkmal.DEFAULT_SYSTEM`
-(`distinctive`) when none is given.
+## API overview
 
-| Function | Result |
+| Function or class | Result |
 | --- | --- |
 | `list_systems()` | Names of the available systems |
-| `inventory(system=)` | Listed graphemes of a system, in inventory order |
-| `get_features(g, system=)` | Feature labels of a grapheme |
-| `is_segment(g, system=)` | Whether the system recognizes a grapheme; does not raise for unknown input |
-| `diagnose(g, system=)` | Why a grapheme is refused: status, valid prefix, offending text |
-| `distance(a, b, system=, node_weights=)` | Dissimilarity of two segments |
-| `distance_with_coverage(a, b, ...)` | The same, as a `Comparison` of score, coverage and comparability (alias `compatibility_dissimilarity`) |
-| `feature_vector(g, system=)`, `vector_labels(system=)` | Fixed-width numeric vector of a grapheme, and its column names |
-| `fixed_space_distance(a, b, system=)` | Mean absolute difference of two feature vectors |
-| `feature_distance(f1, f2)` | Number of edges between two features in the geometry tree |
-| `sound_distance(features_a, features_b, node_weights=)` | Distance between two feature sets in the geometry, without a system |
-| `normalize(g)` | NFC form of a grapheme, with merkmal's IPA rewrites (`ʧ` becomes `tʃ`) |
-| `segment_ipa(text)` | Orthographic segmentation: a split at every base character not joined by a tie bar |
-| `system_segment_ipa(text, system=)` | Segmentation by the longest sequence the system recognizes as one segment |
-| `merge_tone_digits(segments)`, `segment_ipa_merged(text)` | Chao tone digits or tone letters merged into the vowel or syllabic consonant that bears them |
-| `split_tone(segment)` | A merged segment split into base and tone |
-| `system_fingerprint(system=)`, `operation_fingerprint(...)` | Canonical description and SHA-256 of a system, or of a system with call settings |
-| `AbstractSegment` | A feature bundle not identified with a grapheme |
-| `Registry` | A registry of systems that also accepts models supplied at run time |
-| `load_geometry(path)`, `geometry_distance(a, b, geometry=)` | Experimental: scoring under a geometry loaded from a JSON file |
+| `inventory(system=)` | Listed graphemes of a system's base table, in inventory order |
+| `get_features(g, system=)` | `frozenset[str]` of feature labels (`name=state` in valued systems) |
+| `is_segment(g, system=)` | `bool`: whether the system recognizes `g` (never raises on unknown input) |
+| `diagnose(g, system=)` | Dict explaining a refusal: `ok`, `status`, `valid_prefix`, `offset`, `offending` |
+| `distance(a, b, system=, node_weights=)` | Dissimilarity of two graphemes in `[0, 1]` |
+| `distance_with_coverage(a, b, system=, node_weights=)` | `Comparison(score, coverage, comparability)` (alias `compatibility_dissimilarity`) |
+| `feature_vector(g, system=)`, `vector_labels(system=)` | Fixed-width `tuple[float, ...]` for `g`, and its column names |
+| `fixed_space_distance(a, b, system=)` | Mean absolute difference between two fixed-width feature vectors |
+| `feature_distance(f1, f2)` | Integer edge count between two features in the geometry tree |
+| `sound_distance(features_a, features_b, node_weights=)` | Geometry distance between two caller-supplied feature sets |
+| `normalize(g)` | NFC form of `g` with IPA rewrites (`ʧ` -> `tʃ`); for display, not required before lookup |
+| `ascii_chao_digits(text)` | Rewrites ASCII `0`–`5` to superscript Chao digits (`ma55` -> `ma⁵⁵`) |
+| `segment_ipa(text)` | Orthographic split at every base letter not joined by a tie bar |
+| `system_segment_ipa(text, system=)` | Longest-match split against `system`'s inventory and synthesis rules |
+| `merge_tone_digits(segments)`, `segment_ipa_merged(text)` | Attaches Chao pitch runs or tone bars to the preceding syllabic segment |
+| `split_tone(segment)` | Splits `"o⁵⁵"` into `("o", "⁵⁵")` (`(base, None)` when untoned) |
+| `system_fingerprint(system=)` | `(payload, sha256)` identifying the system's data, geometry and scorer |
+| `operation_fingerprint(...)` | `(payload, sha256)` combining `system_fingerprint` with call settings |
+| `AbstractSegment`, `BundleComparison` | Underspecified feature bundles with exact `[minimum, maximum]` distance intervals |
+| `Registry` | Isolated registry holding built-in systems plus runtime `@type categorical` or `@type valued` models |
+| `load_geometry(path)`, `geometry_distance(...)` | Experimental scoring under a custom JSON geometry |
 
-`node_weights` selects a weight preset of the geometry, such as
-`"ignore-tone"`; an unknown preset raises `ValueError`. `feature_distance` and
-`sound_distance` take no `system`, because they measure within the compiled
-geometry, which all systems share. `feature_distance` raises `ValueError` for a
-feature that is not a node of the tree, as many returned labels (`bilabial`)
-are not.
+Module constants: `DEFAULT_SYSTEM` (`"distinctive"`), `UNICODE_VERSION` (the
+compiled-in Unicode normalization version, `"16.0.0"`), and `DATA_PROFILE`
+(`"full"` or `"cc-by"`).
 
-`UNICODE_VERSION` is the Unicode version of the compiled normalization tables,
-and `DATA_PROFILE` is `"full"`, or `"cc-by"` for a build without the PHOIBLE
-and P-base tables.
+## Common workflows
 
-### Unknown input
+### Screening transcriptions and diagnosing refusals
 
-`is_segment()` is the predicate for tokens from external sources. For a
-grapheme the system does not recognize, `get_features()` and `distance()` raise
-`ValueError`; for an unknown system they raise `KeyError`. Markup of CLDF and
-CLTS sources (`<?>`, `<<->>`, boundary markers) raises `SourceMarkerError`, a
-subclass of `ValueError`, so that it can be handled separately from segments
-the system lacks. `diagnose()` returns the
-reason without raising.
+Unknown systems raise `KeyError`. Unreadable graphemes raise `ValueError`, with
+two narrower subclasses so wordlist pipelines can separate source markup from
+malformed notation and genuinely missing segments:
 
-### Segments derived from listed ones
+- `SourceMarkerError` (`ValueError`, `NativeError`): CLDF/CLTS editorial markers
+  (`<?>`, `<<...>>`, `+`, `_`, `#`) — gaps or boundaries in the source, not
+  missing sounds;
+- `ParseError` (`ValueError`, `NativeError`): malformed tone runs (`a¹²³⁴`),
+  tripled length marks, repeated diacritics (`tʰʰ`), or invalid runtime model
+  syntax.
 
-In the categorical systems (`distinctive`, `descriptive`), a sequence that the
-table does not list is analysed as one segment where possible: vowel sequences,
-consonant clusters, affricates and prenasalized stops written without a tie
-bar, precomposed letters of source orthographies, and segments carrying tone.
+When auditing a wordlist without raising exceptions, combine `is_segment()` with
+`diagnose()`:
 
 ```python
-merkmal.is_segment("aːi³³", system="descriptive")   # True
-merkmal.is_segment("ñ", system="descriptive")       # True
-merkmal.get_features("ai", system="descriptive")    # includes 'diphthong', 'n1-open', 'n2-close'
-merkmal.get_features("st")                          # includes 'consonant-cluster', 'n1-fricative', 'n2-stop'
+for token in ["tʰ", "pʰ1", "ɑ̠̠", "<?>"]:
+    if not merkmal.is_segment(token):
+        info = merkmal.diagnose(token)
+        print(token, "->", info["status"], "prefix:", info["valid_prefix"], "at:", info["offending"])
+# pʰ1 -> unknown grapheme prefix: pʰ at: 1
+# ɑ̠̠ -> parse error prefix: ɑ̠ at: ̠
+# <?> -> source markup, not a sound prefix:  at: <
 ```
 
-A vowel sequence carries `diphthong`, positional features of each part
-(`n1-open`, `n2-close`) and features of the movement between them
-(`move-height-open-close`). A consonant cluster carries `consonant-cluster` and
-positional features of each component (`n1-nasal`, `n2-stop`), with `geminate`
-for two identical components and `pre-nasalized` for a nasal followed by an
-obstruent (`mp`, `nt`). A voiced stop after a homorganic nasal (`mb`, `nd`,
-`ŋg`, `ɲɟ`, `ɳɖ`) is read as a single prenasalized stop, as is the explicit
-notation `ᵐb`, `ⁿd`. The policy and system used should be recorded with any
-stored tokenization, since neither reading is a phonological analysis of a
-particular language.
+In categorical systems, unlisted sequences are derived where possible: modified
+bases (`aːi³³`, `kʷʰ`), precomposed orthography (`ñ`), diphthongs (`ai` ->
+`'diphthong'`, `'n1-open'`, `'n2-close'`, `'move-height-open-close'`), consonant
+clusters (`st`), and homorganic or superscript prenasalized stops (`mb`, `ᵐb`,
+`ᵑg`). Valued systems derive a diacritic only if minimal pairs in their own
+table establish its effect (`kˀ` resolves in `distinctive`, raises in
+`pbase-spe`).
 
-### Models supplied at run time
+### Distances, coverage, and weight presets
 
-A `Registry` holds the built-in systems and any categorical models added to it
-in the runtime model format:
+Valued tables skip dimensions where either segment is inapplicable (`0`) or
+unknown (`?`, `.`). Always inspect `distance_with_coverage()` when comparing
+across valued systems or across tonal tiers:
+
+```python
+# In PHOIBLE, diphthongs leave changing trajectories unspecified:
+cmp = merkmal.distance_with_coverage("ai", "au", system="phoible")
+# Comparison(score=0.0, coverage=0.6052631578947368, comparability='ok')
+
+# Bare tone against a segment is cross-tier, never compared on segmental features:
+merkmal.distance_with_coverage("˥", "a")
+# Comparison(score=1.0, coverage=0.0, comparability='cross-tier')
+```
+
+`node_weights` adjusts branch weights in the geometry (`"ignore-tone"`,
+`"ignore-length"`, `"ignore-secondary"`, `"ignore-prosodic"`, `"segmental"`,
+`"tone-heavy"`, `"tone-only"`, `"flat"`):
+
+```python
+merkmal.distance("a⁵⁵", "a¹¹")                                 # 0.1809...
+merkmal.distance("a⁵⁵", "a¹¹", node_weights="ignore-tone")     # 0.0
+```
+
+### Numeric feature vectors
+
+`feature_vector()` returns a `soundvectors`-encoded `tuple[float, ...]` whose
+columns (`vector_labels()`) match the active scorer's dimensions: `+1.0`
+present, `-1.0` applicable and absent, `0.0` inapplicable, `math.nan` unknown
+(`?` in valued tables), and `(0, 1]` for ordered scales (`i / n`). Two graphemes
+have equal vectors if and only if their distance is `0.0`.
+
+```python
+labels = merkmal.vector_labels(system="phoible")
+vec = merkmal.feature_vector("p", system="phoible")
+dict(zip(labels[:4], vec[:4], strict=True))
+# {'advancedTongueRoot': 0.0, 'anterior': 0.0, 'approximant': -1.0, 'back': 0.0}
+```
+
+### Underspecified and reconstructed segments (`AbstractSegment`)
+
+`AbstractSegment` represents an archiphoneme or proto-segment as a bundle of
+allowed values per dimension rather than forcing a single stand-in letter
+([abstract-segments.md](https://github.com/tresoldi/merkmal/blob/master/docs/method/abstract-segments.md)):
+
+```python
+# Smallest bundle compatible with {m, n, ŋ}: place columns carry their union
+proto_nasal = merkmal.AbstractSegment.covering(["m", "n", "ŋ"])
+proto_nasal.compatible("m")                    # True
+proto_nasal.compatible("p")                    # False
+
+# Or start from a concrete grapheme and relax specific dimensions:
+proto_stop = merkmal.AbstractSegment.from_grapheme("t").with_cells(voice="?")
+res = proto_stop.compare("d")
+# BundleComparison(distance=0.0, coverage=0.897..., minimum=0.0, maximum=0.1027..., why='ok')
+
+res_s = proto_nasal.compare("s")
+# BundleComparison(distance=0.625, coverage=0.670..., minimum=0.4712..., maximum=0.6800..., why='ok')
+```
+
+`res.minimum` and `res.maximum` are the exact extremes of the coverage-weighted
+distance across all valid completions of the unspecified cells.
+
+### Custom runtime models (`Registry`)
+
+`Registry` holds the built-in systems and accepts caller-defined `@type
+categorical` and `@type valued` models in the
+[runtime model format](https://github.com/tresoldi/merkmal/blob/master/docs/guide/runtime-model-format.md):
 
 ```python
 registry = merkmal.Registry()
-registry.add_model_text("""
-@model toy
-@type categorical
-@geometry clements-hume
-grapheme X consonant voiceless bilabial stop
-""")
-registry.get_features("X", system="toy")
+registry.add_model_text(
+    """
+    @format_version 1
+    @model mini-spe
+    @type valued
+    @feature voice Laryngeal
+    @feature labial Labial
+    grapheme p voice=- labial=+
+    grapheme b voice=+ labial=+
+    grapheme t voice=- labial=-
+    """,
+    manifest={
+        "name": "mini-spe",
+        "version": "1.0.0",
+        "source": "Example table",
+        "interpretation": "phonemic",
+        "license": "CC-BY-4.0",
+    },
+)
+registry.distance("p", "b", system="mini-spe")  # 0.6 (Laryngeal 1/2 vs. Labial 1/3)
 ```
 
-A `Registry` provides `list_systems`, `inventory`, `get_features`, `is_segment`,
-`diagnose`, `distance`, `distance_with_coverage` (alias
-`compatibility_dissimilarity`), `feature_vector`, `vector_labels`,
-`fixed_space_distance`, `system_segment_ipa`, `system_fingerprint`,
-`operation_fingerprint`, `model_manifest` and `add_model_text`. Each is the
-module-level function of the same name, applied to that registry. `AbstractSegment`
-and its class methods (`from_grapheme`, `covering`, `columns`) also accept
-`registry=` for bundles over a runtime model. The native registry lives as long
-as the object.
-Module-level functions use a shared registry of the built-in systems only, so a
-model added to a `Registry` is visible only through it. A name that is already
-registered raises `ValueError`; `manifest` validation runs before native
-registration, so a rejected manifest never leaves the model registered. The
-format is described in `docs/guide/runtime-model-format.md` in the repository.
+`Registry` mirrors the module-level API (`list_systems`, `inventory`,
+`get_features`, `is_segment`, `diagnose`, `distance`, `distance_with_coverage`,
+`feature_vector`, `vector_labels`, `fixed_space_distance`, `system_segment_ipa`,
+`system_fingerprint`, `operation_fingerprint`, `model_manifest`), and
+`AbstractSegment(..., registry=registry)` builds bundles over custom systems.
+Manifest validation runs before native registration, so a malformed manifest
+never leaves a model half-registered.
+
+### Provenance and caching
+
+Key any cached distance table or published benchmark on
+`operation_fingerprint()` (plus `merkmal.UNICODE_VERSION`), never on the package
+version alone:
+
+```python
+payload, digest = merkmal.operation_fingerprint(
+    system="distinctive",
+    node_weights="ignore-tone",
+    tokenization_policy="system",
+)
+```
+
+For language-indexed PHOIBLE phoneme inventories, segment frequencies with
+explicit sample-bias summaries, and inventory-to-inventory comparisons, see the
+companion package
+[`merkmal-typology`](https://github.com/tresoldi/merkmal/blob/master/python/typology/README.md).
 
 ## Command line
 
-The package installs a `merkmal` command, also available as `python -m merkmal`:
+Installing `merkmal` provides the `merkmal` executable (also runnable as
+`python -m merkmal`):
 
 ```sh
 merkmal systems
-merkmal features p
-merkmal diagnose pʰ "pʰ̳zz"
+merkmal features pʰ
+merkmal --system phoible features bʰ
+merkmal diagnose pʰ "pʰ̳zz" "<?>"
 merkmal distance ai au
 merkmal distance --node-weights ignore-tone a¹ a⁵
-merkmal normalize ã
+merkmal normalize ʧ
 merkmal segment "tʃa pʰa"
-merkmal fingerprint
-merkmal --system phoible features bʰ
+merkmal --system distinctive segment "tʃa kpa"
+merkmal fingerprint --node-weights ignore-tone
 ```
 
-`--system` (`-s`) precedes the subcommand. With it, `segment` cuts the text as
-that system reads it (`system_segment_ipa`); without it, at each base
-character (`segment_ipa`). `normalize` does not depend on a system and refuses
-the option. `--node-weights` (`-w`) selects a geometry weight preset for
-`distance` and `fingerprint` (before or after the subcommand) and is refused by
-other subcommands. `diagnose` and `segment` read from standard input when given
-`-` or when piped without positional text. The default output is meant for
-reading and may change between releases. The machine-readable modes are the
-stable interface; each may be given before or after the subcommand:
+- `--system` (`-s`) precedes the subcommand. On `segment`, naming `--system`
+  switches from orthographic `segment_ipa` to longest-match
+  `system_segment_ipa`; `normalize` is system-independent and refuses `--system`.
+- `--node-weights` (`-w`) selects a geometry preset on `distance` and
+  `fingerprint` (accepted before or after the subcommand).
+- `diagnose` and `segment` read newline-delimited input from standard input when
+  given `-` or when piped with no positional text.
+- Human-readable default output may evolve; scripts should request `--json` (one
+  JSON object), `--jsonl` (one JSON object per record), or `--tsv` (header row +
+  tab-separated records with `\\`, `\t`, `\n` escaped):
 
-| Mode | Output |
-| --- | --- |
-| `--json` | one JSON object per invocation |
-| `--jsonl` | one JSON object per record, one per line |
-| `--tsv` | a header row, then one row per record |
-
-Records by subcommand:
-
-| Subcommand | JSON object | JSONL/TSV record |
+| Subcommand | `--json` object | `--jsonl` / `--tsv` fields |
 | --- | --- | --- |
 | `systems` | `{"systems": [...]}` | `system` |
 | `features` | `{"system", "grapheme", "features": [...]}` | `grapheme`, `feature` |
 | `diagnose` | `{"system", "diagnoses": [...]}` | `system`, `grapheme`, `ok`, `status`, `valid_prefix`, `offset`, `offending` |
-| `distance` | `{"system", "a", "b", "distance", "coverage", "comparability"}` (plus `"node_weights"` when given) | the same fields |
-| `normalize` | `{"input", "normalized"}` | the same fields |
-| `segment` | `{"text", "segments": [...]}`, with `"system"` when given | `index`, `segment` |
-| `fingerprint` | `{"system", "sha256", "payload"}` (plus `"node_weights"` when given) | the same fields |
+| `distance` | `{"system", "a", "b", "distance", "coverage", "comparability"}` (+ `"node_weights"` when set) | same fields |
+| `normalize` | `{"input", "normalized"}` | `input`, `normalized` |
+| `segment` | `{"text", "segments": [...]}` (+ `"system"` when set) | `index`, `segment` |
+| `fingerprint` | `{"system", "sha256", "payload"}` (+ `"node_weights"` when set) | same fields |
 
-`system` is the system used: the one named, or `merkmal.DEFAULT_SYSTEM`. Text is
-UTF-8. In TSV, a backslash, tab or newline inside a value is written `\\`, `\t`
-or `\n`, so that a value never adds a column or a row. Floating-point values
-are written at full precision.
-
-The exit status is 0 on success and 1 on an error caused by the input (an
-unknown system or grapheme), with a message on standard error and nothing on
-standard output. A usage error, such as two modes at once, exits with 2.
+Exit status is `0` on success, `1` on data errors (unknown system or unreadable
+grapheme, written to `stderr` with `stdout` empty), and `2` on CLI usage errors.
 
 ## Development
-
-From the repository root:
 
 ```sh
 python -m pip install -e ".[dev]"
@@ -199,9 +299,11 @@ python -m pytest python/tests -q
 python -m build --sdist --wheel
 ```
 
-## License
+## License and citation
 
-The code is released under the MIT license. The feature data compiled into the
-package carries the terms of its sources, and the distribution is licensed as
-`MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`; the `NOTICE` file
-included in the distribution gives the attribution each source requires.
+Code is MIT (`LICENSE`). Because the compiled extension embeds upstream feature
+tables with attribution, share-alike and non-commercial terms, the distribution
+is licensed as `MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`. Cite
+both `merkmal` ([`CITATION.cff`](https://github.com/tresoldi/merkmal/blob/master/CITATION.cff))
+and the upstream source of each feature system used; full attributions are in
+the bundled `NOTICE` file.

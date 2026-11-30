@@ -1,23 +1,40 @@
 # C API
 
 The public C API is declared in [`include/merkmal.h`](../../include/merkmal.h).
-It is C99 and reports failure through explicit status codes. Public functions
+It is strict ISO C99 (usable directly from C++ through its `extern "C"` guard),
+has no external runtime dependencies, and reports failure through explicit
+`mk_status` codes rather than `errno` or process termination. Public functions
 are annotated with `MK_API`, so a shared-library build exports only the
-supported interface. The interface is not yet declared stable; changes between
-releases are recorded in [CHANGELOG.md](../../CHANGELOG.md).
+supported interface. The interface is pre-1.0; changes between releases are
+recorded in [CHANGELOG.md](../../CHANGELOG.md).
 
-## Ownership
+For phonological background and how the operations fit together across
+workflows, see [overview.md](overview.md). For a complete, self-contained C
+program that segments an IPA string, looks up features, computes distances with
+coverage, diagnoses a malformed token, and frees every allocation, see
+[`examples/transcribe.c`](../../examples/transcribe.c).
 
-Objects returned through output parameters are owned by the caller unless
-documented otherwise.
+## Ownership, lifetimes, and concurrency
+
+Objects returned through `T **` output parameters are owned by the caller unless
+documented otherwise:
 
 - Registries are freed with `mk_registry_free`, bundles with `mk_bundle_free`,
-  string lists with `mk_string_list_free`, and returned strings with
-  `mk_string_free`.
-- Strings returned by `mk_string_list_get` and `mk_system_name` are borrowed
-  and remain valid only while the owning object is alive.
+  string lists with `mk_string_list_free`, and returned `char *` strings with
+  `mk_string_free`. Every destructor tolerates `NULL`.
+- On any non-`MK_OK` return, the library leaves nothing for the caller to free.
+- Strings returned by `mk_string_list_get` and `mk_system_name`, and `const
+  mk_system *` handles from `mk_registry_get_system`, are borrowed and remain
+  valid until their owning list or registry is freed. Adding a runtime model to
+  a registry does not invalidate existing `const mk_system *` pointers.
 - `mk_system_kind`, `mk_status_string` and the build-identity functions return
   static storage, which must not be freed.
+- **Concurrency:** the library keeps no mutable global state. Once a registry is
+  populated, `const mk_registry *` and `const mk_system *` operations are
+  read-only and safe to call concurrently from multiple threads. Mutating a
+  registry (`mk_registry_add_model_text*`, `mk_registry_free`) or mutating an
+  individual `mk_bundle *` (`mk_bundle_set`) requires external synchronization
+  if shared across threads.
 
 `mk_string_list` is the library's only collection type. Feature sets are
 string lists whose order carries no meaning.
@@ -204,24 +221,64 @@ only.
 ## Abstract segments
 
 ```c
+typedef struct mk_bundle_comparison {
+    double distance;
+    double coverage;
+    double minimum;
+    double maximum;
+    mk_comparability why;
+} mk_bundle_comparison;
+
 mk_status mk_bundle_new(const mk_system *system, mk_bundle **out);
-mk_status mk_bundle_from_grapheme(const mk_system *system, const char *g, mk_bundle **out);
+mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grapheme, mk_bundle **out);
 mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out);
-mk_status mk_bundle_set(mk_bundle *b, const char *column, const char *cell);
+mk_status mk_bundle_copy(const mk_bundle *bundle, mk_bundle **out);
+void mk_bundle_free(mk_bundle *bundle);
+mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out);
+mk_status mk_bundle_column_count(const mk_bundle *bundle, size_t *out);
+mk_status mk_bundle_column_name(const mk_bundle *bundle, size_t index, const char **out);
+mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, mk_string_list **out);
+mk_status mk_bundle_set(mk_bundle *bundle, const char *column, const char *cell);
+mk_status mk_bundle_get(const mk_bundle *bundle, const char *column, char **cell_out);
 mk_status mk_bundle_compare(const mk_bundle *a, const mk_bundle *b, const char *node_weights,
                             mk_bundle_comparison *out);
-mk_status mk_bundle_compatible(const mk_bundle *b, const char *g, bool *out);
-mk_status mk_bundle_compatible_graphemes(const mk_bundle *b, const char *node_weights,
+mk_status mk_bundle_compatible(const mk_bundle *bundle, const char *utf8_grapheme, bool *out);
+mk_status mk_bundle_compatible_graphemes(const mk_bundle *bundle, const char *node_weights,
                                          mk_string_list **out);
 ```
 
 A bundle is a feature specification without a grapheme: one cell per dimension
-the system's scorer reads, each holding the values the segment may have. A
-comparison reports the scorer's distance over the dimensions both sides
-specify, its coverage, and the exact minimum and maximum over every completion.
-The cell grammar and semantics are described in
-[docs/method/abstract-segments.md](../method/abstract-segments.md). A bundle
-borrows its system and must be freed before the registry.
+the system's scorer reads, each holding the values the segment may have (`+`,
+`-`, an ordinal level or range `lo..hi`, alternatives `a|b`, `?` when the
+dimension applies with unknown value, `*` when applicability is also open, or
+`0` when inapplicable). A comparison reports the scorer's point distance over
+the dimensions both sides specify, its coverage, and the exact `minimum` and
+`maximum` over every valid completion:
+
+```c
+mk_bundle *proto_t = NULL;
+mk_bundle *reflex_d = NULL;
+mk_bundle_comparison cmp;
+
+/* Voicing-neutralized alveolar stop: start from /t/, leave voicing open. */
+if (mk_bundle_from_grapheme(system, "t", &proto_t) == MK_OK &&
+    mk_bundle_set(proto_t, "voice", "?") == MK_OK &&
+    mk_bundle_from_grapheme(system, "d", &reflex_d) == MK_OK &&
+    mk_bundle_compare(proto_t, reflex_d, NULL, &cmp) == MK_OK) {
+    /* cmp.distance == 0.0, cmp.minimum == 0.0, cmp.maximum ~= 0.1027 */
+}
+mk_bundle_free(reflex_d);
+mk_bundle_free(proto_t);
+```
+
+`mk_bundle_column_count`, `mk_bundle_column_name` (borrowed from the registry)
+and `mk_bundle_column_values` (owned list) inspect the system's column schema;
+`mk_bundle_to_text` and `mk_bundle_get` return owned strings freed with
+`mk_string_free`. Both bundles passed to `mk_bundle_compare` must belong to the
+same `mk_system` pointer. Synthesized clusters and bare tones cannot be turned
+into bundles (`MK_ERR_UNSUPPORTED_MODEL`). The cell grammar and semantics are
+described in [docs/method/abstract-segments.md](../method/abstract-segments.md).
+A bundle borrows its system and must be freed before the registry.
 
 ## Status codes
 
@@ -408,6 +465,7 @@ mk_status mk_normalize_grapheme(const char *utf8_in, char **utf8_out);
 mk_status mk_unicode_normalize(const char *utf8_in, mk_normalization_form form, char **utf8_out);
 mk_status mk_segment_ipa(const char *utf8_in, mk_string_list **out);
 mk_status mk_system_segment_ipa(const mk_system *system, const char *utf8_in, mk_string_list **out);
+mk_status mk_ascii_chao_digits(const char *utf8_in, char **utf8_out);
 mk_status mk_merge_tone_digits(const mk_string_list *segments, mk_string_list **out);
 mk_status mk_segment_ipa_merged(const char *utf8_in, mk_string_list **out);
 mk_status mk_split_tone(const char *segment, char **base_out, char **tone_out);
@@ -551,11 +609,15 @@ ordered level, from `tone-onset-1` to `tone-offset-5`:
 | --- | --- | --- | --- |
 | `a⁵` / `a˥` | 5 | 5 | 5 |
 | `a⁵¹` / `a˥˩` | 5 | 3 | 1 |
+| `a¹²` | 1 | 1.5 | 2 |
 | `a⁵³¹` | 5 | 3 | 1 |
 
 One digit sets all three positions. Two digits name the endpoints and the mid
-position takes the midpoint of the glide, so `a¹`, `a¹¹` and `a¹¹¹` are the
-same segment. Three digits set the positions directly.
+position takes the exact midpoint on the nine-point half-step `tone_mid_level`
+scale (`1`, `1.5`, …, `5`), so `a¹`, `a¹¹` and `a¹¹¹` are the same segment while
+`a¹²` (`1.5`) stays distinct from both `a¹¹²` (`1`) and `a¹²²` (`2`). Three
+digits set the positions directly. Combining contour marks (`◌᷄`, `◌᷅`, `◌᷆`,
+`◌᷇`, `◌᷈`, `◌᷉`) map onto the same three-slot scale.
 
 Because the levels form an ordered scale rather than independent features, the
 cost of a difference grows with the difference in pitch:
@@ -578,18 +640,23 @@ no tone, and `a¹¹` would compare equal to `a⁵⁵`. These systems therefore r
 that their table does not list, rather than a zero that would read as tonal
 identity.
 
-## Containers
+## Containers and string memory
 
 ```c
 mk_status mk_string_list_new(const char *const *items, size_t count, mk_string_list **out);
 size_t mk_string_list_size(const mk_string_list *list);
 const char *mk_string_list_get(const mk_string_list *list, size_t index);
 void mk_string_list_free(mk_string_list *list);
+void mk_string_free(char *s);
 ```
 
 `mk_string_list_new` copies caller-provided UTF-8 strings into an owned list.
 It serves functions such as `mk_merge_tone_digits` when the segments do not
-come from `mk_segment_ipa`.
+come from `mk_segment_ipa`. `mk_string_free` releases individual `char *`
+buffers allocated by the library (`mk_normalize_grapheme`,
+`mk_unicode_normalize`, `mk_ascii_chao_digits`, `mk_split_tone`,
+`mk_system_semantic_fingerprint`, `mk_registry_add_model_text_ex`,
+`mk_bundle_to_text`, `mk_bundle_get`).
 
 ## References
 

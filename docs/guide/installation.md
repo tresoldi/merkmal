@@ -38,10 +38,12 @@ cmake -S . -B build/shared -DBUILD_SHARED_LIBS=ON
 cmake -S . -B build/static -DBUILD_SHARED_LIBS=OFF
 ```
 
-The public header marks exported symbols with `MK_API`. A consumer that links
-the installed CMake target needs to define nothing itself: for a shared build
-the target carries the definition `MERKMAL_SHARED`, which selects the DLL
-import declarations on Windows.
+The public header marks exported symbols with `MK_API` and wraps its
+declarations in `extern "C"`, so C++11 and later callers include `merkmal.h`
+directly without extra guards. A consumer that links the installed CMake target
+needs to define nothing itself: for a shared build the target carries the
+definition `MERKMAL_SHARED`, which selects the DLL import declarations on
+Windows.
 
 ## Data profiles
 
@@ -77,7 +79,9 @@ merkmal is published as a single package, built with the `full` profile; the
 `cc-by` profile is a build option, not a separate distribution. The compiled
 library then carries only the CC BY tables, but the source distribution from
 which it is built still contains the full table file, as every merkmal source
-tree does.
+tree does. The R package (`r/`) vendors the `full` C core under `r/src/merkmal/`
+via `tools/sync_r_sources.py` so `remotes::install_github("tresoldi/merkmal",
+subdir = "r")` needs no files outside `r/`.
 
 ## Unicode normalization
 

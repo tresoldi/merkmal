@@ -7,9 +7,9 @@ reconstruction, where a proto-segment that no daughter language preserves is
 described by the features the evidence supports, with the remaining features
 left open.
 
-The interface is `mk_bundle_*` in `include/merkmal.h` and
-`merkmal.AbstractSegment` in Python. It is not available in the WebAssembly
-build.
+The interface is `mk_bundle_*` in `include/merkmal.h`,
+`merkmal.AbstractSegment` in Python, and `abstract_segment()` /
+`compare_abstract()` in R. It is not exposed in the WebAssembly JSON adapter.
 
 ## Design
 
@@ -125,9 +125,9 @@ an unspecified guttural place.
 
 - It is compatible with /h ħ ɦ ʕ ʜ ʢ/, and not with /ʔ/ (it is still
   continuant) or /k/.
-- Against /ʕ/, the point distance is 0 at coverage 0.78, with bounds
-  [0, 0.22].
-- Against /a/, the point distance is 0.670, with bounds [0.649, 0.649]: every
+- Against /ʕ/, the point distance is 0 at coverage 0.75, with bounds
+  [0, 0.25].
+- Against /a/, the point distance is 0.780, with bounds [0.741, 0.741]: every
   completion is at the same distance, and the point score, computed on fewer
   dimensions, lies outside it.
 

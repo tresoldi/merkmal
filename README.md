@@ -49,8 +49,10 @@ listed segment with marks, and only with marks whose effect it can learn from
 its own table (rows such as `tʰ` beside `t`); a segment carrying any other mark
 is refused rather than read as its base.
 
-Callers may also register models of their own at run time, in a line-oriented
-text format ([docs/guide/runtime-model-format.md](docs/guide/runtime-model-format.md)).
+Callers may also register categorical or valued models of their own at run
+time, in a line-oriented text format
+([docs/guide/custom-models.md](docs/guide/custom-models.md),
+[docs/guide/runtime-model-format.md](docs/guide/runtime-model-format.md)).
 
 ## Method
 
@@ -220,10 +222,19 @@ policy and system used should be recorded with any stored tokenization.
 
 ## Documentation
 
-[docs/README.md](docs/README.md) lists the documentation: the C interface, the
-Python and R packages and the command line, the model formats, the method and its
-evaluation, and the development conventions. Changes between releases are
-recorded in [CHANGELOG.md](CHANGELOG.md).
+Start with [docs/guide/overview.md](docs/guide/overview.md) for how feature
+systems, IPA segmentation, coverage, feature vectors, abstract segments and
+fingerprints work across all interfaces, or try the browser interface directly
+at [merkmal.tresoldi.org](https://merkmal.tresoldi.org)
+([docs/guide/webassembly.md](docs/guide/webassembly.md)).
+[docs/README.md](docs/README.md) indexes the full documentation: the C
+interface ([docs/guide/c-api.md](docs/guide/c-api.md)), the Python package and
+CLI ([python/README.md](python/README.md)), the R package
+([r/README.md](r/README.md)), the companion typology package
+([python/typology/README.md](python/typology/README.md)), the method and its
+empirical evaluation ([docs/method/](docs/method/)), and the development
+conventions. Changes between releases are recorded in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Citation
 
