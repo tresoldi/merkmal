@@ -1,0 +1,22 @@
+{
+  "upload_type": "software",
+  "title": "merkmal: versioned phonological feature systems and segment dissimilarities",
+  "creators": [
+    {
+      "name": "Tresoldi, Tiago",
+      "affiliation": "Uppsala University"
+    }
+  ],
+  "description": "Standalone C99 library, CLI, and Python, R, and WebAssembly bindings for mapping IPA transcriptions to phonological feature representations across seven built-in feature systems (CLTS-derived descriptive and distinctive, PHOIBLE, and four P-base feature sets), computing feature-geometric dissimilarities with explicit dimension coverage, and bounding exact distance intervals over underspecified proto-segments. Combined SPDX license expression: MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0 (code is MIT; bundled data tables retain upstream terms; see LICENSE and NOTICE).",
+  "access_right": "open",
+  "license": "cc-by-nc-sa-4.0",
+  "notes": "Combined SPDX expression: MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0. Source code is MIT (see LICENSE); bundled data artifacts retain their upstream terms: CC-BY-4.0 (CLTS-derived descriptive and distinctive), CC-BY-SA-3.0 (PHOIBLE), and CC-BY-NC-SA-4.0 (P-base). Zenodo accepts a single license slug per record, so cc-by-nc-sa-4.0 is declared as the governing bound over the full repository archive; build with MERKMAL_DATA_PROFILE=cc-by to exclude share-alike and non-commercial tables (see NOTICE).",
+  "keywords": [
+    "phonology",
+    "phonological features",
+    "feature geometry",
+    "IPA",
+    "historical linguistics",
+    "sequence alignment"
+  ]
+}
