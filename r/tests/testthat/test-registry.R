@@ -28,7 +28,8 @@ test_that("a valued user model can be registered and scored", {
   reg <- mk_registry()
   add_model(reg, valued)
   expect_identical(system_kind("toy-val", registry = reg), "valued")
-  expect_equal(distance("p", "b", system = "toy-val", registry = reg), 0.5)
+  expect_equal(distance("p", "b", system = "toy-val", registry = reg), 0.6)
+  expect_equal(distance("p", "t", system = "toy-val", registry = reg), 0.4)
   expect_equal(distance("b", "t", system = "toy-val", registry = reg), 1.0)
 })
 
