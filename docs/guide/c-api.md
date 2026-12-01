@@ -209,8 +209,8 @@ lead every vector and are those of the grapheme itself, so a caller that only
 compares segments can read them alone. With the cluster columns, graphemes with
 equal vectors are at distance zero, clusters included. Valued systems
 synthesize no clusters and have the segment columns only. The widths in the
-built-in data are 257 for `distinctive` (64 segment columns), 273 for
-`descriptive` (68), 38 for `phoible` and 23 for `pbase-hc`. Callers should obtain the width and order from
+built-in data are 269 for `distinctive` (67 segment columns), 277 for
+`descriptive` (69), 38 for `phoible` and 23 for `pbase-hc`. Callers should obtain the width and order from
 `mk_system_vector_width` and `mk_system_vector_labels` rather than assume them;
 the labels are unique within a system, so a column can be addressed by name.
 

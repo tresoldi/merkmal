@@ -100,9 +100,9 @@ in `bench/corpus/provenance.json`.
 
 **Results.** Recognition floors per system are recorded in
 `bench/corpus/coverage-floors.json`, and the check fails if coverage falls below
-them. For `distinctive` and `descriptive` the floors are 95.40% of segment types
+them. For `distinctive` and `descriptive` the floors are 95.46% of segment types
 and 99.72% of tokens; for `phoible` 78.11% and 95.78%, and for the P-base
-systems 63.44-67.12% and 95.02-95.32%. The valued floors fell after 0.10.0,
+systems 63.45-67.13% and 95.02-95.32%. The valued floors fell after 0.10.0,
 when a valued system began refusing a mark whose effect it cannot learn from
 its own table instead of reading the segment as its base (`kˀ`, `ä`, `i̠` in
 P-base). The categorical floors were 95.44% until 0.10.0, which refuses a mark

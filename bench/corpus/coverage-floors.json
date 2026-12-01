@@ -2,27 +2,27 @@
   "note": "Floors recorded from a deliberate regeneration. bench_coverage.py --check fails below them. Raise them when coverage improves so the gain cannot be silently lost; lowering one is an argued change.",
   "systems": {
     "descriptive": {
-      "types_pct": 95.4,
+      "types_pct": 95.46,
       "tokens_pct": 99.72
     },
     "distinctive": {
-      "types_pct": 95.4,
+      "types_pct": 95.46,
       "tokens_pct": 99.72
     },
     "pbase-hc": {
-      "types_pct": 63.47,
+      "types_pct": 63.48,
       "tokens_pct": 95.02
     },
     "pbase-jfh": {
-      "types_pct": 66.32,
+      "types_pct": 66.33,
       "tokens_pct": 95.29
     },
     "pbase-spe": {
-      "types_pct": 63.44,
+      "types_pct": 63.45,
       "tokens_pct": 95.02
     },
     "pbase-uftc": {
-      "types_pct": 67.12,
+      "types_pct": 67.13,
       "tokens_pct": 95.32
     },
     "phoible": {
