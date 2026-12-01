@@ -6,10 +6,10 @@
 # one alignment are not independent. Read the two blocks together.
 #
 # Operation fingerprints (default weights):
-#   distinctive    7e5a15deb1edc4f0763a598984a518b0a3f991428c7fe2d6f8eb418f1e638d37
-#   descriptive    8edf7f5d27fe8922f94ae13e82251ed8884d242f6a0f0d7a0f56cb9b32f0f7bb
-#   phoible        20239e82dbef6995ea3e99d375fe6bef814b4fca787ea456f34da86d5fac46df
-#   pbase-spe      9c6978ddc81d00369206707c63b69230301e6815384fa9dc3902790be3ce3ef8
+#   distinctive    29b2aea9b3ee5c1dad2d62614faa7fc91b2528f48e5cd538ab305d4011d725bb
+#   descriptive    01e10e372dacfa25e36a2c768fd0287c4dedbc3255d1c3e2f2648b574610fb45
+#   phoible        b1f9d7658d2e20b08e1810ee69357537f2023400761271a58e989b059e81a4fb
+#   pbase-spe      96d48926c66dee53002b4ac7b4f36f3077cb0e6587bf0e27d5c27b2da91cdfb3
 #
 # Regenerate with: bench/bench_alignment.py --bdpa <bdpa-checkout> --record
 

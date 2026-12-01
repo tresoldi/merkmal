@@ -1,7 +1,7 @@
 # Fitted pair-cost benchmark, recorded from a deliberate run.
 #
 # Operation fingerprint (distinctive, default weights):
-#   7e5a15deb1edc4f0763a598984a518b0a3f991428c7fe2d6f8eb418f1e638d37
+#   29b2aea9b3ee5c1dad2d62614faa7fc91b2528f48e5cd538ab305d4011d725bb
 #
 # Regenerate with: bench/fit_pair_costs.py --bdpa <bdpa-checkout> > bench/fit_pair_costs_baseline.txt
 # (then restore this header). BDPA commit e1e3aea.

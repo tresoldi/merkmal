@@ -19,6 +19,16 @@ commit history, in [docs/](docs/README.md) and in the design records in
   rewritten to its long counterpart (`ØØ` -> `Øː`) keeps its unspecified columns
   open (`d(ØØ, p) = d(Øː, p)`).
 
+### Changed (behavior version 5)
+
+- `MKI_BEHAVIOR_VERSION` is 5, because the placeholder fix above changes a
+  returned distance (`d(ØØ, p)` in `distinctive`: 0.1087, against 0.3333
+  in 0.14.0, which scored the rewritten `Øː` as fully specified). The golden fixtures of both categorical
+  systems now cover placeholders (`Ø̥` against `p`, `b` and `a`; `ØØ` against
+  `p` and `Øː`; the features of `Ø̥`), so a later change to their scoring
+  needs a further bump. Every fingerprint changes; the benchmark results do
+  not, and only the fingerprints recorded with them are refreshed.
+
 ## 0.14.0 (2026-12-01)
 
 ### Changed
