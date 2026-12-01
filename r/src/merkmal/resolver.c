@@ -2476,7 +2476,7 @@ static mk_status mk_decompose_from_listed_prefix(
     const char *p;
     mk_status status;
 
-    if (first == 0 || system->builtin->kind == MKI_SYSTEM_VALUED) {
+    if (total == 0 || first >= total || system->builtin->kind == MKI_SYSTEM_VALUED) {
         return MK_ERR_UNKNOWN_GRAPHEME;
     }
     for (end = first + mki_utf8_step(normalized + first); end < total;

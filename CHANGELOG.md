@@ -6,6 +6,19 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## Unreleased
+
+### Fixed
+
+- Resolver: guard empty and single-character normalized inputs in
+  `mk_decompose_from_listed_prefix` before stepping to the second code point,
+  fixing an AddressSanitizer 1-byte out-of-bounds read on inputs that normalize
+  to `""` (such as a standalone stress mark `"ˈ"`).
+- Scoring: dispatch placeholder consonants (`Ø`, `Ø̥`, ...) to bundle scoring
+  inside `mk_score_resolved` rather than only on entry, so a doubled placeholder
+  rewritten to its long counterpart (`ØØ` -> `Øː`) keeps its unspecified columns
+  open (`d(ØØ, p) = d(Øː, p)`).
+
 ## 0.14.0 (2026-12-01)
 
 ### Changed

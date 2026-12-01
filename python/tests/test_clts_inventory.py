@@ -118,7 +118,7 @@ NEW_IN_CLTS_2 = [
     "k͉", "ʃ͉", "tʃ͉", "b͉", "m͉", "ˀb͉", "p͉ʲ", "k͉ʷ",
     "h͓", "i͓",
     "s̫", "z̫", "ts̫", "dz̫", "ʃ̫", "ʒ̫", "t̠ʃ̫", "d̠ʒ̫",
-    "ɹ̠̊˔", "ɹ̠˔", "tɹ̠̊˔", "dɹ̠˔", "ṛ", "ṛ", "ɺ̣", "ɺ̪̪",
+    "ɹ̠̊˔", "ɹ̠˔", "tɹ̠̊˔", "dɹ̠˔", "ṛ", "ɺ̣", "ɺ̪̪",
 ]
 
 
@@ -188,6 +188,22 @@ def test_a_placeholder_is_compatible_but_never_a_completion(system: str) -> None
 @pytest.mark.parametrize("system", ["distinctive", "descriptive"])
 def test_a_placeholder_vector_leaves_the_unknown_open(system: str) -> None:
     labels = merkmal.vector_labels(system=system)
-    vector = dict(zip(labels, merkmal.feature_vector("Ø̥", system=system)))
+    vector = dict(zip(labels, merkmal.feature_vector("Ø̥", system=system), strict=True))
     assert math.isnan(vector["continuant"]) and vector["voice"] == -1.0
     assert not any(math.isnan(v) for v in merkmal.feature_vector("p", system=system))
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_doubled_placeholder_scores_as_long_placeholder(system: str) -> None:
+    assert merkmal.distance_with_coverage("ØØ", "p", system=system) == (
+        merkmal.distance_with_coverage("Øː", "p", system=system)
+    )
+    assert merkmal.distance_with_coverage("ØØ", "Ø", system=system) == (
+        merkmal.distance_with_coverage("Øː", "Ø", system=system)
+    )
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_stress_only_input_normalizes_empty_without_overread(system: str) -> None:
+    assert not merkmal.is_segment("ˈ", system=system)
+    assert merkmal.diagnose("ˈ", system=system)["ok"] is False
