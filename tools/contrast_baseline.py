@@ -239,6 +239,16 @@ def _marks(token: str) -> tuple[frozenset[str], str, frozenset[str], int] | None
     return prefix, "".join(base_chars), frozenset(suffix - {"\u02d0"}), chars.count("\u02d0")
 
 
+def geminate_equivalent(a: str, b: str) -> bool:
+    """Whether one grapheme is a doubled segment and the other its long
+    counterpart (`aa` and `aː`), which are scored alike."""
+    for doubled, long in ((a, b), (b, a)):
+        half, rest = divmod(len(doubled), 2)
+        if not rest and half and doubled[:half] == doubled[half:] and long == doubled[:half] + "ː":
+            return True
+    return False
+
+
 def modifier_equivalent(a: str, b: str) -> bool:
     """Whether two graphemes are one base with the same diacritics, reordered.
 
@@ -512,6 +522,13 @@ def main() -> int:
                         "tone letter, and an even-span two-digit contour shares "
                         "its exact midpoint with the matching three-digit "
                         "contour (13 is 123, 15 is 135 and ˩˥)"
+                    )
+                elif geminate_equivalent(a, b):
+                    status = "spelling-equivalent"
+                    reason = (
+                        "a doubled segment and its long counterpart: doubling is "
+                        "how Uralic, Austronesian and much African data write "
+                        "length, so the two are scored alike"
                     )
                 else:
                     status, reason = "UNDECLARED", "not in the baseline"
