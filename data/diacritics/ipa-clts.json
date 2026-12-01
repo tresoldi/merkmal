@@ -28,7 +28,9 @@
     "033B": "laminal",
     "033C": "linguolabial",
     "033D": "mid-centralized",
-    "0348": "strong"
+    "0348": "strong",
+    "0349": "weak",
+    "0353": "with-friction"
   },
   "suffix": {
     "02B0": "aspirated",

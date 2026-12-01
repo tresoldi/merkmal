@@ -28,8 +28,8 @@ compiled into the library from the source data in [data/models/](data/models/).
 
 | System | Feature basis | Kind | Source data |
 | --- | --- | --- | --- |
-| `distinctive` (default) | Scalar dimensions over CLTS's articulatory descriptions, organized after the feature geometry of Clements and Hume (1995) | categorical | CLTS 1.4.1 (List et al.) |
-| `descriptive` | Articulatory descriptions of IPA segments, scored through the feature geometry | categorical | CLTS 1.4.1 (List et al.) |
+| `distinctive` (default) | Scalar dimensions over CLTS's articulatory descriptions, organized after the feature geometry of Clements and Hume (1995) | categorical | CLTS 2.3.1 (List et al.) |
+| `descriptive` | Articulatory descriptions of IPA segments, scored through the feature geometry | categorical | CLTS 2.3.1 (List et al.) |
 | `phoible` | PHOIBLE binary features (38 dimensions) | valued | PHOIBLE 2.0 (Moran and McCloy 2019) |
 | `pbase-spe` | SPE features (Chomsky and Halle 1968) | valued | P-base (Mielke) |
 | `pbase-jfh` | Acoustic features of Jakobson, Fant and Halle (1952) | valued | P-base (Mielke) |
@@ -241,11 +241,10 @@ conventions. Changes between releases are recorded in
 Please cite the software as described in [CITATION.cff](CITATION.cff), and also
 cite the source of the feature data for each system used:
 
-- List, Johann-Mattis, Cormac Anderson, Tiago Tresoldi, Christoph Rzymski,
-  Simon J. Greenhill and Robert Forkel. 2019. Cross-Linguistic Transcription
-  Systems (CLTS), version 1.4.1. Zenodo. https://doi.org/10.5281/zenodo.3515745
-  (`distinctive`, `descriptive`). The author list is the one given in the v1.4.1
-  release record; later CLTS releases list fewer authors.
+- List, Johann-Mattis, Cormac Anderson, Tiago Tresoldi, Christoph Rzymski
+  and Robert Forkel. 2026. Cross-Linguistic Transcription Systems (CLTS),
+  version 2.3.1. Zenodo. https://doi.org/10.5281/zenodo.23693169
+  (`distinctive`, `descriptive`; built from v1.4.1 until merkmal 0.13.0).
 - Moran, Steven and Daniel McCloy (eds.). 2019. PHOIBLE 2.0. Jena: Max Planck
   Institute for the Science of Human History. https://phoible.org/ (`phoible`).
 - Mielke, Jeff. P-base. North Carolina State University. Data files as of

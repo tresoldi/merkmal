@@ -20,8 +20,8 @@ script takes a BDPA checkout:
 Results are written to bench/alignment_baseline.txt with --record. Accuracy is
 reported over all pairs and over the pairs `distinctive` can read in full, and
 the two are to be read together. The gap cost is tuned on half of the
-alignments and measured on the other half, and the differences from SCA are
-bootstrapped by alignment, because the pairs drawn from one alignment are not
+alignments and measured on the other half, and the differences from SCA, in
+the same pooled column accuracy as the table, are bootstrapped by alignment, because the pairs drawn from one alignment are not
 independent. An identity scorer and a consonant/vowel scorer are the lower
 references.
 
@@ -35,7 +35,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import random
-import statistics
 import sys
 from pathlib import Path
 
@@ -178,12 +177,13 @@ def score(pairs, sub, gap):
     return hit / tot, perfect / len(pairs)
 
 
-def per_pair_accuracy(pairs, sub, gap):
+def column_counts(pairs, sub, gap):
+    """Per pair, the gold columns the aligner recovers and the gold columns."""
     out = []
     for s1, s2, gold in pairs:
         g = columns(gold)
         p = columns(needleman_wunsch(s1, s2, sub, gap))
-        out.append(len(g & p) / len(g))
+        out.append((len(g & p), len(g)))
     return out
 
 
@@ -268,24 +268,34 @@ def readable(pair, system):
 def bootstrap_delta(groups, sub_a, gap_a, sub_b, gap_b):
     """95% CI on the column-accuracy difference A - B.
 
+    The difference is in pooled column accuracy (recovered gold columns over
+    all gold columns), the quantity the table reports, so the point estimate
+    is the difference of the two table rows. A mean of per-pair accuracies
+    would weight a three-column pair as much as a twelve-column one and
+    answer a different question.
+
     Resampled by alignment, not by pair: the pairs drawn from one multiple
     alignment share its words and doculects, so they are not independent, and
     a bootstrap over pairs understates the uncertainty.
     """
-    deltas = {
-        name: [x - y for x, y in zip(per_pair_accuracy(pairs, sub_a, gap_a),
-                                     per_pair_accuracy(pairs, sub_b, gap_b), strict=True)]
-        for name, pairs in groups.items()
-    }
-    names = sorted(deltas)
+    counts = {}
+    for name, pairs in groups.items():
+        a = column_counts(pairs, sub_a, gap_a)
+        b = column_counts(pairs, sub_b, gap_b)
+        counts[name] = (sum(h for h, _ in a), sum(h for h, _ in b), sum(t for _, t in a))
+    names = sorted(counts)
+
+    def delta(sample):
+        hit_a = sum(counts[n][0] for n in sample)
+        hit_b = sum(counts[n][1] for n in sample)
+        total = sum(counts[n][2] for n in sample)
+        return (hit_a - hit_b) / total
+
     rng = random.Random(7)
-    means = []
-    for _ in range(BOOTSTRAP):
-        sample = [d for _ in names for d in deltas[names[rng.randrange(len(names))]]]
-        means.append(statistics.fmean(sample))
-    means.sort()
-    every = [d for name in names for d in deltas[name]]
-    return (statistics.fmean(every),
+    means = sorted(
+        delta([names[rng.randrange(len(names))] for _ in names]) for _ in range(BOOTSTRAP)
+    )
+    return (delta(names),
             means[int(0.025 * BOOTSTRAP)],
             means[int(0.975 * BOOTSTRAP)])
 
@@ -347,7 +357,7 @@ def run(bdpa: Path, record: bool) -> int:
             acc, perfect = score(test, sub, gap)
             tuned[name] = (sub, gap)
             emit(f"  {name:22} {gap:5.2f} {100 * acc:10.2f}% {100 * perfect:8.2f}%")
-        emit("  bootstrap 95% CI on column-accuracy difference from SCA (by alignment):")
+        emit("  bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):")
         for name in scorers:
             if not name.startswith("merkmal:"):
                 continue

@@ -135,6 +135,28 @@ These values are computed by `AbstractSegment.compare` with the data of this
 release; `test_abstract_segment_laryngeal` in `python/tests` checks the
 compatibility and the point distance against /ʕ/.
 
+## Placeholders
+
+CLTS lists placeholders for a consonant a source writes but does not identify:
+`Ø`, with voicing (`Ø̥`, `Ø̬`) or a secondary articulation (`Øʷ`, `Øʲ`, `Øˠ`)
+where the source records one. The categorical systems list them, and read
+each as an abstract segment: the columns under the node its name leaves
+unspecified (Place for `unspecified-place`, Manner for `unspecified-manner`,
+the `voice` column for `unspecified-voice`) are unknown, and the rest are
+fixed. So:
+
+- `distance`, `distance_with_coverage` and the bundle comparison score a
+  placeholder over the columns it fixes, with that coverage: `Ø̥` is at
+  distance 0 from `p` and from `s`, and above 0 from `b`;
+- its bounds range over every consonant it could be;
+- its feature vector has `NaN` in the open columns;
+- `compatible` accepts every segment it could be, and
+  `compatible_graphemes` never lists a placeholder as a completion.
+
+A placeholder inside a cluster, or a tone, is not read this way. The contrast
+baseline does not sweep the placeholders, since they score zero against every
+segment they could be by design.
+
 ## Open problems
 
 - **P-base cell codes.** The P-base tables use `n`, `o` and `x`, scored as a

@@ -63,6 +63,10 @@ double mki_dimension_weight(const mki_node_weight_preset *preset, const char *no
 double mki_node_depth_value(const char *node);
 const char *mki_feature_node(const char *feature);
 
+/* True when `node` is `ancestor` or lies below it in the geometry tree. A node
+ * the geometry does not list is below nothing but itself. */
+bool mki_node_within(const char *node, const char *ancestor);
+
 /* True when a feature set holds two levels of one ordered scale. Each non-NULL
  * output then receives the scale's name and the two levels in scale order, all
  * static storage; on false the outputs are untouched. */

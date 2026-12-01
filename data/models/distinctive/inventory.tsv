@@ -6,19 +6,19 @@ bv	voiced labio-dental affricate consonant
 b̪	voiced labio-dental stop consonant
 bβ	voiced bilabial affricate consonant
 c	voiceless palatal stop consonant
-cç	voiceless palatal affricate consonant
-ç	voiceless palatal fricative consonant
+cç	voiceless palatal affricate consonant
+ç	voiceless palatal fricative consonant
 d	voiced alveolar stop consonant
 dz	voiced alveolar sibilant affricate consonant
 dz̪	voiced dental sibilant affricate consonant
 dz̪ʰ	aspirated voiced dental sibilant affricate consonant
 dz̪ʰː	aspirated long voiced dental sibilant affricate consonant
-dz̪ʰˠ	aspirated velarized voiced dental sibilant affricate consonant
-dz̪ʰˤ	aspirated pharyngealized voiced dental sibilant affricate consonant
+dz̪ˠʰ	velarized aspirated voiced dental sibilant affricate consonant
+dz̪ˤʰ	pharyngealized aspirated voiced dental sibilant affricate consonant
 dz̪ʱ	breathy voiced dental sibilant affricate consonant
 dz̪ʱː	long breathy voiced dental sibilant affricate consonant
-dz̪ʱˠ	velarized breathy voiced dental sibilant affricate consonant
-dz̪ʱˤ	pharyngealized breathy voiced dental sibilant affricate consonant
+dz̪ˠʱ	velarized breathy voiced dental sibilant affricate consonant
+dz̪ˤʱ	pharyngealized breathy voiced dental sibilant affricate consonant
 dz̪ʲ	palatalized voiced dental sibilant affricate consonant
 dz̪ʲʰ	palatalized aspirated voiced dental sibilant affricate consonant
 dz̪ʲʱ	palatalized breathy voiced dental sibilant affricate consonant
@@ -28,8 +28,8 @@ dz̪ʲː	palatalized long voiced dental sibilant affricate consonant
 dz̪ʷ	labialized voiced dental sibilant affricate consonant
 dz̪ʷʰ	labialized aspirated voiced dental sibilant affricate consonant
 dz̪ʷʰː	labialized aspirated long voiced dental sibilant affricate consonant
-dz̪ʷʰˠ	labialized aspirated velarized voiced dental sibilant affricate consonant
-dz̪ʷʰˤ	labialized aspirated pharyngealized voiced dental sibilant affricate consonant
+dz̪ʷˠʰ	labialized velarized aspirated voiced dental sibilant affricate consonant
+dz̪ʷˤʰ	labialized pharyngealized aspirated voiced dental sibilant affricate consonant
 dz̪ʷʱ	labialized breathy voiced dental sibilant affricate consonant
 dz̪ʷˀ	labialized glottalized voiced dental sibilant affricate consonant
 dz̪ʷː	labialized long voiced dental sibilant affricate consonant
@@ -75,12 +75,12 @@ d̪	voiced dental stop consonant
 d̪ɮ	voiced dental lateral affricate consonant
 d̪ʰ	aspirated voiced dental stop consonant
 d̪ʰː	aspirated long voiced dental stop consonant
-d̪ʰˠ	aspirated velarized voiced dental stop consonant
-d̪ʰˤ	aspirated pharyngealized voiced dental stop consonant
+d̪ˠʰ	velarized aspirated voiced dental stop consonant
+d̪ˤʰ	pharyngealized aspirated voiced dental stop consonant
 d̪ʱ	breathy voiced dental stop consonant
 d̪ʱː	long breathy voiced dental stop consonant
-d̪ʱˠ	velarized breathy voiced dental stop consonant
-d̪ʱˤ	pharyngealized breathy voiced dental stop consonant
+d̪ˠʱ	velarized breathy voiced dental stop consonant
+d̪ˤʱ	pharyngealized breathy voiced dental stop consonant
 d̪ʲ	palatalized voiced dental stop consonant
 d̪ʲʰ	palatalized aspirated voiced dental stop consonant
 d̪ʲʱ	palatalized breathy voiced dental stop consonant
@@ -90,8 +90,8 @@ d̪ʲː	palatalized long voiced dental stop consonant
 d̪ʷ	labialized voiced dental stop consonant
 d̪ʷʰ	labialized aspirated voiced dental stop consonant
 d̪ʷʰː	labialized aspirated long voiced dental stop consonant
-d̪ʷʰˠ	labialized aspirated velarized voiced dental stop consonant
-d̪ʷʰˤ	labialized aspirated pharyngealized voiced dental stop consonant
+d̪ʷˠʰ	labialized velarized aspirated voiced dental stop consonant
+d̪ʷˤʰ	labialized pharyngealized aspirated voiced dental stop consonant
 d̪ʷʱ	labialized breathy voiced dental stop consonant
 d̪ʷˀ	labialized glottalized voiced dental stop consonant
 d̪ʷː	labialized long voiced dental stop consonant
@@ -134,8 +134,8 @@ e̞ː	long unrounded mid front vowel
 e̞ˑ	mid-long unrounded mid front vowel
 e̞ˑ̟	mid-long advanced unrounded mid front vowel
 e̞ˤ	pharyngealized unrounded mid front vowel
-ẽ̞	nasalized unrounded mid front vowel
-ẽ̞ː	long nasalized unrounded mid front vowel
+ẽ̞	nasalized unrounded mid front vowel
+ẽ̞ː	long nasalized unrounded mid front vowel
 e̞̠	retracted unrounded mid front vowel
 e̞̥	devoiced unrounded mid front vowel
 e̞̰	creaky unrounded mid front vowel
@@ -143,7 +143,7 @@ e̞̹ˑ	mid-long more-rounded unrounded mid front vowel
 f	voiceless labio-dental fricative consonant
 g	voiced velar stop consonant
 gǀ	voiced dental click consonant
-gǁ	voiced lateral click consonant
+gǁ	voiced alveolar lateral click consonant
 gǂ	voiced palatal click consonant
 gǃ	voiced alveolar click consonant
 gǃǃ	voiced retroflex click consonant
@@ -152,7 +152,7 @@ gʘ	voiced labial click consonant
 h	voiceless glottal fricative consonant
 i	unrounded close front vowel
 iːː	ultra-long unrounded close front vowel
-ḭːː	ultra-long creaky unrounded close front vowel
+ḭːː	ultra-long creaky unrounded close front vowel
 j	voiced palatal approximant consonant
 k	voiceless velar stop consonant
 kx	voiceless velar affricate consonant
@@ -166,8 +166,8 @@ l̪	voiced dental lateral approximant consonant
 l̪ʰ	aspirated voiced dental lateral approximant consonant
 l̪ʱ	breathy voiced dental lateral approximant consonant
 l̪ʱː	long breathy voiced dental lateral approximant consonant
-l̪ʱˠ	velarized breathy voiced dental lateral approximant consonant
-l̪ʱˤ	pharyngealized breathy voiced dental lateral approximant consonant
+l̪ˠʱ	velarized breathy voiced dental lateral approximant consonant
+l̪ˤʱ	pharyngealized breathy voiced dental lateral approximant consonant
 l̪ʲ	palatalized voiced dental lateral approximant consonant
 l̪ʲʱ	palatalized breathy voiced dental lateral approximant consonant
 l̪ʲʷ	palatalized labialized voiced dental lateral approximant consonant
@@ -209,7 +209,7 @@ l̪̰̃	nasalized creaky voiced dental lateral approximant consonant
 l̪̺	voiced apical dental lateral approximant consonant
 l̪̻	voiced laminal dental lateral approximant consonant
 l̪ᶣ	labio-palatalized voiced dental lateral approximant consonant
-l̪’	voiced dental ejective lateral approximant consonant
+l̪ʼ	voiced dental ejective lateral approximant consonant
 l̼	voiced linguolabial lateral approximant consonant
 m	voiced bilabial nasal consonant
 n	voiced alveolar nasal consonant
@@ -218,8 +218,8 @@ n̪ʰ	aspirated voiced dental nasal consonant
 n̪ʰː	aspirated long voiced dental nasal consonant
 n̪ʱ	breathy voiced dental nasal consonant
 n̪ʱː	long breathy voiced dental nasal consonant
-n̪ʱˠ	velarized breathy voiced dental nasal consonant
-n̪ʱˤ	pharyngealized breathy voiced dental nasal consonant
+n̪ˠʱ	velarized breathy voiced dental nasal consonant
+n̪ˤʱ	pharyngealized breathy voiced dental nasal consonant
 n̪ʲ	palatalized voiced dental nasal consonant
 n̪ʲʱ	palatalized breathy voiced dental nasal consonant
 n̪ʲʷ	palatalized labialized voiced dental nasal consonant
@@ -255,7 +255,7 @@ n̪̰ˤ	pharyngealized creaky voiced dental nasal consonant
 n̪̺	voiced apical dental nasal consonant
 n̪̻	voiced laminal dental nasal consonant
 n̪ᶣ	labio-palatalized voiced dental nasal consonant
-n̪’	voiced dental ejective nasal consonant
+n̪ʼ	voiced dental ejective nasal consonant
 n̼	voiced linguolabial nasal consonant
 o	rounded close-mid back vowel
 z̻	voiced laminal alveolar sibilant fricative consonant
@@ -265,8 +265,8 @@ o̞ː	long rounded mid back vowel
 o̞ˑ	mid-long rounded mid back vowel
 o̞ˤ	pharyngealized rounded mid back vowel
 o̞ˤː	long pharyngealized rounded mid back vowel
-õ̞	nasalized rounded mid back vowel
-õ̞ː	long nasalized rounded mid back vowel
+õ̞	nasalized rounded mid back vowel
+õ̞ː	long nasalized rounded mid back vowel
 õ̞ˑ	mid-long nasalized rounded mid back vowel
 o̞̙	retracted-tongue-root rounded mid back vowel
 o̞̜	less-rounded rounded mid back vowel
@@ -285,8 +285,8 @@ r	voiced alveolar trill consonant
 r̪	voiced dental trill consonant
 r̪ʱ	breathy voiced dental trill consonant
 r̪ʱː	long breathy voiced dental trill consonant
-r̪ʱˠ	velarized breathy voiced dental trill consonant
-r̪ʱˤ	pharyngealized breathy voiced dental trill consonant
+r̪ˠʱ	velarized breathy voiced dental trill consonant
+r̪ˤʱ	pharyngealized breathy voiced dental trill consonant
 r̪ʲ	palatalized voiced dental trill consonant
 r̪ʲʱ	palatalized breathy voiced dental trill consonant
 r̪ʲʷ	palatalized labialized voiced dental trill consonant
@@ -333,8 +333,8 @@ s	voiceless alveolar sibilant fricative consonant
 s̪	voiceless dental sibilant fricative consonant
 s̪ʰ	aspirated voiceless dental sibilant fricative consonant
 s̪ʰː	aspirated long voiceless dental sibilant fricative consonant
-s̪ʰˠ	aspirated velarized voiceless dental sibilant fricative consonant
-s̪ʰˤ	aspirated pharyngealized voiceless dental sibilant fricative consonant
+s̪ˠʰ	velarized aspirated voiceless dental sibilant fricative consonant
+s̪ˤʰ	pharyngealized aspirated voiceless dental sibilant fricative consonant
 s̪ʲ	palatalized voiceless dental sibilant fricative consonant
 s̪ʲʰ	palatalized aspirated voiceless dental sibilant fricative consonant
 s̪ʲʷ	palatalized labialized voiceless dental sibilant fricative consonant
@@ -343,8 +343,8 @@ s̪ʲː	palatalized long voiceless dental sibilant fricative consonant
 s̪ʷ	labialized voiceless dental sibilant fricative consonant
 s̪ʷʰ	labialized aspirated voiceless dental sibilant fricative consonant
 s̪ʷʰː	labialized aspirated long voiceless dental sibilant fricative consonant
-s̪ʷʰˠ	labialized aspirated velarized voiceless dental sibilant fricative consonant
-s̪ʷʰˤ	labialized aspirated pharyngealized voiceless dental sibilant fricative consonant
+s̪ʷˠʰ	labialized velarized aspirated voiceless dental sibilant fricative consonant
+s̪ʷˤʰ	labialized pharyngealized aspirated voiceless dental sibilant fricative consonant
 s̪ʷˀ	labialized glottalized voiceless dental sibilant fricative consonant
 s̪ʷː	labialized long voiceless dental sibilant fricative consonant
 s̪ʷˠ	labialized velarized voiceless dental sibilant fricative consonant
@@ -366,15 +366,15 @@ s̪̺	voiceless apical dental sibilant fricative consonant
 s̪̻	voiceless laminal dental sibilant fricative consonant
 s̪ᶣ	labio-palatalized voiceless dental sibilant fricative consonant
 s̪ᶣʰ	labio-palatalized aspirated voiceless dental sibilant fricative consonant
-s̪’ʲ	palatalized voiceless dental ejective sibilant fricative consonant
-s̪’ʷ	labialized voiceless dental ejective sibilant fricative consonant
-s̪’ʷˤ	labialized pharyngealized voiceless dental ejective sibilant fricative consonant
-s̪’ː	long voiceless dental ejective sibilant fricative consonant
-s̪’ˤ	pharyngealized voiceless dental ejective sibilant fricative consonant
+s̪ʼʲ	palatalized voiceless dental ejective sibilant fricative consonant
+s̪ʼʷ	labialized voiceless dental ejective sibilant fricative consonant
+s̪ʼʷˤ	labialized pharyngealized voiceless dental ejective sibilant fricative consonant
+s̪ʼː	long voiceless dental ejective sibilant fricative consonant
+s̪ʼˤ	pharyngealized voiceless dental ejective sibilant fricative consonant
 t	voiceless alveolar stop consonant
 ts	voiceless alveolar sibilant affricate consonant
 ts̪	voiceless dental sibilant affricate consonant
-ts̪ʰ	aspirated voiceless dental affricate consonant
+ts̪ʰ	aspirated voiceless dental sibilant affricate consonant
 ts̪ʲ	palatalized voiceless dental sibilant affricate consonant
 ts̪ʲʰ	palatalized aspirated voiceless dental sibilant affricate consonant
 ts̪ʲʷ	palatalized labialized voiceless dental sibilant affricate consonant
@@ -383,8 +383,8 @@ ts̪ʲː	palatalized long voiceless dental sibilant affricate consonant
 ts̪ʷ	labialized voiceless dental sibilant affricate consonant
 ts̪ʷʰ	labialized aspirated voiceless dental sibilant affricate consonant
 ts̪ʷʰː	labialized aspirated long voiceless dental sibilant affricate consonant
-ts̪ʷʰˠ	labialized aspirated velarized voiceless dental sibilant affricate consonant
-ts̪ʷʰˤ	labialized aspirated pharyngealized voiceless dental sibilant affricate consonant
+ts̪ʷˠʰ	labialized velarized aspirated voiceless dental sibilant affricate consonant
+ts̪ʷˤʰ	labialized pharyngealized aspirated voiceless dental sibilant affricate consonant
 ts̪ʷˀ	labialized glottalized voiceless dental sibilant affricate consonant
 ts̪ʷː	labialized long voiceless dental sibilant affricate consonant
 ts̪ʷˠ	labialized velarized voiceless dental sibilant affricate consonant
@@ -401,19 +401,19 @@ ts̪̠	retracted voiceless dental sibilant affricate consonant
 ts̪̺	voiceless apical dental sibilant affricate consonant
 ts̪̻	voiceless laminal dental sibilant affricate consonant
 ts̪ᶣ	labio-palatalized voiceless dental sibilant affricate consonant
-ts̪’ʲ	palatalized voiceless dental ejective sibilant affricate consonant
-ts̪’ʲʷ	palatalized labialized voiceless dental ejective sibilant affricate consonant
-ts̪’ʷ	labialized voiceless dental ejective sibilant affricate consonant
-ts̪’ʷˤ	labialized pharyngealized voiceless dental ejective sibilant affricate consonant
-ts̪’ː	long voiceless dental ejective sibilant affricate consonant
-ts̪’ˤ	pharyngealized voiceless dental ejective sibilant affricate consonant
+ts̪ʼʲ	palatalized voiceless dental ejective sibilant affricate consonant
+ts̪ʼʲʷ	palatalized labialized voiceless dental ejective sibilant affricate consonant
+ts̪ʼʷ	labialized voiceless dental ejective sibilant affricate consonant
+ts̪ʼʷˤ	labialized pharyngealized voiceless dental ejective sibilant affricate consonant
+ts̪ʼː	long voiceless dental ejective sibilant affricate consonant
+ts̪ʼˤ	pharyngealized voiceless dental ejective sibilant affricate consonant
 tɕ	voiceless alveolo-palatal sibilant affricate consonant
 tɬ	voiceless alveolar lateral affricate consonant
 tɬ̪	voiceless dental lateral affricate consonant
 tɬ̪ʰ	aspirated voiceless dental lateral affricate consonant
 tɬ̪ʰː	aspirated long voiceless dental lateral affricate consonant
-tɬ̪ʰˠ	aspirated velarized voiceless dental lateral affricate consonant
-tɬ̪ʰˤ	aspirated pharyngealized voiceless dental lateral affricate consonant
+tɬ̪ˠʰ	velarized aspirated voiceless dental lateral affricate consonant
+tɬ̪ˤʰ	pharyngealized aspirated voiceless dental lateral affricate consonant
 tɬ̪ʲ	palatalized voiceless dental lateral affricate consonant
 tɬ̪ʲʰ	palatalized aspirated voiceless dental lateral affricate consonant
 tɬ̪ʲʷ	palatalized labialized voiceless dental lateral affricate consonant
@@ -422,8 +422,8 @@ tɬ̪ʲː	palatalized long voiceless dental lateral affricate consonant
 tɬ̪ʷ	labialized voiceless dental lateral affricate consonant
 tɬ̪ʷʰ	labialized aspirated voiceless dental lateral affricate consonant
 tɬ̪ʷʰː	labialized aspirated long voiceless dental lateral affricate consonant
-tɬ̪ʷʰˠ	labialized aspirated velarized voiceless dental lateral affricate consonant
-tɬ̪ʷʰˤ	labialized aspirated pharyngealized voiceless dental lateral affricate consonant
+tɬ̪ʷˠʰ	labialized velarized aspirated voiceless dental lateral affricate consonant
+tɬ̪ʷˤʰ	labialized pharyngealized aspirated voiceless dental lateral affricate consonant
 tɬ̪ʷˀ	labialized glottalized voiceless dental lateral affricate consonant
 tɬ̪ʷː	labialized long voiceless dental lateral affricate consonant
 tɬ̪ʷˠ	labialized velarized voiceless dental lateral affricate consonant
@@ -441,11 +441,11 @@ tɬ̪̺	voiceless apical dental lateral affricate consonant
 tɬ̪̻	voiceless laminal dental lateral affricate consonant
 tɬ̪ᶣ	labio-palatalized voiceless dental lateral affricate consonant
 tɬ̪ᶣʰ	labio-palatalized aspirated voiceless dental lateral affricate consonant
-tɬ̪’ʲ	palatalized voiceless dental ejective lateral affricate consonant
-tɬ̪’ʷ	labialized voiceless dental ejective lateral affricate consonant
-tɬ̪’ʷˤ	labialized pharyngealized voiceless dental ejective lateral affricate consonant
-tɬ̪’ː	long voiceless dental ejective lateral affricate consonant
-tɬ̪’ˤ	pharyngealized voiceless dental ejective lateral affricate consonant
+tɬ̪ʼʲ	palatalized voiceless dental ejective lateral affricate consonant
+tɬ̪ʼʷ	labialized voiceless dental ejective lateral affricate consonant
+tɬ̪ʼʷˤ	labialized pharyngealized voiceless dental ejective lateral affricate consonant
+tɬ̪ʼː	long voiceless dental ejective lateral affricate consonant
+tɬ̪ʼˤ	pharyngealized voiceless dental ejective lateral affricate consonant
 tʃ	voiceless post-alveolar sibilant affricate consonant
 t̠	voiceless post-alveolar stop consonant
 t̠ʰ	aspirated voiceless post-alveolar stop consonant
@@ -457,10 +457,10 @@ t̠ʷː	labialized long voiceless post-alveolar stop consonant
 t̠ː	long voiceless post-alveolar stop consonant
 t̪	voiceless dental stop consonant
 t̪ʰ	aspirated voiceless dental stop consonant
-t̪ʰʲ	palatalized aspirated voiceless dental stop consonant
+t̪ʲʰ	palatalized aspirated voiceless dental stop consonant
 t̪ʰː	aspirated long voiceless dental stop consonant
-t̪ʰˠ	aspirated velarized voiceless dental stop consonant
-t̪ʰˤ	aspirated pharyngealized voiceless dental stop consonant
+t̪ˠʰ	velarized aspirated voiceless dental stop consonant
+t̪ˤʰ	pharyngealized aspirated voiceless dental stop consonant
 t̪ʲ	palatalized voiceless dental stop consonant
 t̪ʲʷ	palatalized labialized voiceless dental stop consonant
 t̪ʲʷʰ	palatalized labialized aspirated voiceless dental stop consonant
@@ -468,8 +468,8 @@ t̪ʲː	palatalized long voiceless dental stop consonant
 t̪ʷ	labialized voiceless dental stop consonant
 t̪ʷʰ	labialized aspirated voiceless dental stop consonant
 t̪ʷʰː	labialized aspirated long voiceless dental stop consonant
-t̪ʷʰˠ	labialized aspirated velarized voiceless dental stop consonant
-t̪ʷʰˤ	labialized aspirated pharyngealized voiceless dental stop consonant
+t̪ʷˠʰ	labialized velarized aspirated voiceless dental stop consonant
+t̪ʷˤʰ	labialized pharyngealized aspirated voiceless dental stop consonant
 t̪ʷˀ	labialized glottalized voiceless dental stop consonant
 t̪ʷː	labialized long voiceless dental stop consonant
 t̪ʷˠ	labialized velarized voiceless dental stop consonant
@@ -490,12 +490,12 @@ t̪̺	voiceless apical dental stop consonant
 t̪̻	voiceless laminal dental stop consonant
 t̪ᶣ	labio-palatalized voiceless dental stop consonant
 t̪ᶣʰ	labio-palatalized aspirated voiceless dental stop consonant
-t̪’ʲ	palatalized voiceless dental ejective stop consonant
-t̪’ʲʷ	palatalized labialized voiceless dental ejective stop consonant
-t̪’ʷ	labialized voiceless dental ejective stop consonant
-t̪’ʷˤ	labialized pharyngealized voiceless dental ejective stop consonant
-t̪’ː	long voiceless dental ejective stop consonant
-t̪’ˤ	pharyngealized voiceless dental ejective stop consonant
+t̪ʼʲ	palatalized voiceless dental ejective stop consonant
+t̪ʼʲʷ	palatalized labialized voiceless dental ejective stop consonant
+t̪ʼʷ	labialized voiceless dental ejective stop consonant
+t̪ʼʷˤ	labialized pharyngealized voiceless dental ejective stop consonant
+t̪ʼː	long voiceless dental ejective stop consonant
+t̪ʼˤ	pharyngealized voiceless dental ejective stop consonant
 t̪ⁿ	with-nasal-release voiceless dental stop consonant
 t̼	voiceless linguolabial stop consonant
 tθ	voiceless dental affricate consonant
@@ -510,8 +510,8 @@ z	voiced alveolar sibilant fricative consonant
 z̪	voiced dental sibilant fricative consonant
 z̪ʱ	breathy voiced dental sibilant fricative consonant
 z̪ʱː	long breathy voiced dental sibilant fricative consonant
-z̪ʱˠ	velarized breathy voiced dental sibilant fricative consonant
-z̪ʱˤ	pharyngealized breathy voiced dental sibilant fricative consonant
+z̪ˠʱ	velarized breathy voiced dental sibilant fricative consonant
+z̪ˤʱ	pharyngealized breathy voiced dental sibilant fricative consonant
 z̪ʲ	palatalized voiced dental sibilant fricative consonant
 z̪ʲʱ	palatalized breathy voiced dental sibilant fricative consonant
 z̪ʲʷ	palatalized labialized voiced dental sibilant fricative consonant
@@ -550,8 +550,8 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 æ	unrounded near-open front vowel
 æːː	ultra-long unrounded near-open front vowel
 ð	voiced dental fricative consonant
-ð̞	voiced dental approximant consonant
-ð̞ʲ	palatalized voiced dental approximant consonant
+ɹ̪	voiced dental approximant consonant
+ɹ̪ʲ	palatalized voiced dental approximant consonant
 ð̼	voiced linguolabial fricative consonant
 ø	rounded close-mid front vowel
 øːː	ultra-long rounded close-mid front vowel
@@ -567,14 +567,14 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ħ	voiceless pharyngeal fricative consonant
 ŋ	voiced velar nasal consonant
 ŋǀ	voiced dental nasal-click consonant
-ŋǁ	voiced lateral nasal-click consonant
+ŋǁ	voiced alveolar lateral nasal-click consonant
 ŋǂ	voiced palatal nasal-click consonant
 ŋǃ	voiced alveolar nasal-click consonant
 ŋǃǃ	voiced retroflex nasal-click consonant
 ŋʘ	voiced labial nasal-click consonant
 œ	rounded open-mid front vowel
 ǀ	voiceless dental click consonant
-ǁ	voiceless lateral click consonant
+ǁ	voiceless alveolar lateral click consonant
 ǂ	voiceless palatal click consonant
 ǃ	voiceless alveolar click consonant
 ȡ	voiced alveolo-palatal stop consonant
@@ -612,7 +612,7 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ɤ̞ː	long unrounded mid back vowel
 ɤ̞̃	nasalized unrounded mid back vowel
 ɤ̞̃ː	long nasalized unrounded mid back vowel
-ɤ̞̟̃	advanced nasalized unrounded mid back vowel
+ɤ̞̟̃	advanced nasalized unrounded mid back vowel
 ɤ̞̆	ultra-short unrounded mid back vowel
 ɥ	voiced labio-palatal approximant consonant
 ɦ	voiced glottal fricative consonant
@@ -627,8 +627,8 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ɬ̪	voiceless dental lateral fricative consonant
 ɬ̪ʰ	aspirated voiceless dental lateral fricative consonant
 ɬ̪ʰː	aspirated long voiceless dental lateral fricative consonant
-ɬ̪ʰˠ	aspirated velarized voiceless dental lateral fricative consonant
-ɬ̪ʰˤ	aspirated pharyngealized voiceless dental lateral fricative consonant
+ɬ̪ˠʰ	velarized aspirated voiceless dental lateral fricative consonant
+ɬ̪ˤʰ	pharyngealized aspirated voiceless dental lateral fricative consonant
 ɬ̪ʲ	palatalized voiceless dental lateral fricative consonant
 ɬ̪ʲʰ	palatalized aspirated voiceless dental lateral fricative consonant
 ɬ̪ʲʷ	palatalized labialized voiceless dental lateral fricative consonant
@@ -637,8 +637,8 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ɬ̪ʷ	labialized voiceless dental lateral fricative consonant
 ɬ̪ʷʰ	labialized aspirated voiceless dental lateral fricative consonant
 ɬ̪ʷʰː	labialized aspirated long voiceless dental lateral fricative consonant
-ɬ̪ʷʰˠ	labialized aspirated velarized voiceless dental lateral fricative consonant
-ɬ̪ʷʰˤ	labialized aspirated pharyngealized voiceless dental lateral fricative consonant
+ɬ̪ʷˠʰ	labialized velarized aspirated voiceless dental lateral fricative consonant
+ɬ̪ʷˤʰ	labialized pharyngealized aspirated voiceless dental lateral fricative consonant
 ɬ̪ʷˀ	labialized glottalized voiceless dental lateral fricative consonant
 ɬ̪ʷː	labialized long voiceless dental lateral fricative consonant
 ɬ̪ʷˠ	labialized velarized voiceless dental lateral fricative consonant
@@ -658,11 +658,11 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ɬ̪̻	voiceless laminal dental lateral fricative consonant
 ɬ̪ᶣ	labio-palatalized voiceless dental lateral fricative consonant
 ɬ̪ᶣʰ	labio-palatalized aspirated voiceless dental lateral fricative consonant
-ɬ̪’ʲ	palatalized voiceless dental ejective lateral fricative consonant
-ɬ̪’ʷ	labialized voiceless dental ejective lateral fricative consonant
-ɬ̪’ʷˤ	labialized pharyngealized voiceless dental ejective lateral fricative consonant
-ɬ̪’ː	long voiceless dental ejective lateral fricative consonant
-ɬ̪’ˤ	pharyngealized voiceless dental ejective lateral fricative consonant
+ɬ̪ʼʲ	palatalized voiceless dental ejective lateral fricative consonant
+ɬ̪ʼʷ	labialized voiceless dental ejective lateral fricative consonant
+ɬ̪ʼʷˤ	labialized pharyngealized voiceless dental ejective lateral fricative consonant
+ɬ̪ʼː	long voiceless dental ejective lateral fricative consonant
+ɬ̪ʼˤ	pharyngealized voiceless dental ejective lateral fricative consonant
 ɬ̼	voiceless linguolabial lateral fricative consonant
 ɭ	voiced retroflex lateral approximant consonant
 ɮ	voiced alveolar lateral fricative consonant
@@ -694,7 +694,7 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ɽ	voiced retroflex tap consonant
 ɾ	voiced alveolar tap consonant
 ɾ̼	voiced linguolabial tap consonant
-ɿ	unrounded close with-frication back vowel
+ɿ	unrounded close with-friction back vowel
 ʀ	voiced uvular trill consonant
 ʁ	voiced uvular fricative consonant
 ʁ̞	voiced uvular approximant consonant
@@ -703,7 +703,7 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ʂ	voiceless retroflex sibilant fricative consonant
 ʃ	voiceless post-alveolar sibilant fricative consonant
 ʄ	voiced palatal implosive consonant
-ʅ	unrounded close with-frication central vowel
+ʅ	unrounded close with-friction central vowel
 ʇ̼	voiced linguolabial click consonant
 ʈ	voiceless retroflex stop consonant
 ʈʂ	voiceless retroflex sibilant affricate consonant
@@ -734,8 +734,8 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ʟ	voiced velar lateral approximant consonant
 ʡ	voiceless epiglottal stop consonant
 ʢ	voiced epiglottal fricative consonant
-ʮ	rounded close with-frication back vowel
-ʯ	rounded close with-frication central vowel
+ʮ	rounded close with-friction back vowel
+ʯ	rounded close with-friction central vowel
 ʰs̪	pre-aspirated voiceless dental sibilant fricative consonant
 ʰt̪	pre-aspirated voiceless dental stop consonant
 ʰt̪ʰ	pre-aspirated aspirated voiceless dental stop consonant
@@ -768,3 +768,24 @@ z̪ᶣ	labio-palatalized voiced dental sibilant fricative consonant
 ⁿgǃ	pre-nasalized voiced alveolar click consonant
 ⁿt̪	pre-nasalized voiceless dental stop consonant
 ⱱ	voiced labio-dental tap consonant
+s̫	voiceless alveolar whistled-sibilant fricative consonant
+z̫	voiced alveolar whistled-sibilant fricative consonant
+ts̫	voiceless alveolar whistled-sibilant affricate consonant
+dz̫	voiced alveolar whistled-sibilant affricate consonant
+ʃ̫	voiceless post-alveolar whistled-sibilant fricative consonant
+ʒ̫	voiced post-alveolar whistled-sibilant fricative consonant
+t̠ʃ̫	voiceless post-alveolar whistled-sibilant affricate consonant
+d̠ʒ̫	voiced post-alveolar whistled-sibilant affricate consonant
+ɹ̠̊˔	voiceless post-alveolar fricative consonant
+ɹ̠˔	voiced post-alveolar fricative consonant
+tɹ̠̊˔	voiceless post-alveolar affricate consonant
+dɹ̠˔	voiced post-alveolar affricate consonant
+ṛ	voiced retroflex trill consonant
+ɺ̣	voiced retroflex lateral tap consonant
+ɺ̪̪	voiced dental lateral tap consonant
+Ø	unspecified-voice unspecified-place unspecified-manner consonant
+Ø̥	voiceless unspecified-place unspecified-manner consonant
+Ø̬	voiced unspecified-place unspecified-manner consonant
+Øʷ	labialized unspecified-voice unspecified-place unspecified-manner consonant
+Øʲ	palatalized unspecified-voice unspecified-place unspecified-manner consonant
+Øˠ	velarized unspecified-voice unspecified-place unspecified-manner consonant

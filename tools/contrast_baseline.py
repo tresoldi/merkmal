@@ -63,6 +63,8 @@ COMPOSED_SUFFIXES = [
     # Reach the diacritics that no inventory row carries, or the leaves for
     # them look unreachable when they are merely untried.
     "̈", "̽", "˞", "̘", "̙", "̯", "͈", "̚", "̬", "̺", "̻", "ʼ", "ⁿ", "ˡ",
+    # CLTS v2's lenis and friction marks.
+    "͉", "͓",
 ]
 COMPOSED_PREFIXES = ["ʷ", "ʲ", "ᵐ"]
 
@@ -91,12 +93,20 @@ VALUED_REASON = (
 )
 
 
+# Rows a source uses for a segment it does not identify (CLTS's `Ø` series).
+# They are read as abstract segments, whose unspecified columns are open, so
+# they score zero against every segment they could be: not a contrast, and
+# not swept.
+UNSPECIFIED = ("unspecified-place", "unspecified-manner", "unspecified-voice")
+
+
 def read_inventory(system: str) -> list[str]:
     path = ROOT / "data" / "models" / system / "inventory.tsv"
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle, delimiter="\t")
         next(reader)
-        return sorted({row[0] for row in reader if row})
+        return sorted({row[0] for row in reader
+                       if row and not set(UNSPECIFIED) & set(row[1].split())})
 
 
 # Bare tone tokens are segments but not inventory rows, so a sweep built only
@@ -227,6 +237,16 @@ def _marks(token: str) -> tuple[frozenset[str], str, frozenset[str], int] | None
         return None
     prefix = frozenset(MARK_EQUIVALENTS.get(c, c) for c in chars[:start])
     return prefix, "".join(base_chars), frozenset(suffix - {"\u02d0"}), chars.count("\u02d0")
+
+
+def geminate_equivalent(a: str, b: str) -> bool:
+    """Whether one grapheme is a doubled segment and the other its long
+    counterpart (`aa` and `aː`), which are scored alike."""
+    for doubled, long in ((a, b), (b, a)):
+        half, rest = divmod(len(doubled), 2)
+        if not rest and half and doubled[:half] == doubled[half:] and long == doubled[:half] + "ː":
+            return True
+    return False
 
 
 def modifier_equivalent(a: str, b: str) -> bool:
@@ -502,6 +522,13 @@ def main() -> int:
                         "tone letter, and an even-span two-digit contour shares "
                         "its exact midpoint with the matching three-digit "
                         "contour (13 is 123, 15 is 135 and ˩˥)"
+                    )
+                elif geminate_equivalent(a, b):
+                    status = "spelling-equivalent"
+                    reason = (
+                        "a doubled segment and its long counterpart: doubling is "
+                        "how Uralic, Austronesian and much African data write "
+                        "length, so the two are scored alike"
                     )
                 else:
                     status, reason = "UNDECLARED", "not in the baseline"

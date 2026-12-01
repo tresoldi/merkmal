@@ -786,3 +786,19 @@ const char *mki_feature_node(const char *feature)
 {
     return mk_feature_node(feature);
 }
+
+bool mki_node_within(const char *node, const char *ancestor)
+{
+    const char *current = node;
+
+    if (node == NULL || ancestor == NULL) {
+        return false;
+    }
+    while (current != NULL && current[0] != '\0') {
+        if (mki_streq(current, ancestor)) {
+            return true;
+        }
+        current = mk_geometry_node_parent(current);
+    }
+    return false;
+}

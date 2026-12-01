@@ -66,6 +66,9 @@ static const mki_decomposition mk_source_conventions[] = {
     {"ʧ", "tʃ"},
     {"ʨ", "tɕ"},
     {"ç", "ç"},
+    /* U+1E5B, CLTS v2's retroflex trill, for the same reason as "ç": the dot
+     * below is not a mark the generator decomposes letters for. */
+    {"ṛ", "ṛ"},
     {"’", "ʼ"},
     {"'", "ʼ"},
     {":", "ː"},
@@ -99,7 +102,14 @@ static const mki_decomposition mk_source_conventions[] = {
     {"ˁ", "ˤ"},
     /* U+03B5 GREEK SMALL LETTER EPSILON, a lookalike reached for in place of
      * U+025B, as U+01DD is for schwa. */
-    {"ε", "ɛ"}
+    {"ε", "ɛ"},
+    /* The lowered dental fricative is the usual spelling of the dental
+     * approximant (Spanish "cada"), and CLTS writes that segment "ɹ̪": the
+     * categorical inventories spelled it "ð̞" until they followed CLTS v2.3.1.
+     * Read as a base with a diacritic, "ð̞" would be a lowered fricative, a
+     * different segment. Inventory-first lookup keeps "ð̞" for any system that
+     * lists it as a row of its own. */
+    {"ð̞", "ɹ̪"}
 };
 
 /* Decompose a token using the compiled table.

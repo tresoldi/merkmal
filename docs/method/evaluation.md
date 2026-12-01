@@ -49,11 +49,15 @@ perfectly reproduced alignments on the evaluation half):
 | | merkmal `distinctive` | 0.40 | 95.84% | 93.99% |
 | | merkmal `descriptive` | 0.50 | 95.53% | 93.17% |
 
-Bootstrap 95% intervals for the difference in column accuracy from SCA, over
-all pairs: `distinctive` −0.27% [−0.99, +0.41], `descriptive` −0.52%
-[−1.22, +0.19], `phoible` −3.68% [−4.94, −2.47], `pbase-spe` −3.71%
-[−4.98, −2.49]; on the readable pairs, `distinctive` −0.10% [−0.79, +0.53],
-`descriptive` −0.44% [−1.17, +0.24].
+Bootstrap 95% intervals for the difference in pooled column accuracy from SCA
+(the quantity in the table, so each point estimate is the difference of two
+rows), over all pairs: `distinctive` −0.53 [−1.39, +0.33], `descriptive`
+−0.62 [−1.37, +0.19], `phoible` −4.15 [−5.60, −2.75], `pbase-spe` −4.21
+[−5.65, −2.89] points; on the readable pairs, `distinctive` −0.32
+[−1.13, +0.41], `descriptive` −0.63 [−1.45, +0.12]. Releases up to 0.13.0
+bootstrapped the mean of per-pair accuracy differences instead, which weights
+a short pair as much as a long one and does not match the table (−0.27 for
+`distinctive` against a table difference of −0.53).
 
 **Interpretation.** The categorical systems are slightly below SCA as point
 estimates, and the difference is not resolved at this sample size: an interval
@@ -182,7 +186,7 @@ single `0.4712`).
 
 ## 6. Provenance fingerprints
 
-Every baseline above was recorded at `behavior_version=3` and Unicode `16.0.0`.
+Every baseline above was recorded at `behavior_version=4` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are archived in `bench/paper_provenance.tsv` and checked with

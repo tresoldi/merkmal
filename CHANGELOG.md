@@ -6,6 +6,73 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## 0.14.0 (2026-12-01)
+
+### Changed
+
+- **Breaking:** `distinctive` 5.0.0 and `descriptive` 4.0.0 are built from
+  CLTS v2.3.1 rather than v1.4.1, by the new `tools/rebuild_clts_inventory.py`
+  (with `--check`). The rows are the same segments:
+  - 70 are spelled as v2.3.1 spells them (diacritics in canonical order, `ʼ`
+    for `’`, `ɹ̪` for `ð̞`); the older spellings still read as the same
+    segments, `ð̞` through a new source convention;
+  - the lateral clicks `ǁ`, `gǁ`, `ŋǁ` are alveolar and `ts̪ʰ` is a
+    sibilant, as upstream now names them, which moves their distances;
+  - the label `with-frication` is `with-friction`, as upstream renamed it
+    (geometry `clements-hume` 4.1.0), with no change to any distance;
+  - `ç` (not a sibilant) and `ⁿgǃ` (a click) keep merkmal's names, recorded
+    as divergences in the script.
+
+### Added
+
+- The categorical systems read every base consonant and vowel of CLTS v2.3.1:
+  - the lenis diacritic `◌͉` (`k͉`, `ʃ͉`, ...), as `weak`, the opposite pole of
+    the fortis `strong` on the geometry's strength leaf;
+  - the friction diacritic `◌͓` (`h͓`, `i͓`), as `with-friction`;
+  - the whistled sibilants (`s̫`, `ʃ̫`, `t̠ʃ̫`, ...), as sibilants that are also
+    `whistled`, a new privative leaf under Manner with a stipulated weight of
+    0.25, so that `d(ʃ̫, ʃ) < d(ʃ, s)`;
+  - the raised fricatives (`ɹ̠̊˔`, `tɹ̠̊˔`, ...) and the dotted retroflex letters
+    (`ṛ`, also precomposed, `ɺ̣`) as rows with their upstream names.
+
+  Geometry `clements-hume` 4.2.0. The contrast baseline probes the two new
+  diacritics and declares a collapse its enlarged sweep now reaches, `ⁿt̪` ~
+  `ᵐt̪`: the pre-nasalization mark does not record the nasal's place.
+- The CLTS placeholders `Ø`, `Ø̥`, `Ø̬`, `Øʷ`, `Øʲ`, `Øˠ`, for a consonant a
+  source does not identify, are read as abstract segments: the place, manner
+  or voicing their name leaves unspecified is open
+  ([abstract segments](docs/method/abstract-segments.md#placeholders)), so
+  `d(Ø̥, p) = 0` at low coverage and their feature vectors carry `NaN` in the
+  open columns. Geometry `clements-hume` 4.3.0 declares the three
+  `unspecified-*` labels as metadata.
+
+### Changed (behavior version 4)
+
+- A doubled segment against a single one is scored as its long counterpart:
+  `d(aa, aː) = 0` (0.046 in `distinctive` before) and `d(aa, a) = d(aː, a)`.
+  0.13.0 scored `aa` where a plain `a` is, on the ground that a doubled
+  letter may write a sequence; a source that does can segment the form.
+- In the categorical systems, a spelling that begins with a listed row
+  carrying a mark takes that row as its base, so the order of the marks after
+  it no longer matters: `e̞̟ˑ` was a lowered close-mid vowel and `e̞ˑ̟`
+  (listed) a mid one, at distance 0.055; both are now the listed mid vowel.
+  Of the 2168 forms the contrast baseline sweeps, 103 read differently, all
+  of them `e̞` or `ʊ̈` with further marks (now mid and central, as the listed
+  rows are).
+- `MKI_BEHAVIOR_VERSION` is 4, which changes every fingerprint.
+
+### Changed (benchmarks)
+
+- `bench/bench_alignment.py` bootstraps the difference in pooled column
+  accuracy, the quantity its table reports, rather than the mean of per-pair
+  differences: `distinctive` against SCA is −0.53 points [−1.39, +0.33]
+  (was reported as −0.27 [−0.99, +0.41]). The accuracies themselves are
+  unchanged.
+- Every baseline and `bench/paper_provenance.tsv` is re-recorded at behavior
+  version 4. The alignment, cross-theory, fitted-cost, abstract-bounds and
+  coverage results are unchanged by the 0.14.0 library changes; only their
+  fingerprints move.
+
 ## 0.13.0 (2026-11-30)
 
 ### Added

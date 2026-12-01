@@ -60,7 +60,7 @@ def test_semantic_fingerprint_is_auditable_and_stable() -> None:
     assert "system=descriptive\n" in payload
     # The code's own version: a change that moves results without touching
     # the data still moves the fingerprint.
-    assert payload.splitlines()[-1] == "behavior_version=3"
+    assert payload.splitlines()[-1] == "behavior_version=4"
     assert len(digest) == 64
     assert set(digest) <= set("0123456789abcdef")
     assert digest == hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -803,29 +803,38 @@ def test_affricates_survive_inside_a_cluster() -> None:
         assert "pre-nasalized" in merkmal.get_features(token)
 
 
-def test_doubled_spelling_is_not_charged_for_its_own_length() -> None:
-    """A geminate against a length-marked segment is not a length mismatch.
+def test_doubled_spelling_is_its_long_counterpart() -> None:
+    """A doubled segment against a single one is scored as its long counterpart.
 
-    The per-component penalty made `aa` further from `aː` (0.233) than a plain
-    `a` was (0.064), while doubling is how Uralic, Austronesian and much African
-    data write length.
+    Doubling is how Uralic, Austronesian and much African data write length, so
+    `aa` is `aː` (distance 0, where 0.13.0 put it where a plain `a` is), and
+    `aa` against `a` is `aː` against `a`.
     """
-    assert merkmal.distance("aa", "aː") < merkmal.distance("aa", "a")
-    assert merkmal.distance("pp", "pː") < merkmal.distance("pp", "p")
-
-    # Waived, not reversed: `aa` lands where `a` does, and not closer, because
-    # whether a doubled vowel means length is a property of the source. The
-    # whole-segment term used to put it further (0.113 against 0.064).
-    assert math.isclose(merkmal.distance("aa", "aː"), merkmal.distance("a", "aː"))
+    for system in ("distinctive", "descriptive"):
+        assert merkmal.distance("aa", "aː", system=system) == 0.0
+        assert merkmal.distance("pp", "pː", system=system) == 0.0
+        assert merkmal.distance("aa", "a", system=system) == merkmal.distance("aː", "a", system=system)
+        assert merkmal.distance("aa", "e", system=system) == merkmal.distance("aː", "e", system=system)
+        assert merkmal.distance("aa", "aː", system=system) == merkmal.distance("aː", "aa", system=system)
 
     # A cluster that is not a geminate still pays the penalty.
     assert merkmal.distance("ai", "aː") > merkmal.distance("aa", "aː")
 
 
+def test_marks_in_either_order_read_alike() -> None:
+    """A listed row that carries a mark is the base of a spelling that begins
+    with it, so the order of the marks after it does not matter: `e̞ˑ̟` is
+    listed (a mid vowel), and `e̞̟ˑ` was read as a lowered close-mid `e`."""
+    for system in ("distinctive", "descriptive"):
+        assert merkmal.distance("e̞ˑ̟", "e̞̟ˑ", system=system) == 0.0
+        assert merkmal.distance("t̪ʰʲ", "t̪ʲʰ", system=system) == 0.0
+        assert not merkmal.is_segment("e̞̞", system=system)
+
+
 def test_labial_velars_are_one_series() -> None:
     """`ŋm` is the nasal member of the `kp`/`gb` series, not a cluster.
 
-    CLTS v1.4.1 reads `kp` as a cluster; this library departs from that because
+    CLTS (v1.4.1 and v2.3.1) reads `kp` as a cluster; this library departs from that because
     the standard analysis in the Niger-Congo languages that have them is a
     single doubly-articulated segment. `ŋm` was left out of the departure, which
     put it 0.73 from `kp` where `gb` sits at 0.18.
@@ -2163,7 +2172,7 @@ def test_tabs_and_newlines_separate_tokens() -> None:
 
 
 def test_the_palatal_fricative_is_not_a_sibilant() -> None:
-    # CLTS 1.4.1 names ç "voiceless palatal sibilant fricative", but not its
+    # CLTS (v1.4.1 and v2.3.1) names ç "voiceless palatal sibilant fricative", but not its
     # voiced partner ʝ, so the voicing pair cost twice the velar one.
     for system in ("distinctive", "descriptive"):
         assert "sibilant" not in merkmal.get_features("ç", system=system)

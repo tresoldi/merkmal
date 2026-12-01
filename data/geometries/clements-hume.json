@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "merkmal-clements-hume-inspired-v1",
-  "version": "4.0.0",
+  "version": "4.3.0",
   "description": "Merkmal's project-specific articulatory tree, inspired by Clements & Hume (1995) but not an implementation of that theory. See docs/method/geometry.md.",
   "weight_presets": {
     "flat": "__flat__",
@@ -117,7 +117,7 @@
           {
             "name": "strength",
             "positive": "strong",
-            "negative": ""
+            "negative": "weak"
           },
           {
             "name": "ejective_feature",
@@ -153,6 +153,12 @@
             "name": "strident",
             "positive": "sibilant",
             "negative": ""
+          },
+          {
+            "name": "whistled",
+            "positive": "whistled",
+            "negative": "",
+            "weight": 0.25
           },
           {
             "name": "delayed_release",
@@ -204,7 +210,7 @@
               },
               {
                 "name": "fricated_release",
-                "positive": "with-frication",
+                "positive": "with-friction",
                 "negative": ""
               }
             ]
@@ -431,7 +437,10 @@
     "Scores ordered properties (vowel height and backness, place series, duration, Chao tone level) as ordered scales rather than as independent privative features, so that one step costs less than four. The source theory has no scoring model at all; this is a merkmal decision.",
     "Separates length, secondary articulation and stress into their own nodes under Prosodic, and moves nasalisation and ejectivity out of it, so that dropping the suprasegmentals does not silently drop segmental contrasts.",
     "Does not represent stress. mk_normalize_input_grapheme strips a leading stress mark, because stress is a property of the syllable rather than the segment, so a stress leaf could never fire.",
-    "Carries the privative articulator features (labial, coronal, dorsal, guttural) as leaves, because the ordered place scales measure gradience within an articulator and cannot express a difference between two."
+    "Carries the privative articulator features (labial, coronal, dorsal, guttural) as leaves, because the ordered place scales measure gradience within an articulator and cannot express a difference between two.",
+    "Adds a privative leaf 'whistled' under Manner, beside the strident leaf, for CLTS's whistled sibilants (ʃ̫, s̫ and their affricates), which are sibilants with an added whistled quality; its weight, 0.25, is stipulated, so that whistling separates two sibilants by less than sibilance separates a sibilant from a non-sibilant.",
+    "Gives the strength leaf a negative pole, 'weak', for CLTS's lenis diacritic ◌͉, opposite the fortis 'strong' of ◌͈.",
+    "Reads CLTS's unspecified-place, unspecified-manner and unspecified-voice (the placeholder consonants Ø, Ø̥, Ø̬, Øʷ, Øʲ, Øˠ) as abstract segments whose Place, Manner or voice columns are open, compared with exact bounds; Clements & Hume have no notion of an unspecified segment."
   ],
   "scoring_rule": "base_weight = 1 / node_depth; see docs/method/geometry.md",
   "ordinal_scales": [
@@ -568,7 +577,10 @@
     "triphthong": "structural: a three-vowel cluster; see `diphthong`",
     "complex": "structural: a segment written as more than one letter",
     "geminate": "structural: the components are identical",
-    "consonant-cluster": "structural: this grapheme is a consonant cluster; see `diphthong`"
+    "consonant-cluster": "structural: this grapheme is a consonant cluster; see `diphthong`",
+    "unspecified-place": "CLTS's placeholder for a consonant whose place a source does not give (Ø, Ø̥, Øʷ, ...); not scored itself: it opens the Place columns of an abstract segment, so that a comparison is bounded over every value the consonant could have (src/bundle.c)",
+    "unspecified-manner": "CLTS's placeholder for a consonant whose manner a source does not give (Ø, Ø̥, Øʷ, ...); not scored itself: it opens the Manner columns of an abstract segment, so that a comparison is bounded over every value the consonant could have (src/bundle.c)",
+    "unspecified-voice": "CLTS's placeholder for a consonant whose voicing a source does not give (Ø, Ø̥, Øʷ, ...); not scored itself: it opens the voice column of an abstract segment, so that a comparison is bounded over every value the consonant could have (src/bundle.c)"
   },
   "metadata_feature_prefixes": {
     "n1-": "structural: a feature of the cluster's first component, reported so a caller can see the parse. Components are scored individually by the cluster path in system.c; this copy of the label does not score",

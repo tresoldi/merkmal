@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "distinctive",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "categorical",
   "description": "Scalar dimensions over CLTS articulatory descriptions, organized after the feature geometry of Clements & Hume (1995)",
   "author": "Tiago Tresoldi",
@@ -86,6 +86,15 @@
       "negative": [],
       "geometry_node": "Manner",
       "geometry_leaf": "strident"
+    },
+    {
+      "name": "whistled",
+      "positive": [
+        "whistled"
+      ],
+      "negative": [],
+      "geometry_node": "Manner",
+      "geometry_leaf": "whistled"
     },
     {
       "name": "delayed_release",
@@ -333,7 +342,9 @@
       "positive": [
         "strong"
       ],
-      "negative": [],
+      "negative": [
+        "weak"
+      ],
       "geometry_node": "Laryngeal",
       "geometry_leaf": "strength"
     },
@@ -385,7 +396,7 @@
     {
       "name": "fricated_release",
       "positive": [
-        "with-frication"
+        "with-friction"
       ],
       "negative": [],
       "geometry_node": "Release",

@@ -123,6 +123,103 @@ bool mki_view_is_tone(mk_feature_view view)
         mki_features_contain(view.features, view.count, "tone=+");
 }
 
+static mk_status mk_score_resolved(
+    const mk_system *system,
+    const mki_resolution *a,
+    const mki_resolution *b,
+    const char *node_weights,
+    double *out,
+    double *coverage,
+    mk_comparability *why
+);
+
+/* U+02D0 MODIFIER LETTER TRIANGULAR COLON, the length mark. */
+#define MK_LENGTH_MARK "\xcb\x90"
+
+/* Whether a resolution is a doubled segment, `aa` or `tt`, whose part is not
+ * itself marked for length. */
+static bool mk_is_plain_geminate(const mki_resolution *r)
+{
+    mk_feature_view part;
+
+    if (r->cluster_component_count != 2 ||
+        !mki_features_contain(r->features, r->feature_count, "geminate")) {
+        return false;
+    }
+    part = mki_view_of_component(&r->cluster_components[0]);
+    return !mki_features_contain(part.features, part.count, "long") &&
+        !mki_features_contain(part.features, part.count, "mid-long") &&
+        !mki_features_contain(part.features, part.count, "ultra-long") &&
+        !mki_features_contain(part.features, part.count, "extra-short");
+}
+
+/* A doubled segment against a single one is scored as its long counterpart:
+ * `aa` as `aː`, `tt` as `tː`. Doubling is how Uralic, Austronesian and much
+ * African data write length, so `d(aa, aː) = 0` and `d(aa, a) = d(aː, a)`.
+ * Whether a given doubled spelling means length or a sequence of two segments
+ * is a property of the source, which a caller that knows it can express by
+ * segmenting the form. Two clusters are left to the cluster scorer.
+ *
+ * Sets *handled to true when the rule applied, with the result in *out. */
+static mk_status mk_score_geminate_as_long(
+    const mk_system *system,
+    const mki_resolution *a,
+    const mki_resolution *b,
+    const char *node_weights,
+    double *out,
+    double *coverage,
+    mk_comparability *why,
+    bool *handled
+)
+{
+    const mki_resolution *doubled;
+    const mki_resolution *single;
+    mki_resolution long_form;
+    const char *part;
+    size_t length;
+    char *spelling;
+    mk_status status;
+
+    *handled = false;
+    if (mk_is_plain_geminate(a) && b->cluster_component_count == 0) {
+        doubled = a;
+        single = b;
+    } else if (mk_is_plain_geminate(b) && a->cluster_component_count == 0) {
+        doubled = b;
+        single = a;
+    } else {
+        return MK_OK;
+    }
+    part = doubled->cluster_components[0].grapheme;
+    if (part == NULL) {
+        return MK_OK;
+    }
+    length = strlen(part);
+    spelling = malloc(length + sizeof(MK_LENGTH_MARK));
+    if (spelling == NULL) {
+        return MK_ERR_OOM;
+    }
+    memcpy(spelling, part, length);
+    memcpy(spelling + length, MK_LENGTH_MARK, sizeof(MK_LENGTH_MARK));
+    memset(&long_form, 0, sizeof(long_form));
+    status = mki_resolve(system, spelling, &long_form);
+    free(spelling);
+    if (status == MK_ERR_OOM) {
+        return status;
+    }
+    if (status != MK_OK || long_form.cluster_component_count != 0) {
+        /* No long counterpart this system can read: score the spelling. */
+        mki_resolution_clear(&long_form);
+        return MK_OK;
+    }
+    status = doubled == a
+        ? mk_score_resolved(system, &long_form, single, node_weights, out, coverage, why)
+        : mk_score_resolved(system, single, &long_form, node_weights, out, coverage, why);
+    mki_resolution_clear(&long_form);
+    *handled = status == MK_OK;
+    return status;
+}
+
 /* The score for two resolved segments, with coverage and comparability when
  * asked for. The caller owns and clears both resolutions. */
 static mk_status mk_score_resolved(
@@ -174,6 +271,14 @@ static mk_status mk_score_resolved(
         return MK_ERR_UNSUPPORTED_MODEL;
     }
     if (a->cluster_component_count > 0 || b->cluster_component_count > 0) {
+        bool handled;
+
+        status = mk_score_geminate_as_long(
+            system, a, b, node_weights, out, coverage, why, &handled
+        );
+        if (status != MK_OK || handled) {
+            return status;
+        }
         /* Only a categorical system synthesizes clusters, so this never runs
          * for a valued one. See mk_admits_synthesized_clusters in the resolver. */
         status = mki_cluster_distance(system, a, b, node_weights, out, coverage);
@@ -234,9 +339,22 @@ static mk_status mk_distance_with_coverage(
         return status;
     }
 
-    status = mk_score_resolved(
-        system, &resolved_a, &resolved_b, node_weights, out, coverage, why
-    );
+    /* A placeholder consonant is an abstract segment: its unspecified columns
+     * are open, and the comparison is the bundle's point score with its
+     * coverage. A cluster or a tone on either side keeps the ordinary path,
+     * which compares those. */
+    if ((mki_view_is_underspecified(mki_view_of(&resolved_a)) ||
+         mki_view_is_underspecified(mki_view_of(&resolved_b))) &&
+        resolved_a.cluster_component_count == 0 && resolved_b.cluster_component_count == 0 &&
+        !mki_view_is_tone(mki_view_of(&resolved_a)) && !mki_view_is_tone(mki_view_of(&resolved_b))) {
+        status = mki_bundle_score_views(
+            system, mki_view_of(&resolved_a), mki_view_of(&resolved_b), node_weights, out, coverage, why
+        );
+    } else {
+        status = mk_score_resolved(
+            system, &resolved_a, &resolved_b, node_weights, out, coverage, why
+        );
+    }
     mki_resolution_clear(&resolved_a);
     mki_resolution_clear(&resolved_b);
     if (status != MK_OK) {
