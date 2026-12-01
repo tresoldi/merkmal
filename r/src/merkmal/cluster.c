@@ -234,16 +234,12 @@ static mk_status mk_cluster_to_segment(
     }
     /* The extra-component penalty says a two-part spelling is further from a
      * one-part segment than a one-part spelling is. That is right for `ai`
-     * against `a`, and double-counting for `aa` against `aː`: the length the
-     * penalty charges for is the very thing the other side spells out. Charged,
-     * it would put a doubled vowel further from the long vowel than a plain
-     * short one is, and doubling is how Uralic, Austronesian and much African
-     * data write length.
-     *
-     * Waived, not reversed. `aa` lands where `a` does rather than closer,
-     * because whether a doubled vowel means length or a genuine sequence is a
-     * property of the source that nothing here can read per form, and claiming
-     * more than the source says is how contrasts get merged.
+     * against `a`, and double-counting for a doubled segment against a long
+     * one: the length the penalty charges for is the very thing the other side
+     * spells out. A plain doubled segment never reaches this point (it is
+     * scored as its long counterpart, mk_score_geminate_as_long in system.c);
+     * the waiver covers the doubled spellings whose parts are already marked
+     * for length, such as `aːaː`.
      *
      * The waiver is a rule and stays here; the penalty it waives is data
      * (`cluster_policy` in the geometry file). */
@@ -336,12 +332,12 @@ mk_status mki_cluster_distance(
         component_score = mk_min_double(component_score, 1.0);
     }
 
-    /* A doubled segment against one marked for length is the case the
-     * length-penalty waiver in mk_cluster_to_segment exists for, and the
-     * whole-segment term would undo it: `aa` carries `diphthong`, `geminate`
-     * and the position labels that `aː` lacks, so d(aa, aː) was 0.11 against
-     * d(a, aː) = 0.06. The parts alone are scored, so that `aa` lands where
-     * `a` does. */
+    /* A doubled segment whose parts are marked for length, against a single
+     * long segment: the case the waiver in mk_cluster_to_segment exists for,
+     * which the whole-segment term would undo (the doubled spelling carries
+     * `diphthong`, `geminate` and position labels the single one lacks). The
+     * parts alone are scored. A plain doubled segment is scored as its long
+     * counterpart before this (mk_score_geminate_as_long in system.c). */
     {
         const mki_resolution *single =
             a->cluster_component_count == 0 ? a : (b->cluster_component_count == 0 ? b : NULL);

@@ -171,9 +171,13 @@ Against a plain segment, the part-by-part score gives the cluster's nucleus
 (0.3), and adds `length_penalty` (0.15) for each part beyond the first. The
 nucleus is the most sonorous part (a vowel over a glide or consonant, a more
 open vowel over a closer one, a vowel marked non-syllabic as a glide), the
-first on a tie, so `ia` and `ai` both have `a` as nucleus. A geminate against
-a segment that carries a length feature pays no length penalty and no
-whole-segment term, so `aa` against `aː` scores as `a` does.
+first on a tie, so `ia` and `ai` both have `a` as nucleus. A doubled segment
+against a single one is scored as its long counterpart, so `aa` against `aː`
+is 0 and `aa` against `a` is `aː` against `a`: doubling is how Uralic,
+Austronesian and much African data write length. A caller whose source uses
+a doubled letter for a sequence of two segments can segment the form. A
+doubled segment whose parts are already long (`aːaː`) against a long one
+pays no length penalty and no whole-segment term.
 Between two clusters, it is the mean score of corresponding parts plus
 `length_penalty` for each part without a counterpart. The rules are in
 `src/cluster.c`; the numbers are stipulated, like the node weights.

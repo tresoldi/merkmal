@@ -46,6 +46,21 @@ commit history, in [docs/](docs/README.md) and in the design records in
   open columns. Geometry `clements-hume` 4.3.0 declares the three
   `unspecified-*` labels as metadata.
 
+### Changed (behavior version 4)
+
+- A doubled segment against a single one is scored as its long counterpart:
+  `d(aa, aː) = 0` (0.046 in `distinctive` before) and `d(aa, a) = d(aː, a)`.
+  0.13.0 scored `aa` where a plain `a` is, on the ground that a doubled
+  letter may write a sequence; a source that does can segment the form.
+- In the categorical systems, a spelling that begins with a listed row
+  carrying a mark takes that row as its base, so the order of the marks after
+  it no longer matters: `e̞̟ˑ` was a lowered close-mid vowel and `e̞ˑ̟`
+  (listed) a mid one, at distance 0.055; both are now the listed mid vowel.
+  Of the 2168 forms the contrast baseline sweeps, 103 read differently, all
+  of them `e̞` or `ʊ̈` with further marks (now mid and central, as the listed
+  rows are).
+- `MKI_BEHAVIOR_VERSION` is 4, which changes every fingerprint.
+
 ## 0.13.0 (2026-11-30)
 
 ### Added

@@ -869,6 +869,7 @@ static mk_status mk_note_mark(mk_mark_span *seen, size_t *count, const char *sta
 
 static mk_status mk_decompose_diacritics(
     const char *normalized,
+    bool read_prefix_marks,
     char **base_out,
     char ***modifiers_out,
     size_t *modifier_count_out,
@@ -903,7 +904,7 @@ static mk_status mk_decompose_diacritics(
     *tone_seen_out = 0;
 
     p = normalized;
-    while (*p != '\0') {
+    while (read_prefix_marks && *p != '\0') {
         const mki_diacritic_map *prefix = mk_match_diacritic_map(
             mki_default_prefix_diacritics,
             mki_default_prefix_diacritic_count,
@@ -2423,6 +2424,117 @@ fail:
     return status;
 }
 
+/* Whether the code point at `mark` (one UTF-8 sequence) occurs in the first
+ * `bytes` bytes of `text`. */
+static bool mk_mark_within(const char *text, size_t bytes, const char *mark)
+{
+    size_t n = mki_utf8_step(mark);
+    size_t i;
+
+    for (i = 0; i + n <= bytes; i += mki_utf8_step(text + i)) {
+        if (memcmp(text + i, mark, n) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The decomposition with the longest listed row that the spelling begins
+ * with as its base, when the rest of the spelling is marks alone.
+ *
+ * The plain decomposition reduces the spelling to its letters, so a listed
+ * row that carries a mark is never its base: `e̞ˑ̟` is listed (a mid vowel)
+ * and read as one, while `e̞̟ˑ`, the same marks in another order, was read as
+ * a close-mid `e` lowered, a different segment. Taking the listed `e̞` as the
+ * base reads both alike. A mark the base already carries is not taken twice
+ * (`e̞̞` stays refused), and a rest that holds a letter is not this case.
+ *
+ * Categorical systems only. A valued system learns each mark's effect from
+ * the bases its inventory pairs it with (mk_apply_valued_modifiers), and a
+ * PHOIBLE row's own `?` and contour cells would then be read under effects
+ * learned against bare letters.
+ *
+ * MK_ERR_UNKNOWN_GRAPHEME when no such prefix exists; the caller then
+ * decomposes the whole spelling. */
+static mk_status mk_decompose_from_listed_prefix(
+    const mk_system *system,
+    const char *normalized,
+    char **base_out,
+    char ***modifiers_out,
+    size_t *modifier_count_out,
+    int *recognized_modifier_out,
+    int *tone_seen_out
+)
+{
+    const char *scratch[MKI_MAX_ENTRY_FEATURES];
+    mki_entry_view entry;
+    size_t total = strlen(normalized);
+    size_t first = mki_utf8_step(normalized);
+    size_t listed = 0;
+    size_t end;
+    char *prefix;
+    const char *p;
+    mk_status status;
+
+    if (first == 0 || system->builtin->kind == MKI_SYSTEM_VALUED) {
+        return MK_ERR_UNKNOWN_GRAPHEME;
+    }
+    for (end = first + mki_utf8_step(normalized + first); end < total;
+         end += mki_utf8_step(normalized + end)) {
+        prefix = malloc(end + 1);
+        if (prefix == NULL) {
+            return MK_ERR_OOM;
+        }
+        memcpy(prefix, normalized, end);
+        prefix[end] = '\0';
+        if (mki_inventory_find(system->builtin, prefix, scratch, &entry)) {
+            listed = end;
+        }
+        free(prefix);
+    }
+    if (listed == 0) {
+        return MK_ERR_UNKNOWN_GRAPHEME;
+    }
+    for (p = normalized + listed; *p != '\0'; p += mki_utf8_step(p)) {
+        if (mk_mark_within(normalized, listed, p)) {
+            return MK_ERR_UNKNOWN_GRAPHEME;
+        }
+    }
+    /* The rest follows a letter, so a mark that would be a prefix before one
+     * (`ʲt`, pre-palatalized) is a suffix here (`t̪ʰʲ`). */
+    status = mk_decompose_diacritics(
+        normalized + listed,
+        false,
+        base_out,
+        modifiers_out,
+        modifier_count_out,
+        recognized_modifier_out,
+        tone_seen_out
+    );
+    if (status != MK_OK) {
+        return status == MK_ERR_OOM ? status : MK_ERR_UNKNOWN_GRAPHEME;
+    }
+    if ((*base_out)[0] != '\0' || !*recognized_modifier_out) {
+        mk_free_owned_feature_array(*modifiers_out, *modifier_count_out);
+        free(*base_out);
+        *base_out = NULL;
+        *modifiers_out = NULL;
+        *modifier_count_out = 0;
+        return MK_ERR_UNKNOWN_GRAPHEME;
+    }
+    free(*base_out);
+    *base_out = malloc(listed + 1);
+    if (*base_out == NULL) {
+        mk_free_owned_feature_array(*modifiers_out, *modifier_count_out);
+        *modifiers_out = NULL;
+        *modifier_count_out = 0;
+        return MK_ERR_OOM;
+    }
+    memcpy(*base_out, normalized, listed);
+    (*base_out)[listed] = '\0';
+    return MK_OK;
+}
+
 static mk_status mk_synthesize_from_diacritics(
     const mk_system *system,
     const char *normalized,
@@ -2445,14 +2557,20 @@ static mk_status mk_synthesize_from_diacritics(
     size_t i;
 
     memset(&base_resolved, 0, sizeof(base_resolved));
-    status = mk_decompose_diacritics(
-        normalized,
-        &base,
-        &modifiers,
-        &modifier_count,
-        &recognized_modifier,
-        &tone_seen
+    status = mk_decompose_from_listed_prefix(
+        system, normalized, &base, &modifiers, &modifier_count, &recognized_modifier, &tone_seen
     );
+    if (status == MK_ERR_UNKNOWN_GRAPHEME) {
+        status = mk_decompose_diacritics(
+            normalized,
+            true,
+            &base,
+            &modifiers,
+            &modifier_count,
+            &recognized_modifier,
+            &tone_seen
+        );
+    }
     if (status != MK_OK) {
         return status;
     }
