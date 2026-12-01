@@ -93,12 +93,20 @@ VALUED_REASON = (
 )
 
 
+# Rows a source uses for a segment it does not identify (CLTS's `Ø` series).
+# They are read as abstract segments, whose unspecified columns are open, so
+# they score zero against every segment they could be: not a contrast, and
+# not swept.
+UNSPECIFIED = ("unspecified-place", "unspecified-manner", "unspecified-voice")
+
+
 def read_inventory(system: str) -> list[str]:
     path = ROOT / "data" / "models" / system / "inventory.tsv"
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle, delimiter="\t")
         next(reader)
-        return sorted({row[0] for row in reader if row})
+        return sorted({row[0] for row in reader
+                       if row and not set(UNSPECIFIED) & set(row[1].split())})
 
 
 # Bare tone tokens are segments but not inventory rows, so a sweep built only

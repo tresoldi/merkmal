@@ -3,6 +3,8 @@ still read as the same segments (tools/rebuild_clts_inventory.py)."""
 
 from __future__ import annotations
 
+import math
+
 import merkmal
 import pytest
 
@@ -145,3 +147,47 @@ def test_lenis_and_fortis_are_opposite_poles(system: str) -> None:
 def test_a_raised_approximant_is_the_fricative_upstream_names() -> None:
     assert "fricative" in merkmal.get_features("ɹ̠̊˔")
     assert merkmal.distance("ɹ̠̊˔", "ʃ") < merkmal.distance("ɹ̠̊˔", "ɹ")
+
+
+PLACEHOLDERS = ["Ø", "Ø̥", "Ø̬", "Øʷ", "Øʲ", "Øˠ"]
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+@pytest.mark.parametrize("grapheme", PLACEHOLDERS)
+def test_placeholders_are_read(system: str, grapheme: str) -> None:
+    assert merkmal.is_segment(grapheme, system=system)
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_a_placeholder_compares_as_an_abstract_segment(system: str) -> None:
+    """Ø̥ is a voiceless consonant of unknown place and manner: a point score
+    over what is known, with low coverage, and exact bounds over every
+    consonant it could be."""
+    near = merkmal.distance_with_coverage("Ø̥", "p", system=system)
+    assert near.score == 0.0 and 0.0 < near.coverage < 0.5
+    assert merkmal.distance("Ø̥", "b", system=system) > 0.0  # voicing is known
+    assert merkmal.distance("Ø̥", "p", system=system) == merkmal.distance("p", "Ø̥", system=system)
+    bounds = merkmal.AbstractSegment.from_grapheme("Ø̥", system=system).compare(
+        merkmal.AbstractSegment.from_grapheme("p", system=system)
+    )
+    assert bounds.minimum == 0.0 < bounds.maximum
+    vowel = merkmal.AbstractSegment.from_grapheme("Ø̥", system=system).compare(
+        merkmal.AbstractSegment.from_grapheme("a", system=system)
+    )
+    assert vowel.minimum > 0.0  # a consonant, whatever else it is
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_a_placeholder_is_compatible_but_never_a_completion(system: str) -> None:
+    seg = merkmal.AbstractSegment.from_grapheme("Ø̥", system=system)
+    assert seg.compatible("p") and seg.compatible("s") and not seg.compatible("b")
+    listed = merkmal.AbstractSegment.from_grapheme("p", system=system).compatible_graphemes()
+    assert not set(PLACEHOLDERS) & set(listed)
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_a_placeholder_vector_leaves_the_unknown_open(system: str) -> None:
+    labels = merkmal.vector_labels(system=system)
+    vector = dict(zip(labels, merkmal.feature_vector("Ø̥", system=system)))
+    assert math.isnan(vector["continuant"]) and vector["voice"] == -1.0
+    assert not any(math.isnan(v) for v in merkmal.feature_vector("p", system=system))

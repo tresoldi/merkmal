@@ -234,9 +234,22 @@ static mk_status mk_distance_with_coverage(
         return status;
     }
 
-    status = mk_score_resolved(
-        system, &resolved_a, &resolved_b, node_weights, out, coverage, why
-    );
+    /* A placeholder consonant is an abstract segment: its unspecified columns
+     * are open, and the comparison is the bundle's point score with its
+     * coverage. A cluster or a tone on either side keeps the ordinary path,
+     * which compares those. */
+    if ((mki_view_is_underspecified(mki_view_of(&resolved_a)) ||
+         mki_view_is_underspecified(mki_view_of(&resolved_b))) &&
+        resolved_a.cluster_component_count == 0 && resolved_b.cluster_component_count == 0 &&
+        !mki_view_is_tone(mki_view_of(&resolved_a)) && !mki_view_is_tone(mki_view_of(&resolved_b))) {
+        status = mki_bundle_score_views(
+            system, mki_view_of(&resolved_a), mki_view_of(&resolved_b), node_weights, out, coverage, why
+        );
+    } else {
+        status = mk_score_resolved(
+            system, &resolved_a, &resolved_b, node_weights, out, coverage, why
+        );
+    }
     mki_resolution_clear(&resolved_a);
     mki_resolution_clear(&resolved_b);
     if (status != MK_OK) {

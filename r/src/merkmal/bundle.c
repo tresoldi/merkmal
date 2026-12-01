@@ -443,6 +443,112 @@ static void mk_fill_from_view(mk_bundle *b, mk_feature_view view)
     }
 }
 
+/* CLTS's placeholder consonants (Ø, Ø̥, Ø̬, Øʷ, Øʲ, Øˠ) say what a source
+ * does not give: the place, the manner or the voicing. Their feature sets hold
+ * only what is known, so the columns those labels cover would read as "does
+ * not apply", a claim no source makes. They are opened instead (`*`, any value
+ * or none), so that a placeholder compares as an abstract segment, bounded
+ * over every consonant it could be. A NULL `column` opens every column at or
+ * below `node`. */
+static const struct {
+    const char *label;
+    const char *node;
+    const char *column;
+} mk_unspecified[] = {
+    {"unspecified-place", "Place", NULL},
+    {"unspecified-manner", "Manner", NULL},
+    {"unspecified-voice", "Laryngeal", "voice"},
+};
+
+bool mki_view_is_underspecified(mk_feature_view view)
+{
+    size_t k;
+
+    for (k = 0; k < sizeof(mk_unspecified) / sizeof(mk_unspecified[0]); k++) {
+        if (mk_view_has(view, mk_unspecified[k].label)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool mki_view_leaves_open(mk_feature_view view, const char *node, const char *column)
+{
+    size_t k;
+
+    for (k = 0; k < sizeof(mk_unspecified) / sizeof(mk_unspecified[0]); k++) {
+        if (!mk_view_has(view, mk_unspecified[k].label) || !mki_node_within(node, mk_unspecified[k].node)) {
+            continue;
+        }
+        if (mk_unspecified[k].column == NULL || mki_streq(column, mk_unspecified[k].column)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void mk_open_unspecified(mk_bundle *b, mk_feature_view view)
+{
+    size_t i;
+
+    if (!mki_view_is_underspecified(view)) {
+        return;
+    }
+    for (i = 0; i < b->column_count; i++) {
+        if (mki_view_leaves_open(view, b->columns[i].node, b->columns[i].name)) {
+            b->cells[i] = mk_cell_unknown(b, &b->columns[i], 1);
+        }
+    }
+}
+
+/* A bundle for one resolved segment, with a placeholder's columns opened. */
+static mk_status mk_bundle_from_view(const mk_system *system, mk_feature_view view, mk_bundle **out)
+{
+    mk_status status = mk_bundle_alloc(system, out);
+
+    if (status != MK_OK) {
+        return status;
+    }
+    mk_fill_from_view(*out, view);
+    mk_open_unspecified(*out, view);
+    return MK_OK;
+}
+
+mk_status mki_bundle_score_views(
+    const mk_system *system,
+    mk_feature_view a,
+    mk_feature_view b,
+    const char *node_weights,
+    double *out,
+    double *coverage,
+    mk_comparability *why
+)
+{
+    mk_bundle *ba = NULL;
+    mk_bundle *bb = NULL;
+    mk_bundle_comparison cmp;
+    mk_status status = mk_bundle_from_view(system, a, &ba);
+
+    if (status == MK_OK) {
+        status = mk_bundle_from_view(system, b, &bb);
+    }
+    if (status == MK_OK) {
+        status = mk_bundle_compare(ba, bb, node_weights, &cmp);
+    }
+    if (status == MK_OK) {
+        *out = cmp.distance;
+        if (coverage != NULL) {
+            *coverage = cmp.coverage;
+        }
+        if (why != NULL) {
+            *why = cmp.why;
+        }
+    }
+    mk_bundle_free(ba);
+    mk_bundle_free(bb);
+    return status;
+}
+
 mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grapheme, mk_bundle **out)
 {
     mki_resolution resolved;
@@ -471,6 +577,7 @@ mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grap
         return MK_ERR_UNSUPPORTED_MODEL;
     }
     mk_fill_from_view(*out, mki_view_of(&resolved));
+    mk_open_unspecified(*out, mki_view_of(&resolved));
     mki_resolution_clear(&resolved);
     return MK_OK;
 }
@@ -1400,7 +1507,9 @@ mk_status mk_bundle_compatible_graphemes(
         mki_inventory_row(builtin, i, scratch, &entry);
         view.features = entry.features;
         view.count = entry.feature_count;
-        if (mki_view_is_tone(view)) {
+        /* A tone is not a segment, and a placeholder is not one completion
+         * but many. */
+        if (mki_view_is_tone(view) || mki_view_is_underspecified(view)) {
             continue;
         }
         mk_fill_from_view(row, view);

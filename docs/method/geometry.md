@@ -244,7 +244,11 @@ listed, with the reason for each, in `metadata_features` and
   CLTS writes it;
 - structural labels (`diphthong`, `triphthong`, `complex`, `geminate`,
   `consonant-cluster`) and the per-component prefixes `n1-`, `n2-`, `n3-` and
-  `move-`, since a cluster is scored through its parts.
+  `move-`, since a cluster is scored through its parts;
+- `unspecified-place`, `unspecified-manner` and `unspecified-voice`, which
+  CLTS's placeholders (`Ø`, `Ø̥`, `Øʷ`, ...) carry: they say what a source
+  leaves unidentified, so the segment is read as an
+  [abstract segment](abstract-segments.md#placeholders) with those columns open.
 
 ## Weights
 

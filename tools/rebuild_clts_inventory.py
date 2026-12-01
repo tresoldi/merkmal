@@ -70,6 +70,9 @@ ADDITIONS: list[str] = [
     "s̫", "z̫", "ts̫", "dz̫", "ʃ̫", "ʒ̫", "t̠ʃ̫", "d̠ʒ̫",
     "ɹ̠̊˔", "ɹ̠˔", "tɹ̠̊˔", "dɹ̠˔",
     "ṛ", "ɺ̣", "ɺ̪̪",
+    # Placeholders for a consonant a source does not identify; read as abstract
+    # segments whose unspecified columns are open (src/bundle.c).
+    "Ø", "Ø̥", "Ø̬", "Øʷ", "Øʲ", "Øˠ",
 ]
 
 
@@ -99,8 +102,11 @@ def rebuild(current: list[tuple[str, str]], upstream_path: Path,
     by_grapheme, by_features = read_upstream(upstream_path)
     out: list[tuple[str, str]] = []
     problems: list[str] = []
+    added = {nfc(g) for g in ADDITIONS}
     for grapheme, name in current:
         key = nfc(grapheme)
+        if key in added:
+            continue  # rebuilt below, from the list
         if key in by_grapheme:
             match = by_grapheme[key]
         else:

@@ -363,6 +363,60 @@ static void mk_vector_fill(
     }
 }
 
+/* A placeholder consonant's unspecified columns are unknown, not absent: NaN,
+ * as a valued system's '?' is, in the same column order as mk_vector_fill. */
+static void mk_vector_open_unspecified(
+    const mki_builtin_system *builtin,
+    const mk_feature_view *view,
+    double *values
+)
+{
+    size_t i;
+    size_t slot = 0;
+
+    if (mk_vector_is_valued(builtin) || !mki_view_is_underspecified(*view)) {
+        return;
+    }
+    if (mk_vector_uses_scalar_dimensions(builtin)) {
+        for (i = 0; i < builtin->scalar_dimension_count; i++, slot++) {
+            const mki_scalar_dimension *dim = &builtin->scalar_dimensions[i];
+
+            if (mki_view_leaves_open(*view, dim->geometry_node, dim->name)) {
+                values[slot] = (double)NAN;
+            }
+        }
+    } else {
+        for (i = 0; i < mki_clements_hume_leaf_count; i++, slot++) {
+            const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
+
+            if (mki_view_leaves_open(*view, leaf->parent, leaf->name)) {
+                values[slot] = (double)NAN;
+            }
+        }
+    }
+    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++, slot++) {
+        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+
+        if (mki_view_leaves_open(*view, scale->node, scale->name)) {
+            values[slot] = (double)NAN;
+        }
+    }
+    if (mk_vector_uses_scalar_dimensions(builtin)) {
+        return;
+    }
+    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
+        const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
+
+        if (!mki_is_node_group_feature(map->feature)) {
+            continue;
+        }
+        if (mki_view_leaves_open(*view, map->node, map->feature)) {
+            values[slot] = (double)NAN;
+        }
+        slot++;
+    }
+}
+
 mk_status mk_system_feature_vector(
     const mk_system *system,
     const char *utf8_grapheme,
@@ -395,6 +449,7 @@ mk_status mk_system_feature_vector(
     }
     view = mki_view_of(&entry);
     mk_vector_fill(system->builtin, &view, values);
+    mk_vector_open_unspecified(system->builtin, &view, values);
     if (mk_vector_has_cluster_columns(system->builtin)) {
         size_t segment = mk_vector_segment_width(system->builtin);
         double *parts = values + segment + 1;

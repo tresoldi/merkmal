@@ -25,8 +25,7 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ### Added
 
-- The categorical systems read every base consonant and vowel of CLTS v2.3.1
-  but its placeholders:
+- The categorical systems read every base consonant and vowel of CLTS v2.3.1:
   - the lenis diacritic `◌͉` (`k͉`, `ʃ͉`, ...), as `weak`, the opposite pole of
     the fortis `strong` on the geometry's strength leaf;
   - the friction diacritic `◌͓` (`h͓`, `i͓`), as `with-friction`;
@@ -39,6 +38,13 @@ commit history, in [docs/](docs/README.md) and in the design records in
   Geometry `clements-hume` 4.2.0. The contrast baseline probes the two new
   diacritics and declares a collapse its enlarged sweep now reaches, `ⁿt̪` ~
   `ᵐt̪`: the pre-nasalization mark does not record the nasal's place.
+- The CLTS placeholders `Ø`, `Ø̥`, `Ø̬`, `Øʷ`, `Øʲ`, `Øˠ`, for a consonant a
+  source does not identify, are read as abstract segments: the place, manner
+  or voicing their name leaves unspecified is open
+  ([abstract segments](docs/method/abstract-segments.md#placeholders)), so
+  `d(Ø̥, p) = 0` at low coverage and their feature vectors carry `NaN` in the
+  open columns. Geometry `clements-hume` 4.3.0 declares the three
+  `unspecified-*` labels as metadata.
 
 ## 0.13.0 (2026-11-30)
 
