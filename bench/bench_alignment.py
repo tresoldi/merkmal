@@ -21,9 +21,9 @@ Results are written to bench/alignment_baseline.txt with --record. Accuracy is
 reported over all pairs and over the pairs `distinctive` can read in full, and
 the two are to be read together. The gap cost is tuned on half of the
 alignments and measured on the other half, and the differences from SCA, in
-the same pooled column accuracy as the table, are bootstrapped by alignment, because the pairs drawn from one alignment are not
-independent. An identity scorer and a consonant/vowel scorer are the lower
-references.
+the same pooled column accuracy as the table, are bootstrapped by alignment,
+because the pairs drawn from one alignment are not independent. An identity
+scorer and a consonant/vowel scorer are the lower references.
 
 BDPA appends annotation rows (`LOCAL`, `SWAPS` and others) with the same shape
 as language rows; their cells are markup (`*`, `.`), not transcription. They
@@ -357,7 +357,9 @@ def run(bdpa: Path, record: bool) -> int:
             acc, perfect = score(test, sub, gap)
             tuned[name] = (sub, gap)
             emit(f"  {name:22} {gap:5.2f} {100 * acc:10.2f}% {100 * perfect:8.2f}%")
-        emit("  bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):")
+        emit(
+            "  bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):"
+        )
         for name in scorers:
             if not name.startswith("merkmal:"):
                 continue

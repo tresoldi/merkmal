@@ -811,11 +811,12 @@ def test_doubled_spelling_is_its_long_counterpart() -> None:
     `aa` against `a` is `aː` against `a`.
     """
     for system in ("distinctive", "descriptive"):
-        assert merkmal.distance("aa", "aː", system=system) == 0.0
-        assert merkmal.distance("pp", "pː", system=system) == 0.0
-        assert merkmal.distance("aa", "a", system=system) == merkmal.distance("aː", "a", system=system)
-        assert merkmal.distance("aa", "e", system=system) == merkmal.distance("aː", "e", system=system)
-        assert merkmal.distance("aa", "aː", system=system) == merkmal.distance("aː", "aa", system=system)
+        d = merkmal.distance
+        assert d("aa", "aː", system=system) == 0.0
+        assert d("pp", "pː", system=system) == 0.0
+        assert d("aa", "a", system=system) == d("aː", "a", system=system)
+        assert d("aa", "e", system=system) == d("aː", "e", system=system)
+        assert d("aa", "aː", system=system) == d("aː", "aa", system=system)
 
     # A cluster that is not a geminate still pays the penalty.
     assert merkmal.distance("ai", "aː") > merkmal.distance("aa", "aː")
