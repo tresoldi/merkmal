@@ -34,7 +34,7 @@ Every function taking `system` defaults to `merkmal.DEFAULT_SYSTEM`
 
 | System | Kind | Basis | Source |
 | --- | --- | --- | --- |
-| `distinctive` (default) | categorical | 56 scalar dimensions + 10 ordered scales over CLTS articulatory descriptions | CLTS 2.3.1 |
+| `distinctive` (default) | categorical | 57 scalar dimensions + 10 ordered scales over CLTS articulatory descriptions | CLTS 2.3.1 |
 | `descriptive` | categorical | Direct CLTS articulatory labels scored on geometry leaves, scales and node groups | CLTS 2.3.1 |
 | `phoible` | valued | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments | PHOIBLE 2.0 |
 | `pbase-spe` | valued | 25 SPE features (Chomsky and Halle 1968) | P-base |
