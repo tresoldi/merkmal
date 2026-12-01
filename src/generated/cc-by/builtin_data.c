@@ -99,6 +99,7 @@ static const char mk_pool_0[] =
     "voiced" "\0"
     "voiceless" "\0"
     "vowel" "\0"
+    "whistled" "\0"
     "with-friction" "\0"
     "with-lateral-release" "\0"
     "with-nasal-release" "\0"
@@ -160,11 +161,14 @@ static const char mk_pool_0[] =
     "dz̪̻" "\0"
     "dz̪ᶣ" "\0"
     "dz̪ᶣʰ" "\0"
+    "dz̫" "\0"
     "dð" "\0"
     "dɮ" "\0"
+    "dɹ̠˔" "\0"
     "dʑ" "\0"
     "dʒ" "\0"
     "d̠" "\0"
+    "d̠ʒ̫" "\0"
     "d̠ʰ" "\0"
     "d̠ʰː" "\0"
     "d̠ʲ" "\0"
@@ -248,6 +252,9 @@ static const char mk_pool_0[] =
     "gǀ" "\0"
     "gǁ" "\0"
     "gǂ" "\0"
+;
+
+static const char mk_pool_1[] =
     "gǃ" "\0"
     "gǃǃ" "\0"
     "gɣ" "\0"
@@ -255,9 +262,6 @@ static const char mk_pool_0[] =
     "h" "\0"
     "i" "\0"
     "iːː" "\0"
-;
-
-static const char mk_pool_1[] =
     "ḭːː" "\0"
     "j" "\0"
     "k" "\0"
@@ -387,6 +391,7 @@ static const char mk_pool_1[] =
     "q" "\0"
     "qχ" "\0"
     "r" "\0"
+    "ṛ" "\0"
     "r̪" "\0"
     "r̪ʱ" "\0"
     "r̪ʱː" "\0"
@@ -476,6 +481,7 @@ static const char mk_pool_1[] =
     "s̪̻" "\0"
     "s̪ᶣ" "\0"
     "s̪ᶣʰ" "\0"
+    "s̫" "\0"
     "t" "\0"
     "ts" "\0"
     "ts̪" "\0"
@@ -512,6 +518,7 @@ static const char mk_pool_1[] =
     "ts̪̺" "\0"
     "ts̪̻" "\0"
     "ts̪ᶣ" "\0"
+    "ts̫" "\0"
     "tɕ" "\0"
     "tɬ" "\0"
     "tɬ̪" "\0"
@@ -538,13 +545,13 @@ static const char mk_pool_1[] =
     "tɬ̪ʼː" "\0"
     "tɬ̪ʼˤ" "\0"
     "tɬ̪ˀ" "\0"
+;
+
+static const char mk_pool_2[] =
     "tɬ̪ː" "\0"
     "tɬ̪ˠ" "\0"
     "tɬ̪ˠʰ" "\0"
     "tɬ̪ˠː" "\0"
-;
-
-static const char mk_pool_2[] =
     "tɬ̪ˤ" "\0"
     "tɬ̪ˤʰ" "\0"
     "tɬ̪ˤː" "\0"
@@ -554,8 +561,10 @@ static const char mk_pool_2[] =
     "tɬ̪̻" "\0"
     "tɬ̪ᶣ" "\0"
     "tɬ̪ᶣʰ" "\0"
+    "tɹ̠̊˔" "\0"
     "tʃ" "\0"
     "t̠" "\0"
+    "t̠ʃ̫" "\0"
     "t̠ʰ" "\0"
     "t̠ʰː" "\0"
     "t̠ʲ" "\0"
@@ -655,6 +664,7 @@ static const char mk_pool_2[] =
     "z̪̺" "\0"
     "z̪̻" "\0"
     "z̪ᶣ" "\0"
+    "z̫" "\0"
     "z̻" "\0"
     "æ" "\0"
     "æːː" "\0"
@@ -796,9 +806,13 @@ static const char mk_pool_2[] =
     "ɹ" "\0"
     "ɹ̠" "\0"
     "ɹ̠ʲ" "\0"
+    "ɹ̠˔" "\0"
+    "ɹ̠̊˔" "\0"
     "ɹ̪" "\0"
     "ɹ̪ʲ" "\0"
     "ɺ" "\0"
+    "ɺ̣" "\0"
+    "ɺ̪̪" "\0"
     "ɻ" "\0"
     "ɽ" "\0"
     "ɾ" "\0"
@@ -811,6 +825,7 @@ static const char mk_pool_2[] =
     "ʁ̞̰ʷ" "\0"
     "ʂ" "\0"
     "ʃ" "\0"
+    "ʃ̫" "\0"
     "ʄ" "\0"
     "ʅ" "\0"
     "ʇ̼" "\0"
@@ -831,6 +846,7 @@ static const char mk_pool_2[] =
     "ʐ" "\0"
     "ʑ" "\0"
     "ʒ" "\0"
+    "ʒ̫" "\0"
     "ʔ" "\0"
     "ʔh" "\0"
     "ʕ" "\0"
@@ -873,6 +889,9 @@ static const char mk_pool_2[] =
     "ᶑ" "\0"
     "ⁿdʒ" "\0"
     "ⁿd̪" "\0"
+;
+
+static const char mk_pool_3[] =
     "ⁿd̼" "\0"
     "ⁿgǃ" "\0"
     "ⁿt̪" "\0"
@@ -883,6 +902,7 @@ static const char *const mk_pool_chunks[] = {
     mk_pool_0,
     mk_pool_1,
     mk_pool_2,
+    mk_pool_3,
 };
 
 static const unsigned int mk_feature_offsets[] = {
@@ -891,8 +911,8 @@ static const unsigned int mk_feature_offsets[] = {
     297, 307, 314, 325, 338, 352, 370, 382, 390, 398, 411, 424, 429, 437, 441, 450,
     463, 469, 481, 491, 501, 512, 523, 533, 546, 561, 577, 590, 600, 605, 614, 622,
     636, 648, 659, 674, 688, 702, 718, 732, 739, 749, 771, 781, 790, 798, 807, 816,
-    821, 830, 834, 840, 851, 863, 874, 884, 891, 897, 907, 914, 921, 931, 937, 951,
-    972,
+    821, 830, 834, 840, 851, 863, 874, 884, 891, 897, 907, 914, 921, 931, 937, 946,
+    960, 981,
 };
 
 const char *mki_pool_string(unsigned int offset)
@@ -917,13 +937,14 @@ const mki_geometry_leaf mki_clements_hume_leaves[] = {
     {.name = "voice_shift", .positive = "revoiced", .negative = "devoiced", .weight = 0.25, .parent = "Laryngeal"},
     {.name = "pre_aspiration", .positive = "pre-aspirated", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
     {.name = "pre_glottalization", .positive = "pre-glottalized", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
-    {.name = "strength", .positive = "strong", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
+    {.name = "strength", .positive = "strong", .negative = "weak", .weight = 0.5, .parent = "Laryngeal"},
     {.name = "ejective_feature", .positive = "ejective", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
     {.name = "sonorant", .positive = "sonorant", .negative = "obstruent", .weight = 0.5, .parent = "Manner"},
     {.name = "continuant", .positive = "continuant", .negative = "non-continuant", .weight = 0.5, .parent = "Manner"},
     {.name = "nasal", .positive = "nasal", .negative = "", .weight = 0.5, .parent = "Manner"},
     {.name = "lateral", .positive = "lateral", .negative = "", .weight = 0.5, .parent = "Manner"},
     {.name = "strident", .positive = "sibilant", .negative = "", .weight = 0.5, .parent = "Manner"},
+    {.name = "whistled", .positive = "whistled", .negative = "", .weight = 0.25, .parent = "Manner"},
     {.name = "delayed_release", .positive = "affricate", .negative = "", .weight = 0.5, .parent = "Manner"},
     {.name = "tap_feature", .positive = "tap", .negative = "", .weight = 0.5, .parent = "Manner"},
     {.name = "airstream", .positive = "non-pulmonic", .negative = "", .weight = 0.5, .parent = "Manner"},
@@ -1243,158 +1264,172 @@ static const char *const mk_clements_hume_feature_path_19[] = {
 static const char *const mk_clements_hume_feature_path_20[] = {
     "Root",
     "Laryngeal",
-    "ejective_feature",
-    "ejective_feature",
+    "strength",
+    "weak",
 };
 
 static const char *const mk_clements_hume_feature_path_21[] = {
     "Root",
     "Laryngeal",
     "ejective_feature",
-    "ejective",
+    "ejective_feature",
 };
 
 static const char *const mk_clements_hume_feature_path_22[] = {
     "Root",
-    "Manner",
-    "sonorant",
-    "sonorant",
+    "Laryngeal",
+    "ejective_feature",
+    "ejective",
 };
 
 static const char *const mk_clements_hume_feature_path_23[] = {
     "Root",
     "Manner",
     "sonorant",
-    "obstruent",
+    "sonorant",
 };
 
 static const char *const mk_clements_hume_feature_path_24[] = {
     "Root",
     "Manner",
-    "continuant",
-    "continuant",
+    "sonorant",
+    "obstruent",
 };
 
 static const char *const mk_clements_hume_feature_path_25[] = {
     "Root",
     "Manner",
     "continuant",
-    "non-continuant",
+    "continuant",
 };
 
 static const char *const mk_clements_hume_feature_path_26[] = {
     "Root",
     "Manner",
-    "nasal",
-    "nasal",
+    "continuant",
+    "non-continuant",
 };
 
 static const char *const mk_clements_hume_feature_path_27[] = {
     "Root",
     "Manner",
-    "lateral",
-    "lateral",
+    "nasal",
+    "nasal",
 };
 
 static const char *const mk_clements_hume_feature_path_28[] = {
     "Root",
     "Manner",
-    "strident",
-    "strident",
+    "lateral",
+    "lateral",
 };
 
 static const char *const mk_clements_hume_feature_path_29[] = {
     "Root",
     "Manner",
     "strident",
-    "sibilant",
+    "strident",
 };
 
 static const char *const mk_clements_hume_feature_path_30[] = {
+    "Root",
+    "Manner",
+    "strident",
+    "sibilant",
+};
+
+static const char *const mk_clements_hume_feature_path_31[] = {
+    "Root",
+    "Manner",
+    "whistled",
+    "whistled",
+};
+
+static const char *const mk_clements_hume_feature_path_32[] = {
     "Root",
     "Manner",
     "delayed_release",
     "delayed_release",
 };
 
-static const char *const mk_clements_hume_feature_path_31[] = {
+static const char *const mk_clements_hume_feature_path_33[] = {
     "Root",
     "Manner",
     "delayed_release",
     "affricate",
 };
 
-static const char *const mk_clements_hume_feature_path_32[] = {
+static const char *const mk_clements_hume_feature_path_34[] = {
     "Root",
     "Manner",
     "tap_feature",
     "tap_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_33[] = {
+static const char *const mk_clements_hume_feature_path_35[] = {
     "Root",
     "Manner",
     "tap_feature",
     "tap",
 };
 
-static const char *const mk_clements_hume_feature_path_34[] = {
+static const char *const mk_clements_hume_feature_path_36[] = {
     "Root",
     "Manner",
     "airstream",
     "airstream",
 };
 
-static const char *const mk_clements_hume_feature_path_35[] = {
+static const char *const mk_clements_hume_feature_path_37[] = {
     "Root",
     "Manner",
     "airstream",
     "non-pulmonic",
 };
 
-static const char *const mk_clements_hume_feature_path_36[] = {
+static const char *const mk_clements_hume_feature_path_38[] = {
     "Root",
     "Manner",
     "syllabic",
     "syllabic",
 };
 
-static const char *const mk_clements_hume_feature_path_37[] = {
+static const char *const mk_clements_hume_feature_path_39[] = {
     "Root",
     "Manner",
     "syllabic",
     "non-syllabic",
 };
 
-static const char *const mk_clements_hume_feature_path_38[] = {
+static const char *const mk_clements_hume_feature_path_40[] = {
     "Root",
     "Manner",
     "pre_nasalization",
     "pre_nasalization",
 };
 
-static const char *const mk_clements_hume_feature_path_39[] = {
+static const char *const mk_clements_hume_feature_path_41[] = {
     "Root",
     "Manner",
     "pre_nasalization",
     "pre-nasalized",
 };
 
-static const char *const mk_clements_hume_feature_path_40[] = {
+static const char *const mk_clements_hume_feature_path_42[] = {
     "Root",
     "Manner",
     "nasal_click",
     "nasal_click",
 };
 
-static const char *const mk_clements_hume_feature_path_41[] = {
+static const char *const mk_clements_hume_feature_path_43[] = {
     "Root",
     "Manner",
     "nasal_click",
     "nasal-click",
 };
 
-static const char *const mk_clements_hume_feature_path_42[] = {
+static const char *const mk_clements_hume_feature_path_44[] = {
     "Root",
     "Manner",
     "Release",
@@ -1402,7 +1437,7 @@ static const char *const mk_clements_hume_feature_path_42[] = {
     "no_release",
 };
 
-static const char *const mk_clements_hume_feature_path_43[] = {
+static const char *const mk_clements_hume_feature_path_45[] = {
     "Root",
     "Manner",
     "Release",
@@ -1410,7 +1445,7 @@ static const char *const mk_clements_hume_feature_path_43[] = {
     "unreleased",
 };
 
-static const char *const mk_clements_hume_feature_path_44[] = {
+static const char *const mk_clements_hume_feature_path_46[] = {
     "Root",
     "Manner",
     "Release",
@@ -1418,7 +1453,7 @@ static const char *const mk_clements_hume_feature_path_44[] = {
     "nasal_release",
 };
 
-static const char *const mk_clements_hume_feature_path_45[] = {
+static const char *const mk_clements_hume_feature_path_47[] = {
     "Root",
     "Manner",
     "Release",
@@ -1426,7 +1461,7 @@ static const char *const mk_clements_hume_feature_path_45[] = {
     "with-nasal-release",
 };
 
-static const char *const mk_clements_hume_feature_path_46[] = {
+static const char *const mk_clements_hume_feature_path_48[] = {
     "Root",
     "Manner",
     "Release",
@@ -1434,7 +1469,7 @@ static const char *const mk_clements_hume_feature_path_46[] = {
     "lateral_release",
 };
 
-static const char *const mk_clements_hume_feature_path_47[] = {
+static const char *const mk_clements_hume_feature_path_49[] = {
     "Root",
     "Manner",
     "Release",
@@ -1442,7 +1477,7 @@ static const char *const mk_clements_hume_feature_path_47[] = {
     "with-lateral-release",
 };
 
-static const char *const mk_clements_hume_feature_path_48[] = {
+static const char *const mk_clements_hume_feature_path_50[] = {
     "Root",
     "Manner",
     "Release",
@@ -1450,7 +1485,7 @@ static const char *const mk_clements_hume_feature_path_48[] = {
     "fricated_release",
 };
 
-static const char *const mk_clements_hume_feature_path_49[] = {
+static const char *const mk_clements_hume_feature_path_51[] = {
     "Root",
     "Manner",
     "Release",
@@ -1458,48 +1493,32 @@ static const char *const mk_clements_hume_feature_path_49[] = {
     "with-friction",
 };
 
-static const char *const mk_clements_hume_feature_path_50[] = {
+static const char *const mk_clements_hume_feature_path_52[] = {
     "Root",
     "Manner",
     "nasalized_feature",
     "nasalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_51[] = {
+static const char *const mk_clements_hume_feature_path_53[] = {
     "Root",
     "Manner",
     "nasalized_feature",
     "nasalized",
 };
 
-static const char *const mk_clements_hume_feature_path_52[] = {
-    "Root",
-    "Manner",
-    "dorsal_closure",
-    "dorsal_closure",
-};
-
-static const char *const mk_clements_hume_feature_path_53[] = {
-    "Root",
-    "Manner",
-    "dorsal_closure",
-    "dorsal-closure",
-};
-
 static const char *const mk_clements_hume_feature_path_54[] = {
     "Root",
-    "Place",
-    "Labial",
-    "round",
-    "round",
+    "Manner",
+    "dorsal_closure",
+    "dorsal_closure",
 };
 
 static const char *const mk_clements_hume_feature_path_55[] = {
     "Root",
-    "Place",
-    "Labial",
-    "round",
-    "rounded",
+    "Manner",
+    "dorsal_closure",
+    "dorsal-closure",
 };
 
 static const char *const mk_clements_hume_feature_path_56[] = {
@@ -1507,23 +1526,23 @@ static const char *const mk_clements_hume_feature_path_56[] = {
     "Place",
     "Labial",
     "round",
-    "unrounded",
+    "round",
 };
 
 static const char *const mk_clements_hume_feature_path_57[] = {
     "Root",
     "Place",
     "Labial",
-    "rounding_degree",
-    "rounding_degree",
+    "round",
+    "rounded",
 };
 
 static const char *const mk_clements_hume_feature_path_58[] = {
     "Root",
     "Place",
     "Labial",
-    "rounding_degree",
-    "more-rounded",
+    "round",
+    "unrounded",
 };
 
 static const char *const mk_clements_hume_feature_path_59[] = {
@@ -1531,10 +1550,26 @@ static const char *const mk_clements_hume_feature_path_59[] = {
     "Place",
     "Labial",
     "rounding_degree",
-    "less-rounded",
+    "rounding_degree",
 };
 
 static const char *const mk_clements_hume_feature_path_60[] = {
+    "Root",
+    "Place",
+    "Labial",
+    "rounding_degree",
+    "more-rounded",
+};
+
+static const char *const mk_clements_hume_feature_path_61[] = {
+    "Root",
+    "Place",
+    "Labial",
+    "rounding_degree",
+    "less-rounded",
+};
+
+static const char *const mk_clements_hume_feature_path_62[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1542,7 +1577,7 @@ static const char *const mk_clements_hume_feature_path_60[] = {
     "anterior",
 };
 
-static const char *const mk_clements_hume_feature_path_61[] = {
+static const char *const mk_clements_hume_feature_path_63[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1550,7 +1585,7 @@ static const char *const mk_clements_hume_feature_path_61[] = {
     "non-anterior",
 };
 
-static const char *const mk_clements_hume_feature_path_62[] = {
+static const char *const mk_clements_hume_feature_path_64[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1558,7 +1593,7 @@ static const char *const mk_clements_hume_feature_path_62[] = {
     "distributed",
 };
 
-static const char *const mk_clements_hume_feature_path_63[] = {
+static const char *const mk_clements_hume_feature_path_65[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1566,7 +1601,7 @@ static const char *const mk_clements_hume_feature_path_63[] = {
     "non-distributed",
 };
 
-static const char *const mk_clements_hume_feature_path_64[] = {
+static const char *const mk_clements_hume_feature_path_66[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1574,7 +1609,7 @@ static const char *const mk_clements_hume_feature_path_64[] = {
     "tongue_blade",
 };
 
-static const char *const mk_clements_hume_feature_path_65[] = {
+static const char *const mk_clements_hume_feature_path_67[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1582,7 +1617,7 @@ static const char *const mk_clements_hume_feature_path_65[] = {
     "apical",
 };
 
-static const char *const mk_clements_hume_feature_path_66[] = {
+static const char *const mk_clements_hume_feature_path_68[] = {
     "Root",
     "Place",
     "Coronal",
@@ -1590,7 +1625,7 @@ static const char *const mk_clements_hume_feature_path_66[] = {
     "laminal",
 };
 
-static const char *const mk_clements_hume_feature_path_67[] = {
+static const char *const mk_clements_hume_feature_path_69[] = {
     "Root",
     "Place",
     "Shift",
@@ -1598,7 +1633,7 @@ static const char *const mk_clements_hume_feature_path_67[] = {
     "front_back_shift",
 };
 
-static const char *const mk_clements_hume_feature_path_68[] = {
+static const char *const mk_clements_hume_feature_path_70[] = {
     "Root",
     "Place",
     "Shift",
@@ -1606,7 +1641,7 @@ static const char *const mk_clements_hume_feature_path_68[] = {
     "advanced",
 };
 
-static const char *const mk_clements_hume_feature_path_69[] = {
+static const char *const mk_clements_hume_feature_path_71[] = {
     "Root",
     "Place",
     "Shift",
@@ -1614,7 +1649,7 @@ static const char *const mk_clements_hume_feature_path_69[] = {
     "retracted",
 };
 
-static const char *const mk_clements_hume_feature_path_70[] = {
+static const char *const mk_clements_hume_feature_path_72[] = {
     "Root",
     "Place",
     "Shift",
@@ -1622,7 +1657,7 @@ static const char *const mk_clements_hume_feature_path_70[] = {
     "height_shift",
 };
 
-static const char *const mk_clements_hume_feature_path_71[] = {
+static const char *const mk_clements_hume_feature_path_73[] = {
     "Root",
     "Place",
     "Shift",
@@ -1630,7 +1665,7 @@ static const char *const mk_clements_hume_feature_path_71[] = {
     "raised",
 };
 
-static const char *const mk_clements_hume_feature_path_72[] = {
+static const char *const mk_clements_hume_feature_path_74[] = {
     "Root",
     "Place",
     "Shift",
@@ -1638,7 +1673,7 @@ static const char *const mk_clements_hume_feature_path_72[] = {
     "lowered",
 };
 
-static const char *const mk_clements_hume_feature_path_73[] = {
+static const char *const mk_clements_hume_feature_path_75[] = {
     "Root",
     "Place",
     "Shift",
@@ -1646,7 +1681,7 @@ static const char *const mk_clements_hume_feature_path_73[] = {
     "centralization",
 };
 
-static const char *const mk_clements_hume_feature_path_74[] = {
+static const char *const mk_clements_hume_feature_path_76[] = {
     "Root",
     "Place",
     "Shift",
@@ -1654,7 +1689,7 @@ static const char *const mk_clements_hume_feature_path_74[] = {
     "centralized",
 };
 
-static const char *const mk_clements_hume_feature_path_75[] = {
+static const char *const mk_clements_hume_feature_path_77[] = {
     "Root",
     "Place",
     "Shift",
@@ -1662,7 +1697,7 @@ static const char *const mk_clements_hume_feature_path_75[] = {
     "mid_centralization",
 };
 
-static const char *const mk_clements_hume_feature_path_76[] = {
+static const char *const mk_clements_hume_feature_path_78[] = {
     "Root",
     "Place",
     "Shift",
@@ -1670,84 +1705,84 @@ static const char *const mk_clements_hume_feature_path_76[] = {
     "mid-centralized",
 };
 
-static const char *const mk_clements_hume_feature_path_77[] = {
+static const char *const mk_clements_hume_feature_path_79[] = {
     "Root",
     "Place",
     "labial_articulator",
     "labial_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_78[] = {
+static const char *const mk_clements_hume_feature_path_80[] = {
     "Root",
     "Place",
     "labial_articulator",
     "labial",
 };
 
-static const char *const mk_clements_hume_feature_path_79[] = {
+static const char *const mk_clements_hume_feature_path_81[] = {
     "Root",
     "Place",
     "coronal_articulator",
     "coronal_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_80[] = {
+static const char *const mk_clements_hume_feature_path_82[] = {
     "Root",
     "Place",
     "coronal_articulator",
     "coronal",
 };
 
-static const char *const mk_clements_hume_feature_path_81[] = {
+static const char *const mk_clements_hume_feature_path_83[] = {
     "Root",
     "Place",
     "dorsal_articulator",
     "dorsal_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_82[] = {
+static const char *const mk_clements_hume_feature_path_84[] = {
     "Root",
     "Place",
     "dorsal_articulator",
     "dorsal",
 };
 
-static const char *const mk_clements_hume_feature_path_83[] = {
+static const char *const mk_clements_hume_feature_path_85[] = {
     "Root",
     "Place",
     "guttural_articulator",
     "guttural_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_84[] = {
+static const char *const mk_clements_hume_feature_path_86[] = {
     "Root",
     "Place",
     "guttural_articulator",
     "guttural",
 };
 
-static const char *const mk_clements_hume_feature_path_85[] = {
+static const char *const mk_clements_hume_feature_path_87[] = {
     "Root",
     "TongueRoot",
     "atr",
     "atr",
 };
 
-static const char *const mk_clements_hume_feature_path_86[] = {
+static const char *const mk_clements_hume_feature_path_88[] = {
     "Root",
     "TongueRoot",
     "atr",
     "advanced-tongue-root",
 };
 
-static const char *const mk_clements_hume_feature_path_87[] = {
+static const char *const mk_clements_hume_feature_path_89[] = {
     "Root",
     "TongueRoot",
     "atr",
     "retracted-tongue-root",
 };
 
-static const char *const mk_clements_hume_feature_path_88[] = {
+static const char *const mk_clements_hume_feature_path_90[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1755,7 +1790,7 @@ static const char *const mk_clements_hume_feature_path_88[] = {
     "labialized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_89[] = {
+static const char *const mk_clements_hume_feature_path_91[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1763,7 +1798,7 @@ static const char *const mk_clements_hume_feature_path_89[] = {
     "labialized",
 };
 
-static const char *const mk_clements_hume_feature_path_90[] = {
+static const char *const mk_clements_hume_feature_path_92[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1771,7 +1806,7 @@ static const char *const mk_clements_hume_feature_path_90[] = {
     "palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_91[] = {
+static const char *const mk_clements_hume_feature_path_93[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1779,7 +1814,7 @@ static const char *const mk_clements_hume_feature_path_91[] = {
     "palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_92[] = {
+static const char *const mk_clements_hume_feature_path_94[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1787,7 +1822,7 @@ static const char *const mk_clements_hume_feature_path_92[] = {
     "pharyngealized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_93[] = {
+static const char *const mk_clements_hume_feature_path_95[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1795,7 +1830,7 @@ static const char *const mk_clements_hume_feature_path_93[] = {
     "pharyngealized",
 };
 
-static const char *const mk_clements_hume_feature_path_94[] = {
+static const char *const mk_clements_hume_feature_path_96[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1803,7 +1838,7 @@ static const char *const mk_clements_hume_feature_path_94[] = {
     "velarized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_95[] = {
+static const char *const mk_clements_hume_feature_path_97[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1811,7 +1846,7 @@ static const char *const mk_clements_hume_feature_path_95[] = {
     "velarized",
 };
 
-static const char *const mk_clements_hume_feature_path_96[] = {
+static const char *const mk_clements_hume_feature_path_98[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1819,7 +1854,7 @@ static const char *const mk_clements_hume_feature_path_96[] = {
     "labio_palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_97[] = {
+static const char *const mk_clements_hume_feature_path_99[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1827,7 +1862,7 @@ static const char *const mk_clements_hume_feature_path_97[] = {
     "labio-palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_98[] = {
+static const char *const mk_clements_hume_feature_path_100[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1835,7 +1870,7 @@ static const char *const mk_clements_hume_feature_path_98[] = {
     "rhotacized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_99[] = {
+static const char *const mk_clements_hume_feature_path_101[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1843,7 +1878,7 @@ static const char *const mk_clements_hume_feature_path_99[] = {
     "rhotacized",
 };
 
-static const char *const mk_clements_hume_feature_path_100[] = {
+static const char *const mk_clements_hume_feature_path_102[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1851,7 +1886,7 @@ static const char *const mk_clements_hume_feature_path_100[] = {
     "pre_labialized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_101[] = {
+static const char *const mk_clements_hume_feature_path_103[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1859,7 +1894,7 @@ static const char *const mk_clements_hume_feature_path_101[] = {
     "pre-labialized",
 };
 
-static const char *const mk_clements_hume_feature_path_102[] = {
+static const char *const mk_clements_hume_feature_path_104[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1867,7 +1902,7 @@ static const char *const mk_clements_hume_feature_path_102[] = {
     "pre_palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_103[] = {
+static const char *const mk_clements_hume_feature_path_105[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -1875,41 +1910,41 @@ static const char *const mk_clements_hume_feature_path_103[] = {
     "pre-palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_104[] = {
+static const char *const mk_clements_hume_feature_path_106[] = {
     "Root",
     "Tonal",
     "tone_presence",
     "tone_presence",
 };
 
-static const char *const mk_clements_hume_feature_path_105[] = {
+static const char *const mk_clements_hume_feature_path_107[] = {
     "Root",
     "Tonal",
     "tone_presence",
     "tone-present",
 };
 
-static const char *const mk_clements_hume_feature_path_106[] = {
+static const char *const mk_clements_hume_feature_path_108[] = {
     "Root",
     "Tonal",
     "tone_neutral",
     "tone_neutral",
 };
 
-static const char *const mk_clements_hume_feature_path_107[] = {
+static const char *const mk_clements_hume_feature_path_109[] = {
     "Root",
     "Tonal",
     "tone_neutral",
     "tone-neutral",
 };
 
-static const char *const mk_clements_hume_feature_path_108[] = {
+static const char *const mk_clements_hume_feature_path_110[] = {
     "Root",
     "vocoid",
     "vocoid",
 };
 
-static const char *const mk_clements_hume_feature_path_109[] = {
+static const char *const mk_clements_hume_feature_path_111[] = {
     "Root",
     "vocoid",
     "consonantal",
@@ -1936,103 +1971,105 @@ const mki_feature_path mki_clements_hume_feature_paths[] = {
     {.feature = "pre-glottalized", .path = mk_clements_hume_feature_path_17, .path_count = 4},
     {.feature = "strength", .path = mk_clements_hume_feature_path_18, .path_count = 4},
     {.feature = "strong", .path = mk_clements_hume_feature_path_19, .path_count = 4},
-    {.feature = "ejective_feature", .path = mk_clements_hume_feature_path_20, .path_count = 4},
-    {.feature = "ejective", .path = mk_clements_hume_feature_path_21, .path_count = 4},
-    {.feature = "sonorant", .path = mk_clements_hume_feature_path_22, .path_count = 4},
-    {.feature = "obstruent", .path = mk_clements_hume_feature_path_23, .path_count = 4},
-    {.feature = "continuant", .path = mk_clements_hume_feature_path_24, .path_count = 4},
-    {.feature = "non-continuant", .path = mk_clements_hume_feature_path_25, .path_count = 4},
-    {.feature = "nasal", .path = mk_clements_hume_feature_path_26, .path_count = 4},
-    {.feature = "lateral", .path = mk_clements_hume_feature_path_27, .path_count = 4},
-    {.feature = "strident", .path = mk_clements_hume_feature_path_28, .path_count = 4},
-    {.feature = "sibilant", .path = mk_clements_hume_feature_path_29, .path_count = 4},
-    {.feature = "delayed_release", .path = mk_clements_hume_feature_path_30, .path_count = 4},
-    {.feature = "affricate", .path = mk_clements_hume_feature_path_31, .path_count = 4},
-    {.feature = "tap_feature", .path = mk_clements_hume_feature_path_32, .path_count = 4},
-    {.feature = "tap", .path = mk_clements_hume_feature_path_33, .path_count = 4},
-    {.feature = "airstream", .path = mk_clements_hume_feature_path_34, .path_count = 4},
-    {.feature = "non-pulmonic", .path = mk_clements_hume_feature_path_35, .path_count = 4},
-    {.feature = "syllabic", .path = mk_clements_hume_feature_path_36, .path_count = 4},
-    {.feature = "non-syllabic", .path = mk_clements_hume_feature_path_37, .path_count = 4},
-    {.feature = "pre_nasalization", .path = mk_clements_hume_feature_path_38, .path_count = 4},
-    {.feature = "pre-nasalized", .path = mk_clements_hume_feature_path_39, .path_count = 4},
-    {.feature = "nasal_click", .path = mk_clements_hume_feature_path_40, .path_count = 4},
-    {.feature = "nasal-click", .path = mk_clements_hume_feature_path_41, .path_count = 4},
-    {.feature = "no_release", .path = mk_clements_hume_feature_path_42, .path_count = 5},
-    {.feature = "unreleased", .path = mk_clements_hume_feature_path_43, .path_count = 5},
-    {.feature = "nasal_release", .path = mk_clements_hume_feature_path_44, .path_count = 5},
-    {.feature = "with-nasal-release", .path = mk_clements_hume_feature_path_45, .path_count = 5},
-    {.feature = "lateral_release", .path = mk_clements_hume_feature_path_46, .path_count = 5},
-    {.feature = "with-lateral-release", .path = mk_clements_hume_feature_path_47, .path_count = 5},
-    {.feature = "fricated_release", .path = mk_clements_hume_feature_path_48, .path_count = 5},
-    {.feature = "with-friction", .path = mk_clements_hume_feature_path_49, .path_count = 5},
-    {.feature = "nasalized_feature", .path = mk_clements_hume_feature_path_50, .path_count = 4},
-    {.feature = "nasalized", .path = mk_clements_hume_feature_path_51, .path_count = 4},
-    {.feature = "dorsal_closure", .path = mk_clements_hume_feature_path_52, .path_count = 4},
-    {.feature = "dorsal-closure", .path = mk_clements_hume_feature_path_53, .path_count = 4},
-    {.feature = "round", .path = mk_clements_hume_feature_path_54, .path_count = 5},
-    {.feature = "rounded", .path = mk_clements_hume_feature_path_55, .path_count = 5},
-    {.feature = "unrounded", .path = mk_clements_hume_feature_path_56, .path_count = 5},
-    {.feature = "rounding_degree", .path = mk_clements_hume_feature_path_57, .path_count = 5},
-    {.feature = "more-rounded", .path = mk_clements_hume_feature_path_58, .path_count = 5},
-    {.feature = "less-rounded", .path = mk_clements_hume_feature_path_59, .path_count = 5},
-    {.feature = "anterior", .path = mk_clements_hume_feature_path_60, .path_count = 5},
-    {.feature = "non-anterior", .path = mk_clements_hume_feature_path_61, .path_count = 5},
-    {.feature = "distributed", .path = mk_clements_hume_feature_path_62, .path_count = 5},
-    {.feature = "non-distributed", .path = mk_clements_hume_feature_path_63, .path_count = 5},
-    {.feature = "tongue_blade", .path = mk_clements_hume_feature_path_64, .path_count = 5},
-    {.feature = "apical", .path = mk_clements_hume_feature_path_65, .path_count = 5},
-    {.feature = "laminal", .path = mk_clements_hume_feature_path_66, .path_count = 5},
-    {.feature = "front_back_shift", .path = mk_clements_hume_feature_path_67, .path_count = 5},
-    {.feature = "advanced", .path = mk_clements_hume_feature_path_68, .path_count = 5},
-    {.feature = "retracted", .path = mk_clements_hume_feature_path_69, .path_count = 5},
-    {.feature = "height_shift", .path = mk_clements_hume_feature_path_70, .path_count = 5},
-    {.feature = "raised", .path = mk_clements_hume_feature_path_71, .path_count = 5},
-    {.feature = "lowered", .path = mk_clements_hume_feature_path_72, .path_count = 5},
-    {.feature = "centralization", .path = mk_clements_hume_feature_path_73, .path_count = 5},
-    {.feature = "centralized", .path = mk_clements_hume_feature_path_74, .path_count = 5},
-    {.feature = "mid_centralization", .path = mk_clements_hume_feature_path_75, .path_count = 5},
-    {.feature = "mid-centralized", .path = mk_clements_hume_feature_path_76, .path_count = 5},
-    {.feature = "labial_articulator", .path = mk_clements_hume_feature_path_77, .path_count = 4},
-    {.feature = "labial", .path = mk_clements_hume_feature_path_78, .path_count = 4},
-    {.feature = "coronal_articulator", .path = mk_clements_hume_feature_path_79, .path_count = 4},
-    {.feature = "coronal", .path = mk_clements_hume_feature_path_80, .path_count = 4},
-    {.feature = "dorsal_articulator", .path = mk_clements_hume_feature_path_81, .path_count = 4},
-    {.feature = "dorsal", .path = mk_clements_hume_feature_path_82, .path_count = 4},
-    {.feature = "guttural_articulator", .path = mk_clements_hume_feature_path_83, .path_count = 4},
-    {.feature = "guttural", .path = mk_clements_hume_feature_path_84, .path_count = 4},
-    {.feature = "atr", .path = mk_clements_hume_feature_path_85, .path_count = 4},
-    {.feature = "advanced-tongue-root", .path = mk_clements_hume_feature_path_86, .path_count = 4},
-    {.feature = "retracted-tongue-root", .path = mk_clements_hume_feature_path_87, .path_count = 4},
-    {.feature = "labialized_feature", .path = mk_clements_hume_feature_path_88, .path_count = 5},
-    {.feature = "labialized", .path = mk_clements_hume_feature_path_89, .path_count = 5},
-    {.feature = "palatalized_feature", .path = mk_clements_hume_feature_path_90, .path_count = 5},
-    {.feature = "palatalized", .path = mk_clements_hume_feature_path_91, .path_count = 5},
-    {.feature = "pharyngealized_feature", .path = mk_clements_hume_feature_path_92, .path_count = 5},
-    {.feature = "pharyngealized", .path = mk_clements_hume_feature_path_93, .path_count = 5},
-    {.feature = "velarized_feature", .path = mk_clements_hume_feature_path_94, .path_count = 5},
-    {.feature = "velarized", .path = mk_clements_hume_feature_path_95, .path_count = 5},
-    {.feature = "labio_palatalized_feature", .path = mk_clements_hume_feature_path_96, .path_count = 5},
-    {.feature = "labio-palatalized", .path = mk_clements_hume_feature_path_97, .path_count = 5},
-    {.feature = "rhotacized_feature", .path = mk_clements_hume_feature_path_98, .path_count = 5},
-    {.feature = "rhotacized", .path = mk_clements_hume_feature_path_99, .path_count = 5},
-    {.feature = "pre_labialized_feature", .path = mk_clements_hume_feature_path_100, .path_count = 5},
-    {.feature = "pre-labialized", .path = mk_clements_hume_feature_path_101, .path_count = 5},
-    {.feature = "pre_palatalized_feature", .path = mk_clements_hume_feature_path_102, .path_count = 5},
-    {.feature = "pre-palatalized", .path = mk_clements_hume_feature_path_103, .path_count = 5},
-    {.feature = "tone_presence", .path = mk_clements_hume_feature_path_104, .path_count = 4},
-    {.feature = "tone-present", .path = mk_clements_hume_feature_path_105, .path_count = 4},
-    {.feature = "tone_neutral", .path = mk_clements_hume_feature_path_106, .path_count = 4},
-    {.feature = "tone-neutral", .path = mk_clements_hume_feature_path_107, .path_count = 4},
-    {.feature = "vocoid", .path = mk_clements_hume_feature_path_108, .path_count = 3},
-    {.feature = "consonantal", .path = mk_clements_hume_feature_path_109, .path_count = 3},
+    {.feature = "weak", .path = mk_clements_hume_feature_path_20, .path_count = 4},
+    {.feature = "ejective_feature", .path = mk_clements_hume_feature_path_21, .path_count = 4},
+    {.feature = "ejective", .path = mk_clements_hume_feature_path_22, .path_count = 4},
+    {.feature = "sonorant", .path = mk_clements_hume_feature_path_23, .path_count = 4},
+    {.feature = "obstruent", .path = mk_clements_hume_feature_path_24, .path_count = 4},
+    {.feature = "continuant", .path = mk_clements_hume_feature_path_25, .path_count = 4},
+    {.feature = "non-continuant", .path = mk_clements_hume_feature_path_26, .path_count = 4},
+    {.feature = "nasal", .path = mk_clements_hume_feature_path_27, .path_count = 4},
+    {.feature = "lateral", .path = mk_clements_hume_feature_path_28, .path_count = 4},
+    {.feature = "strident", .path = mk_clements_hume_feature_path_29, .path_count = 4},
+    {.feature = "sibilant", .path = mk_clements_hume_feature_path_30, .path_count = 4},
+    {.feature = "whistled", .path = mk_clements_hume_feature_path_31, .path_count = 4},
+    {.feature = "delayed_release", .path = mk_clements_hume_feature_path_32, .path_count = 4},
+    {.feature = "affricate", .path = mk_clements_hume_feature_path_33, .path_count = 4},
+    {.feature = "tap_feature", .path = mk_clements_hume_feature_path_34, .path_count = 4},
+    {.feature = "tap", .path = mk_clements_hume_feature_path_35, .path_count = 4},
+    {.feature = "airstream", .path = mk_clements_hume_feature_path_36, .path_count = 4},
+    {.feature = "non-pulmonic", .path = mk_clements_hume_feature_path_37, .path_count = 4},
+    {.feature = "syllabic", .path = mk_clements_hume_feature_path_38, .path_count = 4},
+    {.feature = "non-syllabic", .path = mk_clements_hume_feature_path_39, .path_count = 4},
+    {.feature = "pre_nasalization", .path = mk_clements_hume_feature_path_40, .path_count = 4},
+    {.feature = "pre-nasalized", .path = mk_clements_hume_feature_path_41, .path_count = 4},
+    {.feature = "nasal_click", .path = mk_clements_hume_feature_path_42, .path_count = 4},
+    {.feature = "nasal-click", .path = mk_clements_hume_feature_path_43, .path_count = 4},
+    {.feature = "no_release", .path = mk_clements_hume_feature_path_44, .path_count = 5},
+    {.feature = "unreleased", .path = mk_clements_hume_feature_path_45, .path_count = 5},
+    {.feature = "nasal_release", .path = mk_clements_hume_feature_path_46, .path_count = 5},
+    {.feature = "with-nasal-release", .path = mk_clements_hume_feature_path_47, .path_count = 5},
+    {.feature = "lateral_release", .path = mk_clements_hume_feature_path_48, .path_count = 5},
+    {.feature = "with-lateral-release", .path = mk_clements_hume_feature_path_49, .path_count = 5},
+    {.feature = "fricated_release", .path = mk_clements_hume_feature_path_50, .path_count = 5},
+    {.feature = "with-friction", .path = mk_clements_hume_feature_path_51, .path_count = 5},
+    {.feature = "nasalized_feature", .path = mk_clements_hume_feature_path_52, .path_count = 4},
+    {.feature = "nasalized", .path = mk_clements_hume_feature_path_53, .path_count = 4},
+    {.feature = "dorsal_closure", .path = mk_clements_hume_feature_path_54, .path_count = 4},
+    {.feature = "dorsal-closure", .path = mk_clements_hume_feature_path_55, .path_count = 4},
+    {.feature = "round", .path = mk_clements_hume_feature_path_56, .path_count = 5},
+    {.feature = "rounded", .path = mk_clements_hume_feature_path_57, .path_count = 5},
+    {.feature = "unrounded", .path = mk_clements_hume_feature_path_58, .path_count = 5},
+    {.feature = "rounding_degree", .path = mk_clements_hume_feature_path_59, .path_count = 5},
+    {.feature = "more-rounded", .path = mk_clements_hume_feature_path_60, .path_count = 5},
+    {.feature = "less-rounded", .path = mk_clements_hume_feature_path_61, .path_count = 5},
+    {.feature = "anterior", .path = mk_clements_hume_feature_path_62, .path_count = 5},
+    {.feature = "non-anterior", .path = mk_clements_hume_feature_path_63, .path_count = 5},
+    {.feature = "distributed", .path = mk_clements_hume_feature_path_64, .path_count = 5},
+    {.feature = "non-distributed", .path = mk_clements_hume_feature_path_65, .path_count = 5},
+    {.feature = "tongue_blade", .path = mk_clements_hume_feature_path_66, .path_count = 5},
+    {.feature = "apical", .path = mk_clements_hume_feature_path_67, .path_count = 5},
+    {.feature = "laminal", .path = mk_clements_hume_feature_path_68, .path_count = 5},
+    {.feature = "front_back_shift", .path = mk_clements_hume_feature_path_69, .path_count = 5},
+    {.feature = "advanced", .path = mk_clements_hume_feature_path_70, .path_count = 5},
+    {.feature = "retracted", .path = mk_clements_hume_feature_path_71, .path_count = 5},
+    {.feature = "height_shift", .path = mk_clements_hume_feature_path_72, .path_count = 5},
+    {.feature = "raised", .path = mk_clements_hume_feature_path_73, .path_count = 5},
+    {.feature = "lowered", .path = mk_clements_hume_feature_path_74, .path_count = 5},
+    {.feature = "centralization", .path = mk_clements_hume_feature_path_75, .path_count = 5},
+    {.feature = "centralized", .path = mk_clements_hume_feature_path_76, .path_count = 5},
+    {.feature = "mid_centralization", .path = mk_clements_hume_feature_path_77, .path_count = 5},
+    {.feature = "mid-centralized", .path = mk_clements_hume_feature_path_78, .path_count = 5},
+    {.feature = "labial_articulator", .path = mk_clements_hume_feature_path_79, .path_count = 4},
+    {.feature = "labial", .path = mk_clements_hume_feature_path_80, .path_count = 4},
+    {.feature = "coronal_articulator", .path = mk_clements_hume_feature_path_81, .path_count = 4},
+    {.feature = "coronal", .path = mk_clements_hume_feature_path_82, .path_count = 4},
+    {.feature = "dorsal_articulator", .path = mk_clements_hume_feature_path_83, .path_count = 4},
+    {.feature = "dorsal", .path = mk_clements_hume_feature_path_84, .path_count = 4},
+    {.feature = "guttural_articulator", .path = mk_clements_hume_feature_path_85, .path_count = 4},
+    {.feature = "guttural", .path = mk_clements_hume_feature_path_86, .path_count = 4},
+    {.feature = "atr", .path = mk_clements_hume_feature_path_87, .path_count = 4},
+    {.feature = "advanced-tongue-root", .path = mk_clements_hume_feature_path_88, .path_count = 4},
+    {.feature = "retracted-tongue-root", .path = mk_clements_hume_feature_path_89, .path_count = 4},
+    {.feature = "labialized_feature", .path = mk_clements_hume_feature_path_90, .path_count = 5},
+    {.feature = "labialized", .path = mk_clements_hume_feature_path_91, .path_count = 5},
+    {.feature = "palatalized_feature", .path = mk_clements_hume_feature_path_92, .path_count = 5},
+    {.feature = "palatalized", .path = mk_clements_hume_feature_path_93, .path_count = 5},
+    {.feature = "pharyngealized_feature", .path = mk_clements_hume_feature_path_94, .path_count = 5},
+    {.feature = "pharyngealized", .path = mk_clements_hume_feature_path_95, .path_count = 5},
+    {.feature = "velarized_feature", .path = mk_clements_hume_feature_path_96, .path_count = 5},
+    {.feature = "velarized", .path = mk_clements_hume_feature_path_97, .path_count = 5},
+    {.feature = "labio_palatalized_feature", .path = mk_clements_hume_feature_path_98, .path_count = 5},
+    {.feature = "labio-palatalized", .path = mk_clements_hume_feature_path_99, .path_count = 5},
+    {.feature = "rhotacized_feature", .path = mk_clements_hume_feature_path_100, .path_count = 5},
+    {.feature = "rhotacized", .path = mk_clements_hume_feature_path_101, .path_count = 5},
+    {.feature = "pre_labialized_feature", .path = mk_clements_hume_feature_path_102, .path_count = 5},
+    {.feature = "pre-labialized", .path = mk_clements_hume_feature_path_103, .path_count = 5},
+    {.feature = "pre_palatalized_feature", .path = mk_clements_hume_feature_path_104, .path_count = 5},
+    {.feature = "pre-palatalized", .path = mk_clements_hume_feature_path_105, .path_count = 5},
+    {.feature = "tone_presence", .path = mk_clements_hume_feature_path_106, .path_count = 4},
+    {.feature = "tone-present", .path = mk_clements_hume_feature_path_107, .path_count = 4},
+    {.feature = "tone_neutral", .path = mk_clements_hume_feature_path_108, .path_count = 4},
+    {.feature = "tone-neutral", .path = mk_clements_hume_feature_path_109, .path_count = 4},
+    {.feature = "vocoid", .path = mk_clements_hume_feature_path_110, .path_count = 3},
+    {.feature = "consonantal", .path = mk_clements_hume_feature_path_111, .path_count = 3},
 };
 
 const size_t mki_clements_hume_feature_path_count =
     sizeof(mki_clements_hume_feature_paths) / sizeof(mki_clements_hume_feature_paths[0]);
 
-const char *const mki_fingerprint_geometry_sha256 = "83ba4a3cfd5a9e7c0d3163eef50d5e1b7a38dc689a308b2287afb7d2a96294a9";
-const char *const mki_fingerprint_diacritics_sha256 = "ed25763accd10a3e5427cc44c19f6b4b249688546ba23d9665a41aeb4bf53a11";
+const char *const mki_fingerprint_geometry_sha256 = "32ad321791e88b6c45090d4991e31f24021760483c31fd3863f3924edfb8bb1e";
+const char *const mki_fingerprint_diacritics_sha256 = "20301c36e6f8a05ef0b34ea65bf381ed8a23cd1b6fb3c2eb5ff86db556021f0c";
 
 static const char *const mk_clements_hume_ordinal_levels_0[] = {
     "close",
@@ -2180,6 +2217,8 @@ const mki_diacritic_map mki_default_combining_diacritics[] = {
     {.mark = "̼", .feature = "linguolabial"},
     {.mark = "̽", .feature = "mid-centralized"},
     {.mark = "͈", .feature = "strong"},
+    {.mark = "͉", .feature = "weak"},
+    {.mark = "͓", .feature = "with-friction"},
 };
 
 const size_t mki_default_combining_diacritic_count =
@@ -2736,135 +2775,135 @@ const size_t mki_default_place_class_count =
     sizeof(mki_default_place_classes) / sizeof(mki_default_place_classes[0]);
 
 static const unsigned int descriptive_entry_graphemes[] = {
-    991, 993, 1001, 1003, 1006, 1010, 1014, 1016, 1021, 1025, 1027, 1030, 1035, 1042, 1051, 1058,
-    1067, 1074, 1083, 1092, 1101, 1112, 1121, 1128, 1137, 1148, 1157, 1166, 1175, 1184, 1195, 1204,
-    1215, 1222, 1229, 1236, 1245, 1254, 1263, 1270, 1279, 1288, 1297, 1304, 1313, 1322, 1329, 1336,
-    1343, 1352, 1361, 1370, 1379, 1388, 1397, 1404, 1411, 1419, 1429, 1433, 1437, 1441, 1445, 1449,
-    1455, 1463, 1469, 1477, 1483, 1491, 1497, 1503, 1510, 1514, 1520, 1526, 1534, 1540, 1548, 1554,
-    1562, 1570, 1578, 1588, 1596, 1602, 1610, 1620, 1628, 1636, 1644, 1652, 1662, 1670, 1680, 1686,
-    1692, 1698, 1706, 1714, 1722, 1728, 1734, 1742, 1750, 1758, 1764, 1772, 1780, 1786, 1792, 1798,
-    1804, 1812, 1820, 1829, 1835, 1843, 1851, 1859, 1867, 1875, 1883, 1889, 1895, 1902, 1911, 1918,
-    1922, 1924, 1930, 1934, 1940, 1946, 1954, 1960, 1966, 1974, 1980, 1986, 1992, 2000, 2002, 2004,
-    2008, 2012, 2016, 2020, 2026, 2030, 2034, 2036, 2038, 2048, 2056, 2058, 2060, 2063, 2067, 2069,
-    2073, 2079, 2085, 2091, 2095, 2101, 2107, 2115, 2121, 2129, 2137, 2145, 2151, 2159, 2167, 2175,
-    2183, 2191, 2197, 2203, 2209, 2215, 2223, 2231, 2237, 2245, 2253, 2259, 2267, 2275, 2281, 2287,
-    2293, 2299, 2305, 2313, 2321, 2329, 2337, 2345, 2353, 2359, 2365, 2373, 2381, 2389, 2397, 2405,
-    2413, 2419, 2425, 2432, 2436, 2438, 2440, 2444, 2450, 2458, 2464, 2472, 2478, 2486, 2494, 2502,
-    2508, 2516, 2524, 2532, 2540, 2548, 2554, 2560, 2566, 2572, 2580, 2588, 2594, 2602, 2610, 2616,
-    2622, 2628, 2636, 2644, 2652, 2660, 2668, 2676, 2682, 2688, 2696, 2704, 2712, 2720, 2728, 2734,
-    2740, 2747, 2751, 2753, 2759, 2763, 2769, 2775, 2781, 2789, 2795, 2803, 2811, 2817, 2823, 2831,
-    2839, 2845, 2851, 2857, 2859, 2862, 2866, 2870, 2872, 2876, 2878, 2882, 2888, 2896, 2902, 2910,
-    2918, 2926, 2932, 2940, 2948, 2956, 2964, 2972, 2978, 2984, 2990, 2998, 3006, 3012, 3020, 3028,
-    3034, 3042, 3050, 3056, 3062, 3068, 3074, 3080, 3088, 3096, 3104, 3112, 3120, 3128, 3134, 3140,
-    3148, 3156, 3164, 3172, 3180, 3188, 3194, 3200, 3207, 3211, 3213, 3217, 3223, 3231, 3237, 3245,
-    3253, 3263, 3271, 3277, 3285, 3295, 3303, 3311, 3319, 3329, 3337, 3347, 3353, 3361, 3369, 3379,
-    3387, 3395, 3401, 3409, 3415, 3421, 3429, 3437, 3443, 3451, 3459, 3465, 3471, 3477, 3483, 3489,
-    3495, 3501, 3508, 3517, 3519, 3522, 3527, 3534, 3541, 3550, 3559, 3570, 3579, 3586, 3595, 3606,
-    3615, 3624, 3633, 3644, 3653, 3664, 3671, 3680, 3691, 3700, 3711, 3720, 3729, 3736, 3743, 3750,
-    3759, 3766, 3775, 3782, 3789, 3796, 3803, 3811, 3815, 3819, 3825, 3833, 3843, 3851, 3861, 3871,
-    3883, 3893, 3901, 3911, 3923, 3933, 3943, 3953, 3965, 3975, 3987, 3995, 4005, 4015, 4027, 4037,
-    4047, 4055, 4063, 4071, 4081, 4096, 4104, 4114, 4124, 4132, 4140, 4148, 4156, 4165, 4176, 4180,
-    4184, 4190, 4198, 4204, 4212, 4218, 4226, 4232, 4236, 4242, 4250, 4256, 4264, 4272, 4282, 4290,
-    4296, 4304, 4314, 4322, 4330, 4338, 4348, 4356, 4366, 4372, 4380, 4390, 4398, 4408, 4416, 4424,
-    4430, 4436, 4442, 4450, 4458, 4464, 4470, 4478, 4486, 4492, 4498, 4504, 4510, 4516, 4522, 4529,
-    4538, 4545, 4549, 4553, 4555, 4561, 4563, 4565, 4567, 4569, 4575, 4577, 4581, 4587, 4595, 4601,
-    4609, 4617, 4625, 4631, 4639, 4647, 4655, 4663, 4671, 4677, 4683, 4689, 4697, 4705, 4711, 4719,
-    4727, 4733, 4741, 4749, 4755, 4761, 4767, 4773, 4779, 4785, 4791, 4799, 4807, 4815, 4823, 4831,
-    4839, 4845, 4851, 4858, 4862, 4865, 4872, 4875, 4880, 4883, 4890, 4895, 4902, 4909, 4916, 4923,
-    4932, 4941, 4948, 4957, 4960, 4963, 4968, 4973, 4978, 4983, 4990, 4995, 4998, 5001, 5004, 5007,
-    5010, 5013, 5016, 5019, 5022, 5025, 5028, 5031, 5034, 5037, 5040, 5043, 5048, 5051, 5054, 5057,
-    5060, 5067, 5070, 5073, 5078, 5085, 5092, 5101, 5108, 5111, 5116, 5119, 5122, 5127, 5130, 5133,
-    5138, 5145, 5152, 5161, 5168, 5177, 5180, 5183, 5186, 5189, 5192, 5197, 5204, 5211, 5220, 5223,
-    5228, 5235, 5244, 5251, 5260, 5269, 5280, 5289, 5296, 5305, 5316, 5325, 5334, 5343, 5354, 5363,
-    5374, 5381, 5390, 5399, 5410, 5419, 5428, 5435, 5442, 5449, 5458, 5467, 5474, 5483, 5492, 5499,
-    5506, 5513, 5520, 5527, 5534, 5542, 5552, 5557, 5560, 5563, 5568, 5571, 5576, 5583, 5590, 5599,
-    5602, 5605, 5608, 5611, 5614, 5617, 5622, 5629, 5636, 5645, 5652, 5659, 5662, 5665, 5668, 5673,
-    5680, 5685, 5692, 5695, 5698, 5701, 5704, 5709, 5712, 5715, 5718, 5723, 5730, 5739, 5742, 5745,
-    5748, 5751, 5756, 5759, 5764, 5771, 5774, 5777, 5782, 5789, 5796, 5805, 5808, 5811, 5814, 5817,
-    5820, 5823, 5826, 5829, 5832, 5836, 5839, 5842, 5845, 5848, 5853, 5856, 5859, 5862, 5865, 5868,
-    5871, 5874, 5880, 5886, 5894, 5901, 5907, 5913, 5921, 5927, 5935, 5941, 5947, 5954, 5962, 5968,
-    5976, 5982, 5989, 5992, 5997, 6004, 6011, 6018, 6021, 6026, 6029, 6033, 6040, 6047, 6054, 6061,
-    6068,
+    1000, 1002, 1010, 1012, 1015, 1019, 1023, 1025, 1030, 1034, 1036, 1039, 1044, 1051, 1060, 1067,
+    1076, 1083, 1092, 1101, 1110, 1121, 1130, 1137, 1146, 1157, 1166, 1175, 1184, 1193, 1204, 1213,
+    1224, 1231, 1238, 1245, 1254, 1263, 1272, 1279, 1288, 1297, 1306, 1313, 1322, 1331, 1338, 1345,
+    1352, 1361, 1370, 1379, 1388, 1397, 1406, 1413, 1420, 1428, 1438, 1443, 1447, 1451, 1459, 1463,
+    1467, 1471, 1479, 1485, 1493, 1499, 1507, 1513, 1521, 1527, 1533, 1540, 1544, 1550, 1556, 1564,
+    1570, 1578, 1584, 1592, 1600, 1608, 1618, 1626, 1632, 1640, 1650, 1658, 1666, 1674, 1682, 1692,
+    1700, 1710, 1716, 1722, 1728, 1736, 1744, 1752, 1758, 1764, 1772, 1780, 1788, 1794, 1802, 1810,
+    1816, 1822, 1828, 1834, 1842, 1850, 1859, 1865, 1873, 1881, 1889, 1897, 1905, 1913, 1919, 1925,
+    1932, 1941, 1948, 1952, 1954, 1960, 1964, 1970, 1976, 1984, 1990, 1996, 2004, 2010, 2016, 2022,
+    2030, 2032, 2034, 2038, 2042, 2048, 2052, 2058, 2062, 2066, 2068, 2070, 2076, 2084, 2086, 2088,
+    2091, 2095, 2097, 2101, 2107, 2113, 2119, 2123, 2129, 2135, 2143, 2149, 2157, 2165, 2173, 2179,
+    2187, 2195, 2203, 2211, 2219, 2225, 2231, 2237, 2243, 2251, 2259, 2265, 2273, 2281, 2287, 2295,
+    2303, 2309, 2315, 2321, 2327, 2333, 2341, 2349, 2357, 2365, 2373, 2381, 2387, 2393, 2401, 2409,
+    2417, 2425, 2433, 2441, 2447, 2453, 2460, 2464, 2466, 2468, 2472, 2478, 2486, 2492, 2500, 2506,
+    2514, 2522, 2530, 2536, 2544, 2552, 2560, 2568, 2576, 2582, 2588, 2594, 2600, 2608, 2616, 2622,
+    2630, 2638, 2644, 2650, 2656, 2664, 2672, 2680, 2688, 2696, 2704, 2710, 2716, 2724, 2732, 2740,
+    2748, 2756, 2762, 2768, 2775, 2779, 2781, 2787, 2791, 2797, 2803, 2809, 2817, 2823, 2831, 2839,
+    2845, 2851, 2859, 2867, 2873, 2879, 2885, 2887, 2890, 2894, 2898, 2900, 2904, 2906, 2910, 2914,
+    2920, 2928, 2934, 2942, 2950, 2958, 2964, 2972, 2980, 2988, 2996, 3004, 3010, 3016, 3022, 3030,
+    3038, 3044, 3052, 3060, 3066, 3074, 3082, 3088, 3094, 3100, 3106, 3112, 3120, 3128, 3136, 3144,
+    3152, 3160, 3166, 3172, 3180, 3188, 3196, 3204, 3212, 3220, 3226, 3232, 3239, 3243, 3245, 3249,
+    3255, 3263, 3269, 3277, 3285, 3295, 3303, 3309, 3317, 3327, 3335, 3343, 3351, 3361, 3369, 3379,
+    3385, 3393, 3401, 3411, 3419, 3427, 3433, 3441, 3447, 3453, 3461, 3469, 3475, 3483, 3491, 3497,
+    3503, 3509, 3515, 3521, 3527, 3533, 3540, 3549, 3553, 3555, 3558, 3563, 3570, 3577, 3586, 3595,
+    3606, 3615, 3622, 3631, 3642, 3651, 3660, 3669, 3680, 3689, 3700, 3707, 3716, 3727, 3736, 3747,
+    3756, 3765, 3772, 3779, 3786, 3795, 3802, 3811, 3818, 3825, 3832, 3839, 3847, 3852, 3856, 3860,
+    3866, 3874, 3884, 3892, 3902, 3912, 3924, 3934, 3942, 3952, 3964, 3974, 3984, 3994, 4006, 4016,
+    4028, 4036, 4046, 4056, 4068, 4078, 4088, 4096, 4104, 4112, 4122, 4132, 4140, 4150, 4160, 4168,
+    4176, 4184, 4192, 4201, 4212, 4222, 4226, 4230, 4238, 4244, 4252, 4258, 4266, 4272, 4280, 4286,
+    4290, 4296, 4304, 4310, 4318, 4326, 4336, 4344, 4350, 4358, 4368, 4376, 4384, 4392, 4402, 4410,
+    4420, 4426, 4434, 4444, 4452, 4462, 4470, 4478, 4484, 4490, 4496, 4504, 4512, 4518, 4524, 4532,
+    4540, 4546, 4552, 4558, 4564, 4570, 4576, 4583, 4592, 4599, 4603, 4607, 4609, 4615, 4617, 4619,
+    4621, 4623, 4629, 4631, 4635, 4641, 4649, 4655, 4663, 4671, 4679, 4685, 4693, 4701, 4709, 4717,
+    4725, 4731, 4737, 4743, 4751, 4759, 4765, 4773, 4781, 4787, 4795, 4803, 4809, 4815, 4821, 4827,
+    4833, 4839, 4845, 4853, 4861, 4869, 4877, 4885, 4893, 4899, 4905, 4912, 4916, 4920, 4923, 4930,
+    4933, 4938, 4941, 4948, 4953, 4960, 4967, 4974, 4981, 4990, 4999, 5006, 5015, 5018, 5021, 5026,
+    5031, 5036, 5041, 5048, 5053, 5056, 5059, 5062, 5065, 5068, 5071, 5074, 5077, 5080, 5083, 5086,
+    5089, 5092, 5095, 5098, 5101, 5106, 5109, 5112, 5115, 5118, 5125, 5128, 5131, 5136, 5143, 5150,
+    5159, 5166, 5169, 5174, 5177, 5180, 5185, 5188, 5191, 5196, 5203, 5210, 5219, 5226, 5235, 5238,
+    5241, 5244, 5247, 5250, 5255, 5262, 5269, 5278, 5281, 5286, 5293, 5302, 5309, 5318, 5327, 5338,
+    5347, 5354, 5363, 5374, 5383, 5392, 5401, 5412, 5421, 5432, 5439, 5448, 5457, 5468, 5477, 5486,
+    5493, 5500, 5507, 5516, 5525, 5532, 5541, 5550, 5557, 5564, 5571, 5578, 5585, 5592, 5600, 5610,
+    5615, 5618, 5621, 5626, 5629, 5634, 5641, 5648, 5657, 5660, 5663, 5666, 5669, 5672, 5675, 5680,
+    5687, 5694, 5703, 5710, 5717, 5720, 5723, 5726, 5731, 5738, 5745, 5754, 5759, 5766, 5769, 5774,
+    5781, 5784, 5787, 5790, 5795, 5798, 5801, 5804, 5809, 5816, 5825, 5828, 5831, 5836, 5839, 5842,
+    5847, 5850, 5855, 5862, 5865, 5868, 5873, 5880, 5887, 5896, 5899, 5902, 5905, 5908, 5911, 5914,
+    5917, 5920, 5925, 5928, 5932, 5935, 5938, 5941, 5944, 5949, 5952, 5955, 5958, 5961, 5964, 5967,
+    5970, 5976, 5982, 5990, 5997, 6003, 6009, 6017, 6023, 6031, 6037, 6043, 6050, 6058, 6064, 6072,
+    6078, 6085, 6088, 6093, 6100, 6107, 6114, 6117, 6122, 6125, 6129, 6136, 6144, 6151, 6158, 6165,
 };
 
 static const unsigned int descriptive_entry_feature_at[] = {
     0, 7, 16, 24, 32, 40, 48, 56, 64, 72, 82, 93, 104, 116, 129, 141,
     154, 166, 179, 192, 205, 219, 232, 244, 257, 271, 284, 297, 310, 323, 337, 350,
     364, 376, 388, 400, 413, 426, 439, 451, 464, 477, 490, 502, 515, 528, 540, 552,
-    564, 577, 590, 603, 616, 629, 642, 654, 666, 678, 691, 701, 712, 723, 734, 744,
-    755, 767, 778, 790, 801, 813, 824, 835, 846, 856, 867, 878, 890, 901, 913, 924,
-    936, 948, 960, 973, 985, 996, 1008, 1021, 1033, 1045, 1057, 1069, 1082, 1094, 1107, 1118,
-    1129, 1140, 1152, 1164, 1176, 1187, 1198, 1210, 1222, 1234, 1245, 1257, 1269, 1280, 1291, 1302,
-    1312, 1323, 1334, 1345, 1356, 1368, 1380, 1392, 1404, 1416, 1428, 1439, 1450, 1461, 1473, 1484,
-    1494, 1501, 1509, 1516, 1524, 1532, 1541, 1549, 1557, 1566, 1574, 1582, 1590, 1599, 1607, 1615,
-    1627, 1640, 1650, 1662, 1674, 1682, 1691, 1699, 1706, 1714, 1723, 1731, 1739, 1747, 1755, 1766,
-    1777, 1789, 1801, 1813, 1824, 1836, 1848, 1861, 1873, 1886, 1899, 1912, 1924, 1937, 1950, 1963,
-    1976, 1989, 2001, 2013, 2025, 2037, 2050, 2063, 2075, 2088, 2101, 2113, 2126, 2139, 2151, 2163,
-    2175, 2187, 2198, 2210, 2222, 2234, 2246, 2258, 2270, 2282, 2294, 2307, 2320, 2333, 2346, 2359,
-    2372, 2384, 2396, 2408, 2419, 2427, 2437, 2447, 2458, 2470, 2481, 2493, 2504, 2516, 2528, 2540,
-    2551, 2563, 2575, 2587, 2599, 2611, 2622, 2633, 2644, 2655, 2667, 2679, 2690, 2702, 2714, 2725,
-    2736, 2746, 2757, 2768, 2779, 2790, 2801, 2812, 2823, 2834, 2846, 2858, 2870, 2882, 2894, 2905,
-    2916, 2927, 2937, 2944, 2952, 2959, 2967, 2975, 2983, 2992, 3000, 3009, 3018, 3026, 3034, 3043,
-    3052, 3060, 3068, 3076, 3084, 3092, 3100, 3108, 3116, 3124, 3134, 3144, 3155, 3167, 3178, 3190,
-    3202, 3214, 3225, 3237, 3249, 3261, 3273, 3285, 3296, 3307, 3318, 3330, 3342, 3353, 3365, 3377,
-    3388, 3400, 3412, 3423, 3434, 3445, 3456, 3466, 3477, 3488, 3499, 3510, 3521, 3532, 3543, 3554,
-    3566, 3578, 3590, 3602, 3614, 3626, 3637, 3648, 3659, 3669, 3680, 3691, 3703, 3716, 3728, 3741,
-    3754, 3768, 3781, 3793, 3806, 3820, 3833, 3846, 3859, 3873, 3886, 3900, 3912, 3925, 3938, 3952,
-    3965, 3978, 3990, 4003, 4015, 4027, 4040, 4053, 4065, 4078, 4091, 4103, 4115, 4127, 4139, 4151,
-    4163, 4175, 4187, 4200, 4210, 4221, 4232, 4244, 4256, 4269, 4282, 4296, 4309, 4321, 4334, 4348,
-    4361, 4374, 4387, 4401, 4414, 4428, 4440, 4453, 4467, 4480, 4494, 4507, 4520, 4532, 4544, 4556,
-    4569, 4581, 4594, 4606, 4618, 4630, 4642, 4654, 4665, 4676, 4687, 4699, 4712, 4724, 4737, 4750,
-    4764, 4777, 4789, 4802, 4816, 4829, 4842, 4855, 4869, 4882, 4896, 4908, 4921, 4934, 4948, 4961,
-    4974, 4986, 4998, 5010, 5023, 5036, 5048, 5061, 5074, 5086, 5098, 5110, 5122, 5134, 5147, 5158,
-    5168, 5179, 5191, 5202, 5214, 5225, 5237, 5248, 5258, 5269, 5281, 5292, 5304, 5316, 5329, 5341,
-    5352, 5364, 5377, 5389, 5401, 5413, 5426, 5438, 5451, 5462, 5474, 5487, 5499, 5512, 5524, 5536,
-    5547, 5558, 5569, 5581, 5593, 5604, 5615, 5627, 5639, 5650, 5661, 5672, 5683, 5694, 5705, 5716,
-    5728, 5739, 5749, 5759, 5766, 5774, 5782, 5791, 5799, 5806, 5814, 5825, 5836, 5848, 5861, 5873,
-    5886, 5899, 5912, 5924, 5937, 5950, 5963, 5976, 5989, 6001, 6013, 6025, 6038, 6051, 6063, 6076,
-    6089, 6101, 6114, 6127, 6139, 6151, 6163, 6175, 6186, 6198, 6210, 6223, 6236, 6249, 6262, 6275,
-    6288, 6300, 6312, 6324, 6336, 6343, 6351, 6361, 6371, 6378, 6386, 6393, 6401, 6409, 6417, 6425,
-    6434, 6443, 6451, 6460, 6468, 6476, 6486, 6498, 6506, 6516, 6526, 6533, 6540, 6552, 6565, 6575,
-    6587, 6597, 6608, 6618, 6628, 6635, 6642, 6649, 6658, 6665, 6676, 6686, 6697, 6708, 6715, 6722,
-    6729, 6737, 6744, 6751, 6758, 6766, 6774, 6783, 6791, 6799, 6807, 6816, 6824, 6832, 6840, 6847,
-    6854, 6862, 6870, 6879, 6887, 6896, 6905, 6913, 6921, 6928, 6935, 6942, 6950, 6958, 6967, 6978,
-    6989, 7001, 7014, 7026, 7039, 7052, 7066, 7079, 7091, 7104, 7118, 7131, 7144, 7157, 7171, 7184,
-    7198, 7210, 7223, 7236, 7250, 7263, 7276, 7288, 7300, 7312, 7325, 7338, 7350, 7363, 7376, 7388,
-    7400, 7412, 7424, 7436, 7448, 7460, 7473, 7484, 7495, 7506, 7517, 7524, 7531, 7539, 7547, 7556,
-    7564, 7572, 7580, 7590, 7598, 7605, 7612, 7620, 7628, 7637, 7645, 7653, 7660, 7668, 7678, 7688,
-    7699, 7709, 7720, 7730, 7740, 7749, 7758, 7767, 7775, 7783, 7791, 7799, 7808, 7818, 7829, 7840,
-    7849, 7857, 7869, 7879, 7890, 7902, 7909, 7916, 7923, 7931, 7939, 7948, 7956, 7963, 7972, 7981,
-    7988, 7999, 8010, 8021, 8029, 8037, 8045, 8054, 8062, 8071, 8080, 8088, 8096, 8105, 8113, 8121,
-    8129, 8137, 8149, 8160, 8172, 8184, 8195, 8207, 8219, 8230, 8241, 8252, 8264, 8276, 8288, 8299,
-    8311, 8323, 8335, 8343, 8351, 8360, 8369, 8378, 8388, 8398, 8406, 8417, 8428, 8439, 8450, 8463,
-    8474,
+    564, 577, 590, 603, 616, 629, 642, 654, 666, 678, 691, 703, 713, 724, 734, 745,
+    756, 766, 778, 789, 801, 812, 824, 835, 847, 858, 869, 880, 890, 901, 912, 924,
+    935, 947, 958, 970, 982, 994, 1007, 1019, 1030, 1042, 1055, 1067, 1079, 1091, 1103, 1116,
+    1128, 1141, 1152, 1163, 1174, 1186, 1198, 1210, 1221, 1232, 1244, 1256, 1268, 1279, 1291, 1303,
+    1314, 1325, 1336, 1346, 1357, 1368, 1379, 1390, 1402, 1414, 1426, 1438, 1450, 1462, 1473, 1484,
+    1495, 1507, 1518, 1528, 1535, 1543, 1550, 1558, 1566, 1575, 1583, 1591, 1600, 1608, 1616, 1624,
+    1633, 1641, 1649, 1661, 1674, 1684, 1696, 1708, 1716, 1725, 1733, 1740, 1748, 1757, 1765, 1773,
+    1781, 1789, 1800, 1811, 1823, 1835, 1847, 1858, 1870, 1882, 1895, 1907, 1920, 1933, 1946, 1958,
+    1971, 1984, 1997, 2010, 2023, 2035, 2047, 2059, 2071, 2084, 2097, 2109, 2122, 2135, 2147, 2160,
+    2173, 2185, 2197, 2209, 2221, 2232, 2244, 2256, 2268, 2280, 2292, 2304, 2316, 2328, 2341, 2354,
+    2367, 2380, 2393, 2406, 2418, 2430, 2442, 2453, 2461, 2471, 2481, 2492, 2504, 2515, 2527, 2538,
+    2550, 2562, 2574, 2585, 2597, 2609, 2621, 2633, 2645, 2656, 2667, 2678, 2689, 2701, 2713, 2724,
+    2736, 2748, 2759, 2770, 2780, 2791, 2802, 2813, 2824, 2835, 2846, 2857, 2868, 2880, 2892, 2904,
+    2916, 2928, 2939, 2950, 2961, 2971, 2978, 2986, 2993, 3001, 3009, 3017, 3026, 3034, 3043, 3052,
+    3060, 3068, 3077, 3086, 3094, 3102, 3110, 3118, 3126, 3134, 3142, 3150, 3158, 3168, 3178, 3188,
+    3199, 3211, 3222, 3234, 3246, 3258, 3269, 3281, 3293, 3305, 3317, 3329, 3340, 3351, 3362, 3374,
+    3386, 3397, 3409, 3421, 3432, 3444, 3456, 3467, 3478, 3489, 3500, 3510, 3521, 3532, 3543, 3554,
+    3565, 3576, 3587, 3598, 3610, 3622, 3634, 3646, 3658, 3670, 3681, 3692, 3703, 3713, 3724, 3735,
+    3747, 3760, 3772, 3785, 3798, 3812, 3825, 3837, 3850, 3864, 3877, 3890, 3903, 3917, 3930, 3944,
+    3956, 3969, 3982, 3996, 4009, 4022, 4034, 4047, 4059, 4071, 4084, 4097, 4109, 4122, 4135, 4147,
+    4159, 4171, 4183, 4195, 4207, 4219, 4231, 4244, 4256, 4266, 4277, 4288, 4300, 4312, 4325, 4338,
+    4352, 4365, 4377, 4390, 4404, 4417, 4430, 4443, 4457, 4470, 4484, 4496, 4509, 4523, 4536, 4550,
+    4563, 4576, 4588, 4600, 4612, 4625, 4637, 4650, 4662, 4674, 4686, 4698, 4710, 4722, 4733, 4744,
+    4755, 4767, 4780, 4792, 4805, 4818, 4832, 4845, 4857, 4870, 4884, 4897, 4910, 4923, 4937, 4950,
+    4964, 4976, 4989, 5002, 5016, 5029, 5042, 5054, 5066, 5078, 5091, 5104, 5116, 5129, 5142, 5154,
+    5166, 5178, 5190, 5202, 5215, 5225, 5236, 5246, 5258, 5269, 5281, 5292, 5304, 5315, 5327, 5338,
+    5348, 5359, 5371, 5382, 5394, 5406, 5419, 5431, 5442, 5454, 5467, 5479, 5491, 5503, 5516, 5528,
+    5541, 5552, 5564, 5577, 5589, 5602, 5614, 5626, 5637, 5648, 5659, 5671, 5683, 5694, 5705, 5717,
+    5729, 5740, 5751, 5762, 5773, 5784, 5795, 5806, 5818, 5829, 5839, 5849, 5856, 5864, 5872, 5881,
+    5889, 5896, 5904, 5915, 5926, 5938, 5951, 5963, 5976, 5989, 6002, 6014, 6027, 6040, 6053, 6066,
+    6079, 6091, 6103, 6115, 6128, 6141, 6153, 6166, 6179, 6191, 6204, 6217, 6229, 6241, 6253, 6265,
+    6276, 6288, 6300, 6313, 6326, 6339, 6352, 6365, 6378, 6390, 6402, 6414, 6426, 6438, 6445, 6453,
+    6463, 6473, 6480, 6488, 6495, 6503, 6511, 6519, 6527, 6536, 6545, 6553, 6562, 6570, 6578, 6588,
+    6600, 6608, 6618, 6628, 6635, 6642, 6654, 6667, 6677, 6689, 6699, 6710, 6720, 6730, 6737, 6744,
+    6751, 6760, 6767, 6778, 6788, 6799, 6810, 6817, 6824, 6831, 6839, 6846, 6853, 6860, 6868, 6876,
+    6885, 6893, 6901, 6909, 6918, 6926, 6934, 6942, 6949, 6956, 6964, 6972, 6981, 6989, 6998, 7007,
+    7015, 7023, 7030, 7037, 7044, 7052, 7060, 7069, 7080, 7091, 7103, 7116, 7128, 7141, 7154, 7168,
+    7181, 7193, 7206, 7220, 7233, 7246, 7259, 7273, 7286, 7300, 7312, 7325, 7338, 7352, 7365, 7378,
+    7390, 7402, 7414, 7427, 7440, 7452, 7465, 7478, 7490, 7502, 7514, 7526, 7538, 7550, 7562, 7575,
+    7586, 7597, 7608, 7619, 7626, 7633, 7641, 7649, 7658, 7666, 7674, 7682, 7692, 7700, 7707, 7714,
+    7722, 7730, 7739, 7747, 7755, 7762, 7770, 7780, 7790, 7801, 7811, 7821, 7831, 7842, 7852, 7862,
+    7872, 7882, 7891, 7900, 7909, 7917, 7925, 7933, 7941, 7950, 7960, 7971, 7982, 7994, 8003, 8011,
+    8023, 8033, 8044, 8056, 8063, 8070, 8077, 8085, 8093, 8102, 8110, 8117, 8126, 8135, 8142, 8153,
+    8164, 8175, 8187, 8195, 8203, 8211, 8220, 8228, 8237, 8246, 8254, 8262, 8271, 8279, 8287, 8295,
+    8303, 8315, 8326, 8338, 8350, 8361, 8373, 8385, 8396, 8407, 8418, 8430, 8442, 8454, 8465, 8477,
+    8489, 8501, 8509, 8517, 8526, 8535, 8544, 8554, 8564, 8572, 8583, 8594, 8605, 8616, 8629, 8640,
 };
 
 static const unsigned char descriptive_entry_feature_n[] = {
     7, 9, 8, 8, 8, 8, 8, 8, 8, 10, 11, 11, 12, 13, 12, 13, 12, 13, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 13, 14, 13, 14,
-    12, 12, 12, 13, 13, 13, 12, 13, 13, 13, 12, 13, 13, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 10, 11, 11, 11, 10, 11,
-    12, 11, 12, 11, 12, 11, 11, 11, 10, 11, 11, 12, 11, 12, 11, 12, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 12, 13, 12, 13, 11, 11,
-    11, 12, 12, 12, 11, 11, 12, 12, 12, 11, 12, 12, 11, 11, 11, 10, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11, 12, 11, 10,
-    7, 8, 7, 8, 8, 9, 8, 8, 9, 8, 8, 8, 9, 8, 8, 12, 13, 10, 12, 12, 8, 9, 8, 7, 8, 9, 8, 8, 8, 8, 11, 11,
-    12, 12, 12, 11, 12, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12,
-    12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 11, 8, 10, 10, 11, 12, 11, 12, 11, 12, 12, 12, 11,
-    12, 12, 12, 12, 12, 11, 11, 11, 11, 12, 12, 11, 12, 12, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 11, 11,
-    11, 10, 7, 8, 7, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 11, 12, 11, 12, 12,
-    12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 12, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
-    12, 12, 12, 12, 12, 11, 11, 11, 10, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13,
-    13, 12, 13, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 13, 10, 11, 11, 12, 12, 13, 13, 14, 13, 12, 13, 14, 13,
-    13, 13, 14, 13, 14, 12, 13, 14, 13, 14, 13, 13, 12, 12, 12, 13, 12, 13, 12, 12, 12, 12, 12, 11, 11, 11, 12, 13, 12, 13, 13, 14,
-    13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 13, 11, 10,
-    11, 12, 11, 12, 11, 12, 11, 10, 11, 12, 11, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 13, 12, 13, 11, 12, 13, 12, 13, 12, 12, 11,
-    11, 11, 12, 12, 11, 11, 12, 12, 11, 11, 11, 11, 11, 11, 11, 12, 11, 10, 10, 7, 8, 8, 9, 8, 7, 8, 11, 11, 12, 13, 12, 13,
-    13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 11, 12, 12, 13, 13, 13, 13, 13, 13,
-    12, 12, 12, 12, 7, 8, 10, 10, 7, 8, 7, 8, 8, 8, 8, 9, 9, 8, 9, 8, 8, 10, 12, 8, 10, 10, 7, 7, 12, 13, 10, 12,
-    10, 11, 10, 10, 7, 7, 7, 9, 7, 11, 10, 11, 11, 7, 7, 7, 8, 7, 7, 7, 8, 8, 9, 8, 8, 8, 9, 8, 8, 8, 7, 7,
-    8, 8, 9, 8, 9, 9, 8, 8, 7, 7, 7, 8, 8, 9, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14,
-    12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 13, 11, 11, 11, 11, 7, 7, 8, 8, 9, 8,
-    8, 8, 10, 8, 7, 7, 8, 8, 9, 8, 8, 7, 8, 10, 10, 11, 10, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 9, 10, 11, 11, 9,
-    8, 12, 10, 11, 12, 7, 7, 7, 8, 8, 9, 8, 7, 9, 9, 7, 11, 11, 11, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 8, 8, 8,
-    8, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 12, 12, 12, 11, 12, 12, 12, 8, 8, 9, 9, 9, 10, 10, 8, 11, 11, 11, 11, 13, 11,
-    7,
+    12, 12, 12, 13, 13, 13, 12, 13, 13, 13, 12, 13, 13, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 12, 10, 11, 10, 11, 11,
+    10, 12, 11, 12, 11, 12, 11, 12, 11, 11, 11, 10, 11, 11, 12, 11, 12, 11, 12, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 12, 13, 12,
+    13, 11, 11, 11, 12, 12, 12, 11, 11, 12, 12, 12, 11, 12, 12, 11, 11, 11, 10, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11,
+    12, 11, 10, 7, 8, 7, 8, 8, 9, 8, 8, 9, 8, 8, 8, 9, 8, 8, 12, 13, 10, 12, 12, 8, 9, 8, 7, 8, 9, 8, 8, 8,
+    8, 11, 11, 12, 12, 12, 11, 12, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13,
+    12, 12, 12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 11, 8, 10, 10, 11, 12, 11, 12, 11, 12,
+    12, 12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 11, 12, 12, 11, 12, 12, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12,
+    12, 11, 11, 11, 10, 7, 8, 7, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 10, 11,
+    12, 11, 12, 12, 12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 12, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 11, 10, 11, 11, 11, 11, 11,
+    11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11, 10, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12,
+    13, 13, 14, 13, 13, 12, 13, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 13, 12, 10, 11, 11, 12, 12, 13, 13, 14,
+    13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 14, 13, 14, 13, 13, 12, 12, 12, 13, 12, 13, 12, 12, 12, 12, 12, 12, 11, 11, 11,
+    12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12,
+    12, 12, 12, 13, 10, 11, 10, 12, 11, 12, 11, 12, 11, 12, 11, 10, 11, 12, 11, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 13, 12, 13,
+    11, 12, 13, 12, 13, 12, 12, 11, 11, 11, 12, 12, 11, 11, 12, 12, 11, 11, 11, 11, 11, 11, 11, 12, 11, 10, 10, 7, 8, 8, 9, 8,
+    7, 8, 11, 11, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 11,
+    12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 12, 12, 7, 8, 10, 10, 7, 8, 7, 8, 8, 8, 8, 9, 9, 8, 9, 8, 8, 10, 12,
+    8, 10, 10, 7, 7, 12, 13, 10, 12, 10, 11, 10, 10, 7, 7, 7, 9, 7, 11, 10, 11, 11, 7, 7, 7, 8, 7, 7, 7, 8, 8, 9,
+    8, 8, 8, 9, 8, 8, 8, 7, 7, 8, 8, 9, 8, 9, 9, 8, 8, 7, 7, 7, 8, 8, 9, 11, 11, 12, 13, 12, 13, 13, 14, 13,
+    12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 13, 11,
+    11, 11, 11, 7, 7, 8, 8, 9, 8, 8, 8, 10, 8, 7, 7, 8, 8, 9, 8, 8, 7, 8, 10, 10, 11, 10, 10, 10, 11, 10, 10, 10,
+    10, 9, 9, 9, 8, 8, 8, 8, 9, 10, 11, 11, 12, 9, 8, 12, 10, 11, 12, 7, 7, 7, 8, 8, 9, 8, 7, 9, 9, 7, 11, 11,
+    11, 12, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 8, 8, 8, 8, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 12, 12, 12, 11, 12, 12,
+    12, 8, 8, 9, 9, 9, 10, 10, 8, 11, 11, 11, 11, 13, 11, 7,
 };
 
 static const unsigned short descriptive_feature_ids[] = {
@@ -2896,332 +2935,339 @@ static const unsigned short descriptive_feature_ids[] = {
     59, 77, 91, 1, 4, 15, 16, 18, 19, 20, 22, 56, 59, 77, 89, 91, 1, 4, 15, 16, 18, 19, 20, 22,
     56, 59, 66, 77, 91, 1, 4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 77, 91, 1, 4, 5, 15, 16, 18,
     20, 22, 56, 59, 77, 91, 1, 4, 15, 16, 18, 20, 22, 39, 56, 59, 77, 91, 1, 4, 15, 16, 18, 20,
-    22, 37, 56, 59, 77, 91, 1, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 77, 91, 1, 4, 15, 16, 18,
-    20, 22, 56, 59, 91, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 91, 1, 3, 15, 16, 18, 22, 55, 56,
-    59, 77, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91,
-    7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 7, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 91, 15,
-    16, 18, 22, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22, 43, 55, 56, 59, 64, 67, 79, 91, 15, 16,
-    18, 22, 34, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 34, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18,
-    22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 19, 22, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 55,
-    56, 59, 67, 79, 91, 96, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 1, 4, 15, 16, 18, 20, 22, 40,
-    56, 59, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59,
-    79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91,
-    4, 10, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91,
-    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 79,
-    91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91,
-    4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    89, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59,
-    66, 79, 91, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91,
-    4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89, 91,
-    4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 95, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 7,
-    15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 15,
-    16, 18, 20, 22, 43, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 50, 56, 59, 79, 91, 4, 15, 16,
-    18, 20, 22, 43, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 50, 56, 59, 66, 79, 91, 4, 15, 16,
-    18, 20, 22, 56, 59, 79, 85, 91, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 20,
-    22, 56, 59, 72, 79, 91, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 4, 10, 15, 16, 18, 20, 21, 22,
-    56, 59, 79, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 85, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79,
-    96, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 64, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 34, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 43, 56, 59, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 89, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 66, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 79, 91, 4, 5, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4,
-    15, 16, 18, 20, 22, 39, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 7, 15,
-    16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 96, 4, 15, 16, 18,
-    22, 42, 56, 59, 79, 91, 14, 17, 28, 78, 86, 90, 93, 14, 17, 28, 78, 83, 86, 90, 93, 17, 28, 45,
-    78, 86, 90, 93, 17, 28, 43, 45, 78, 86, 90, 93, 17, 28, 45, 46, 78, 86, 90, 93, 0, 17, 28, 45,
-    46, 78, 86, 90, 93, 17, 28, 45, 66, 78, 86, 90, 93, 17, 28, 45, 50, 78, 86, 90, 93, 17, 28, 43,
-    45, 50, 78, 86, 90, 93, 17, 28, 45, 72, 78, 86, 90, 93, 17, 21, 28, 45, 78, 86, 90, 93, 17, 19,
-    28, 45, 78, 86, 90, 93, 17, 28, 45, 46, 47, 78, 86, 90, 93, 15, 16, 17, 27, 33, 35, 59, 92, 15,
-    16, 23, 56, 59, 79, 88, 91, 4, 12, 15, 16, 18, 20, 22, 24, 56, 58, 59, 91, 2, 4, 12, 15, 16,
-    18, 24, 40, 56, 57, 58, 59, 91, 12, 15, 16, 23, 24, 56, 58, 59, 62, 91, 2, 4, 12, 15, 16, 18,
-    24, 56, 57, 58, 59, 91, 12, 15, 16, 18, 24, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 23, 56, 59,
-    88, 91, 12, 15, 16, 24, 33, 56, 58, 59, 91, 15, 16, 17, 27, 29, 31, 59, 92, 13, 17, 28, 78, 86,
-    90, 93, 13, 17, 28, 78, 83, 86, 90, 93, 13, 17, 19, 28, 78, 83, 86, 90, 93, 6, 15, 17, 23, 62,
-    78, 90, 91, 15, 16, 23, 56, 59, 79, 88, 92, 1, 15, 16, 23, 56, 59, 88, 92, 15, 16, 23, 56, 59,
-    75, 79, 88, 2, 4, 6, 15, 16, 17, 18, 40, 57, 78, 91, 6, 15, 16, 17, 18, 22, 40, 55, 67, 78,
-    91, 6, 10, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 40, 55, 64, 67, 78,
-    91, 6, 15, 16, 17, 18, 22, 40, 46, 55, 67, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91,
-    4, 6, 7, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 78, 91,
-    4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 64, 78,
-    91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40,
-    64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22,
-    34, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20,
-    22, 30, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 43, 78, 91, 4, 6, 15, 16, 17,
-    18, 20, 22, 34, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 66, 78, 91, 4, 6, 15,
-    16, 17, 18, 20, 22, 25, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 30, 40, 78, 91, 4, 6, 15,
-    16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 10,
-    15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 78, 89, 91, 4,
-    6, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91,
-    4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 50, 78,
-    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 50, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 50,
-    66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 71, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40,
-    44, 78, 91, 0, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40,
-    72, 78, 91, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78, 4, 6, 10, 15, 16, 17, 18, 20, 21, 22,
-    40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 64, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 34,
-    40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 43, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40,
-    78, 89, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 66, 78, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78,
-    80, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40,
-    64, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20,
-    22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18,
-    19, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 50, 78, 91, 4, 5, 6, 15,
-    16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 39, 40, 78, 91, 4, 6, 15, 16,
-    17, 18, 20, 22, 37, 40, 78, 91, 4, 6, 15, 16, 17, 18, 22, 40, 42, 78, 91, 9, 15, 16, 33, 48,
-    56, 78, 91, 2, 4, 15, 16, 18, 48, 56, 57, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4,
-    7, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 10,
-    15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16,
-    18, 20, 22, 48, 56, 64, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 64, 78, 91, 4, 15, 16, 18,
-    20, 22, 34, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 64, 78, 91, 4, 15, 16, 18,
-    20, 22, 34, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20,
-    22, 30, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20,
-    22, 34, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 66, 78, 91, 4, 15, 16, 18, 20,
-    22, 25, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 43,
-    48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 89, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56,
-    78, 89, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 48, 56, 66,
-    78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 66,
-    78, 91, 0, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 72, 78, 91,
-    4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 10, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 15, 16,
-    18, 20, 21, 22, 48, 56, 64, 78, 4, 15, 16, 18, 20, 21, 22, 34, 48, 56, 78, 4, 15, 16, 18, 20,
-    21, 22, 43, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 89, 4, 15, 16, 18, 20, 21, 22,
-    48, 56, 66, 78, 4, 15, 16, 18, 20, 22, 48, 56, 78, 80, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56,
-    78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 64, 78, 91, 4, 15, 16, 18, 19, 20, 22, 34, 48, 56,
-    78, 91, 4, 15, 16, 18, 19, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 78,
-    89, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 66, 78, 91, 4, 5, 15, 16, 18, 20, 22, 48, 56, 78,
-    91, 4, 15, 16, 18, 20, 22, 39, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 37, 48, 56, 78, 91, 4,
-    15, 16, 18, 22, 42, 48, 56, 78, 91, 8, 14, 17, 76, 78, 90, 93, 8, 14, 17, 76, 78, 83, 90, 93,
-    8, 17, 45, 76, 78, 90, 93, 8, 17, 43, 45, 76, 78, 90, 93, 8, 17, 45, 46, 76, 78, 90, 93, 8,
-    17, 45, 66, 76, 78, 90, 93, 8, 17, 43, 45, 66, 76, 78, 90, 93, 8, 17, 45, 50, 76, 78, 90, 93,
-    8, 17, 43, 45, 50, 76, 78, 90, 93, 8, 17, 45, 46, 50, 76, 78, 90, 93, 8, 17, 45, 73, 76, 78,
-    90, 93, 8, 17, 41, 45, 76, 78, 90, 93, 8, 17, 41, 43, 45, 76, 78, 90, 93, 8, 17, 41, 45, 46,
-    76, 78, 90, 93, 0, 8, 17, 45, 76, 78, 90, 93, 8, 17, 21, 45, 76, 78, 90, 93, 8, 17, 19, 45,
-    76, 78, 90, 93, 9, 15, 16, 33, 56, 59, 79, 92, 1, 15, 16, 33, 35, 56, 59, 92, 1, 9, 15, 16,
-    33, 56, 59, 92, 15, 16, 33, 35, 56, 59, 79, 92, 15, 16, 23, 56, 59, 79, 87, 92, 1, 15, 16, 23,
-    56, 59, 87, 92, 2, 4, 15, 16, 17, 18, 57, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91,
-    4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4,
-    15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 15,
-    16, 17, 18, 20, 22, 34, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 64, 78, 82, 91, 4, 15,
-    16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 30, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 34, 43, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 34, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 34, 66, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 30, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18,
-    20, 22, 78, 82, 89, 91, 4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20,
-    22, 43, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 66, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20,
-    22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
-    50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50,
-    66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 71, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 44, 78,
-    82, 91, 0, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 72, 78, 82, 91,
-    4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 10, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 15, 16,
-    17, 18, 20, 21, 22, 64, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 34, 78, 82, 4, 15, 16, 17, 18,
-    20, 21, 22, 43, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 89, 4, 15, 16, 17, 18, 20, 21,
-    22, 66, 78, 82, 4, 15, 16, 17, 18, 20, 22, 78, 80, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78,
-    82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 34, 78,
-    82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82,
-    89, 91, 4, 15, 16, 17, 18, 19, 20, 22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 50, 78,
-    82, 91, 4, 5, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 39, 78, 82, 91,
-    4, 15, 16, 17, 18, 20, 22, 37, 78, 82, 91, 4, 15, 16, 17, 18, 22, 42, 78, 82, 91, 2, 4, 15,
-    16, 17, 18, 27, 57, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 92, 4, 15, 16,
-    17, 18, 20, 22, 27, 34, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 92,
-    4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77,
-    92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34,
-    43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22,
-    27, 34, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 7,
-    15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 77, 92,
-    4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59,
-    77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25,
-    27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 30, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 43, 59, 77, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 92, 4, 15, 16,
-    17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 15,
-    16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 44, 59, 77, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 59, 72, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 92, 4,
-    5, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92,
-    2, 4, 15, 16, 18, 56, 57, 59, 79, 92, 1, 2, 4, 15, 16, 18, 56, 57, 59, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 77, 92,
-    1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 77,
-    92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 43,
-    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22,
-    34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 7, 15, 16,
-    18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 77, 92,
-    1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59,
-    64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25,
-    34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18,
-    20, 22, 25, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 56, 59, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 89, 92, 1, 4, 15, 16,
-    18, 20, 22, 43, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 66, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 43, 56, 59, 66, 77, 92, 0, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4,
-    15, 16, 18, 20, 22, 56, 59, 72, 77, 92, 1, 4, 5, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4,
-    15, 16, 18, 20, 22, 39, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 37, 56, 59, 77, 92, 1, 3,
-    15, 16, 18, 22, 55, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16,
-    18, 20, 22, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 7, 15,
-    16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 64,
-    92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56,
-    59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 30,
-    34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20,
-    22, 34, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 89, 92, 1, 4, 15,
-    16, 18, 20, 22, 34, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 66, 92,
-    1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 64,
-    92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40,
-    56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22,
-    25, 40, 56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22, 30, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
-    22, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18,
-    20, 22, 40, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 89, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 15,
-    16, 18, 20, 22, 40, 43, 56, 59, 66, 92, 0, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4,
-    15, 16, 18, 20, 22, 40, 56, 59, 72, 92, 1, 4, 5, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4,
-    15, 16, 18, 20, 22, 39, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 92, 15, 16,
-    18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22,
-    43, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 43, 55,
-    56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 34, 43, 55,
-    56, 59, 67, 79, 92, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59,
-    79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92,
-    4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79,
-    92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92,
-    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    89, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59,
-    66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64,
-    79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56,
-    59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 43,
-    56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 30, 56,
-    59, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89,
-    92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89,
-    92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 95, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4,
-    7, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 92, 4,
-    15, 16, 18, 20, 22, 56, 59, 79, 85, 92, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 15, 16,
-    18, 20, 22, 56, 59, 72, 79, 92, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 92, 4, 5, 15, 16, 18,
-    20, 22, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 37,
-    56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59,
-    79, 92, 96, 4, 15, 16, 18, 22, 42, 56, 59, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 92, 8,
-    13, 17, 76, 78, 90, 93, 8, 13, 17, 76, 78, 83, 90, 93, 15, 16, 17, 27, 33, 35, 59, 91, 6, 15,
-    17, 23, 33, 38, 78, 90, 91, 15, 16, 17, 23, 27, 59, 88, 92, 13, 17, 28, 76, 78, 90, 93, 13, 17,
-    28, 76, 78, 83, 90, 93, 2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22,
-    27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22,
-    27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91, 4, 10, 15, 16, 17, 18, 20,
-    22, 27, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 43, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 10, 15, 16,
-    17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 91, 4, 15,
-    16, 17, 18, 20, 22, 27, 34, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 91,
-    4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59, 77,
-    91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89,
-    91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59,
-    77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27,
-    59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22,
-    27, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20,
-    22, 27, 50, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 44, 59, 77, 91, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 59, 72, 77, 91, 4, 15, 16, 17, 18, 20, 21, 22, 27, 59, 77, 4, 15, 16, 17, 18, 20,
-    22, 27, 59, 77, 80, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 19,
-    20, 22, 27, 59, 64, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17,
-    18, 19, 20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 89, 91, 4, 15,
-    16, 17, 18, 19, 20, 22, 27, 59, 66, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 50, 59, 77, 91,
-    4, 5, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 91,
-    4, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 91, 2, 4, 15, 16, 17, 18, 27, 39, 57, 59, 77, 91,
-    17, 28, 54, 78, 86, 90, 93, 17, 28, 54, 78, 83, 86, 90, 93, 4, 15, 16, 17, 18, 20, 22, 27, 59,
-    91, 4, 15, 16, 17, 18, 22, 27, 42, 59, 91, 14, 17, 28, 76, 78, 90, 93, 14, 17, 28, 76, 78, 83,
-    90, 93, 17, 28, 45, 76, 78, 90, 93, 17, 28, 43, 45, 76, 78, 90, 93, 17, 28, 45, 46, 76, 78, 90,
-    93, 17, 28, 45, 66, 76, 78, 90, 93, 17, 28, 45, 50, 76, 78, 90, 93, 17, 28, 43, 45, 50, 76, 78,
-    90, 93, 17, 28, 45, 46, 50, 76, 78, 90, 93, 17, 28, 41, 45, 76, 78, 90, 93, 17, 28, 41, 43, 45,
-    76, 78, 90, 93, 15, 16, 17, 27, 31, 59, 65, 92, 15, 16, 23, 48, 56, 78, 88, 91, 4, 15, 16, 18,
-    20, 22, 24, 49, 58, 91, 2, 4, 15, 16, 18, 24, 40, 49, 57, 58, 78, 91, 15, 16, 23, 24, 49, 58,
-    62, 91, 2, 4, 15, 16, 18, 24, 49, 57, 58, 91, 15, 16, 18, 24, 49, 55, 57, 58, 74, 91, 15, 16,
-    24, 33, 49, 58, 91, 17, 28, 61, 76, 78, 90, 93, 4, 12, 15, 16, 18, 20, 22, 24, 56, 58, 59, 92,
-    2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 92, 12, 15, 16, 23, 24, 56, 58, 59, 62, 92, 2,
-    4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 92, 3, 15, 16, 18, 22, 55, 56, 59, 79, 91, 3, 6, 15,
-    16, 17, 18, 22, 40, 55, 78, 91, 3, 15, 16, 18, 22, 48, 55, 56, 78, 91, 3, 15, 16, 18, 22, 55,
-    56, 59, 79, 92, 11, 17, 54, 78, 86, 90, 93, 8, 17, 60, 78, 86, 90, 93, 8, 17, 60, 76, 78, 90,
-    93, 9, 15, 16, 32, 33, 56, 58, 59, 91, 8, 17, 61, 76, 78, 90, 93, 3, 15, 16, 17, 18, 22, 27,
-    55, 59, 77, 92, 15, 16, 18, 55, 56, 57, 59, 74, 79, 91, 1, 15, 16, 18, 55, 56, 57, 59, 74, 77,
-    91, 4, 15, 16, 18, 20, 22, 32, 56, 58, 59, 91, 11, 14, 17, 78, 86, 90, 93, 11, 17, 45, 78, 86,
-    90, 93, 17, 28, 61, 78, 86, 90, 93, 17, 28, 61, 78, 83, 86, 90, 93, 11, 17, 61, 78, 86, 90, 93,
-    11, 17, 61, 76, 78, 90, 93, 11, 17, 54, 76, 78, 90, 93, 11, 17, 43, 54, 76, 78, 90, 93, 11, 17,
-    50, 54, 76, 78, 90, 93, 11, 17, 43, 50, 54, 76, 78, 90, 93, 11, 17, 54, 76, 78, 84, 90, 93, 15,
-    16, 23, 56, 59, 62, 79, 91, 1, 15, 16, 23, 56, 59, 62, 91, 15, 16, 23, 32, 56, 58, 59, 88, 91,
-    15, 16, 23, 56, 59, 79, 87, 91, 1, 15, 16, 23, 56, 59, 87, 91, 15, 16, 17, 23, 27, 59, 88, 91,
-    8, 14, 17, 78, 86, 90, 93, 8, 17, 45, 78, 86, 90, 93, 8, 17, 43, 45, 78, 86, 90, 93, 8, 17,
-    45, 50, 78, 86, 90, 93, 8, 17, 43, 45, 50, 78, 86, 90, 93, 8, 17, 45, 78, 84, 86, 90, 93, 0,
-    8, 17, 45, 50, 78, 86, 90, 93, 6, 15, 17, 23, 33, 36, 78, 90, 91, 15, 16, 17, 27, 29, 31, 59,
-    91, 15, 16, 17, 23, 27, 59, 63, 92, 11, 13, 17, 78, 86, 90, 93, 17, 52, 53, 78, 86, 90, 93, 11,
-    17, 52, 78, 86, 90, 93, 11, 17, 43, 52, 78, 86, 90, 93, 11, 17, 50, 52, 78, 86, 90, 93, 11, 17,
-    43, 50, 52, 78, 86, 90, 93, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20,
-    22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92, 4, 7, 15, 16, 17, 18,
-    20, 22, 27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 7, 15, 16,
-    17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 64, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92,
-    4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34,
-    40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27,
-    34, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 89, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 34, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 66, 92, 4, 15,
-    16, 17, 18, 20, 22, 25, 27, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 59, 64, 92, 4,
-    15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59,
-    66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27,
-    40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27,
-    40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22,
-    27, 40, 59, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 89, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 40, 43, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 71, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 40, 44, 59, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 40, 59, 72, 92, 4, 5, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 39, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 7, 15, 16,
-    17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 15, 16, 17, 18, 22, 27, 40, 42, 59, 92, 6, 15, 16, 17,
-    18, 40, 55, 57, 74, 78, 91, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 91, 4, 15, 16, 17, 18, 22,
-    27, 40, 42, 59, 91, 8, 13, 17, 78, 86, 90, 93, 17, 51, 52, 78, 86, 90, 93, 17, 43, 51, 52, 78,
-    86, 90, 93, 17, 50, 51, 52, 78, 86, 90, 93, 17, 43, 50, 51, 52, 78, 86, 90, 93, 6, 15, 17, 23,
-    78, 88, 90, 91, 15, 16, 33, 35, 48, 56, 78, 91, 15, 16, 23, 48, 56, 62, 78, 91, 15, 16, 18, 48,
-    55, 56, 57, 74, 78, 91, 15, 16, 23, 48, 56, 78, 87, 91, 11, 14, 17, 76, 78, 90, 93, 11, 17, 45,
-    76, 78, 90, 93, 11, 17, 43, 45, 76, 78, 90, 93, 11, 17, 45, 50, 76, 78, 90, 93, 11, 17, 43, 45,
-    50, 76, 78, 90, 93, 11, 17, 45, 76, 78, 84, 90, 93, 11, 17, 19, 45, 76, 78, 90, 93, 17, 28, 60,
-    76, 78, 90, 93, 9, 15, 16, 17, 27, 33, 59, 92, 2, 4, 6, 15, 16, 17, 18, 57, 78, 91, 6, 15,
-    16, 17, 18, 22, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 55, 64, 67, 78, 91, 4, 6, 15, 16, 17,
-    18, 20, 22, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 64, 78, 91, 2, 4, 15, 16, 18, 40, 57, 78,
-    81, 91, 6, 15, 16, 17, 18, 55, 57, 74, 78, 91, 15, 16, 18, 55, 57, 74, 78, 81, 91, 2, 4, 15,
-    16, 18, 57, 78, 81, 91, 4, 15, 16, 18, 22, 42, 78, 81, 91, 8, 13, 17, 78, 86, 90, 93, 94, 15,
-    16, 17, 23, 78, 82, 87, 91, 15, 16, 17, 23, 27, 59, 87, 91, 6, 15, 16, 17, 23, 78, 87, 91, 6,
-    15, 16, 17, 23, 34, 78, 87, 91, 6, 15, 16, 17, 19, 23, 34, 78, 87, 91, 15, 16, 17, 18, 27, 55,
-    57, 59, 74, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 92, 15, 16, 23, 32, 56, 58, 59, 62,
-    91, 11, 13, 17, 78, 86, 90, 93, 94, 4, 12, 15, 16, 18, 22, 24, 42, 56, 58, 59, 91, 15, 16, 18,
-    55, 56, 57, 59, 74, 79, 92, 1, 15, 16, 18, 55, 56, 57, 59, 74, 77, 92, 1, 15, 16, 18, 43, 55,
-    56, 57, 59, 74, 77, 92, 11, 13, 17, 76, 78, 90, 93, 17, 51, 52, 76, 78, 90, 93, 11, 17, 52, 76,
-    78, 90, 93, 11, 17, 43, 52, 76, 78, 90, 93, 11, 17, 50, 52, 76, 78, 90, 93, 11, 17, 43, 50, 52,
-    76, 78, 90, 93, 6, 15, 16, 17, 33, 35, 78, 91, 8, 17, 61, 78, 86, 90, 93, 6, 15, 17, 23, 33,
-    38, 78, 90, 92, 6, 15, 17, 23, 40, 62, 78, 90, 91, 17, 52, 53, 76, 78, 90, 93, 15, 16, 17, 18,
-    27, 55, 57, 59, 74, 77, 91, 3, 15, 16, 17, 18, 22, 27, 55, 59, 77, 91, 15, 16, 17, 18, 22, 27,
-    55, 59, 67, 77, 91, 15, 16, 29, 31, 56, 59, 79, 92, 1, 15, 16, 29, 31, 56, 59, 92, 15, 16, 17,
-    27, 31, 59, 65, 91, 12, 15, 16, 24, 33, 56, 58, 59, 92, 9, 15, 16, 17, 33, 78, 82, 91, 15, 16,
-    23, 32, 56, 58, 59, 87, 91, 15, 16, 23, 32, 56, 58, 59, 87, 92, 15, 16, 17, 26, 27, 31, 59, 92,
-    15, 16, 17, 23, 27, 59, 62, 91, 6, 15, 17, 23, 40, 78, 88, 90, 91, 15, 16, 26, 31, 56, 59, 79,
-    92, 15, 16, 17, 26, 27, 31, 59, 91, 8, 13, 17, 76, 78, 90, 93, 94, 11, 13, 17, 76, 78, 90, 93,
-    94, 4, 15, 16, 17, 18, 20, 22, 27, 59, 68, 77, 92, 4, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92,
-    4, 7, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 91,
-    4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 69, 78, 91, 4,
-    6, 15, 16, 17, 18, 20, 21, 22, 40, 69, 78, 4, 15, 16, 18, 20, 22, 48, 56, 69, 78, 91, 4, 15,
-    16, 18, 20, 21, 22, 48, 56, 69, 78, 4, 15, 16, 17, 18, 20, 22, 69, 78, 82, 91, 4, 15, 16, 17,
-    18, 20, 22, 27, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 69, 92, 4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 92, 4, 7, 15, 16, 18,
-    20, 22, 56, 59, 69, 79, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 69, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 40, 59, 69, 92, 9, 15, 16, 17, 27, 33, 59, 91, 6, 9, 15, 16, 17, 33, 78, 91, 6,
-    9, 15, 16, 17, 33, 64, 78, 91, 6, 9, 15, 16, 17, 33, 43, 78, 91, 6, 9, 15, 16, 17, 33, 78,
-    89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 92, 4, 15, 16, 17, 18, 22, 27, 42, 59, 92, 15, 16,
-    17, 23, 27, 59, 87, 92, 15, 16, 18, 32, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 18, 22, 55, 56,
-    59, 67, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 91, 4, 15, 16, 18, 22, 42, 56, 59, 70,
-    79, 91, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70,
-    79, 92, 15, 16, 33, 35, 78, 81, 91,
+    22, 37, 56, 59, 77, 91, 1, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 77, 91, 1, 2, 4, 15, 16,
+    18, 56, 57, 59, 77, 91, 94, 1, 4, 15, 16, 18, 20, 22, 56, 59, 91, 1, 2, 4, 15, 16, 18, 40,
+    56, 57, 59, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 91, 1, 3, 15, 16, 18, 22, 55, 56, 59, 77,
+    91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 1, 15,
+    16, 18, 22, 55, 56, 59, 67, 77, 91, 94, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 7, 15, 16,
+    18, 22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22,
+    43, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 34,
+    43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 19, 22, 55,
+    56, 59, 67, 79, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 97, 4, 15, 16, 18, 20, 22, 56, 59,
+    79, 91, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 91,
+    4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4,
+    10, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 15,
+    16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4,
+    15, 16, 18, 20, 22, 43, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7,
+    15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4,
+    10, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 91, 4,
+    15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4,
+    7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91,
+    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 91,
+    4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 15,
+    16, 18, 20, 22, 43, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 96, 4, 15, 16,
+    18, 20, 22, 56, 59, 66, 79, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 10, 15, 16,
+    18, 20, 22, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 91, 4, 15, 16, 18,
+    20, 22, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 43, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20,
+    22, 50, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 85, 91, 0, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 72, 79, 91, 4, 15, 16, 18, 20, 21, 22, 56,
+    59, 79, 4, 10, 15, 16, 18, 20, 21, 22, 56, 59, 79, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 85,
+    4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 97, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 91, 4, 15,
+    16, 18, 19, 20, 22, 56, 59, 64, 79, 91, 4, 15, 16, 18, 19, 20, 22, 34, 56, 59, 79, 91, 4, 15,
+    16, 18, 19, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 89, 91, 4, 15,
+    16, 18, 19, 20, 22, 56, 59, 66, 79, 91, 4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 79, 91, 4, 5,
+    15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 91, 4, 15, 16, 18,
+    20, 22, 37, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 91, 97, 4, 15, 16, 18, 22, 42, 56, 59, 79, 91, 14, 17, 28, 78, 86, 90, 93, 14,
+    17, 28, 78, 83, 86, 90, 93, 17, 28, 45, 78, 86, 90, 93, 17, 28, 43, 45, 78, 86, 90, 93, 17, 28,
+    45, 46, 78, 86, 90, 93, 0, 17, 28, 45, 46, 78, 86, 90, 93, 17, 28, 45, 66, 78, 86, 90, 93, 17,
+    28, 45, 50, 78, 86, 90, 93, 17, 28, 43, 45, 50, 78, 86, 90, 93, 17, 28, 45, 72, 78, 86, 90, 93,
+    17, 21, 28, 45, 78, 86, 90, 93, 17, 19, 28, 45, 78, 86, 90, 93, 17, 28, 45, 46, 47, 78, 86, 90,
+    93, 15, 16, 17, 27, 33, 35, 59, 92, 15, 16, 23, 56, 59, 79, 88, 91, 4, 12, 15, 16, 18, 20, 22,
+    24, 56, 58, 59, 91, 2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 91, 12, 15, 16, 23, 24, 56,
+    58, 59, 62, 91, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 91, 12, 15, 16, 18, 24, 55, 56, 57,
+    58, 59, 74, 91, 1, 15, 16, 23, 56, 59, 88, 91, 12, 15, 16, 24, 33, 56, 58, 59, 91, 15, 16, 17,
+    27, 29, 31, 59, 92, 13, 17, 28, 78, 86, 90, 93, 13, 17, 28, 78, 83, 86, 90, 93, 13, 17, 19, 28,
+    78, 83, 86, 90, 93, 6, 15, 17, 23, 62, 78, 90, 91, 15, 16, 23, 56, 59, 79, 88, 92, 1, 15, 16,
+    23, 56, 59, 88, 92, 15, 16, 23, 56, 59, 75, 79, 88, 2, 4, 6, 15, 16, 17, 18, 40, 57, 78, 91,
+    6, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6, 10, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6,
+    15, 16, 17, 18, 22, 40, 55, 64, 67, 78, 91, 6, 15, 16, 17, 18, 22, 40, 46, 55, 67, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 7, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6,
+    10, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91,
+    4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 64,
+    78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 34,
+    40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 30, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22,
+    34, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18,
+    20, 22, 34, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 25, 40, 78, 91, 4, 6, 15, 16, 17,
+    18, 20, 22, 30, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17,
+    18, 20, 22, 40, 78, 89, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16,
+    17, 18, 20, 22, 40, 43, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 10,
+    15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 66, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 50, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 50, 78, 91,
+    4, 6, 15, 16, 17, 18, 20, 22, 40, 50, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 71, 78,
+    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 44, 78, 91, 0, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78,
+    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 72, 78, 91, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78,
+    4, 6, 10, 15, 16, 17, 18, 20, 21, 22, 40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 64, 78,
+    4, 6, 15, 16, 17, 18, 20, 21, 22, 34, 40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 43, 78,
+    4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78, 89, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 66, 78,
+    4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 80, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 91,
+    4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 34, 40,
+    78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22,
+    40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 19,
+    20, 22, 40, 50, 78, 91, 4, 5, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18,
+    20, 22, 39, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 37, 40, 78, 91, 4, 6, 15, 16, 17, 18,
+    22, 40, 42, 78, 91, 9, 15, 16, 33, 48, 56, 78, 91, 2, 4, 15, 16, 18, 48, 56, 57, 78, 91, 4,
+    15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16,
+    18, 20, 22, 43, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 10, 15, 16, 18,
+    20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 64, 78, 91, 4, 10, 15, 16, 18, 20,
+    22, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22,
+    43, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22,
+    34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34,
+    43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 34,
+    48, 56, 66, 78, 91, 4, 15, 16, 18, 20, 22, 25, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 48,
+    56, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 89,
+    91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 89,
+    91, 4, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91,
+    4, 15, 16, 18, 20, 22, 43, 48, 56, 66, 78, 91, 0, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4,
+    15, 16, 18, 20, 22, 48, 56, 72, 78, 91, 4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 10, 15, 16,
+    18, 20, 21, 22, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48, 56, 64, 78, 4, 15, 16, 18, 20, 21,
+    22, 34, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 43, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48,
+    56, 78, 89, 4, 15, 16, 18, 20, 21, 22, 48, 56, 66, 78, 4, 15, 16, 18, 20, 22, 48, 56, 78, 80,
+    91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 64, 78, 91,
+    4, 15, 16, 18, 19, 20, 22, 34, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 43, 48, 56, 78, 91,
+    4, 15, 16, 18, 19, 20, 22, 48, 56, 78, 89, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 66, 78, 91,
+    4, 5, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 39, 48, 56, 78, 91, 4, 15,
+    16, 18, 20, 22, 37, 48, 56, 78, 91, 4, 15, 16, 18, 22, 42, 48, 56, 78, 91, 8, 14, 17, 76, 78,
+    90, 93, 8, 14, 17, 76, 78, 83, 90, 93, 8, 17, 45, 76, 78, 90, 93, 8, 17, 43, 45, 76, 78, 90,
+    93, 8, 17, 45, 46, 76, 78, 90, 93, 8, 17, 45, 66, 76, 78, 90, 93, 8, 17, 43, 45, 66, 76, 78,
+    90, 93, 8, 17, 45, 50, 76, 78, 90, 93, 8, 17, 43, 45, 50, 76, 78, 90, 93, 8, 17, 45, 46, 50,
+    76, 78, 90, 93, 8, 17, 45, 73, 76, 78, 90, 93, 8, 17, 41, 45, 76, 78, 90, 93, 8, 17, 41, 43,
+    45, 76, 78, 90, 93, 8, 17, 41, 45, 46, 76, 78, 90, 93, 0, 8, 17, 45, 76, 78, 90, 93, 8, 17,
+    21, 45, 76, 78, 90, 93, 8, 17, 19, 45, 76, 78, 90, 93, 9, 15, 16, 33, 56, 59, 79, 92, 1, 15,
+    16, 33, 35, 56, 59, 92, 1, 9, 15, 16, 33, 56, 59, 92, 15, 16, 33, 35, 56, 59, 79, 92, 15, 16,
+    23, 56, 59, 79, 87, 92, 1, 15, 16, 23, 56, 59, 87, 92, 2, 4, 15, 16, 17, 18, 57, 78, 82, 91,
+    15, 16, 17, 18, 55, 57, 74, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16,
+    17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18,
+    20, 22, 64, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 34, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 34, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    30, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 34, 43, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    34, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 34, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    30, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82,
+    89, 91, 4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82,
+    89, 91, 4, 15, 16, 17, 18, 20, 22, 66, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 66, 78, 82,
+    91, 4, 15, 16, 17, 18, 20, 22, 43, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50, 78, 82, 91,
+    4, 15, 16, 17, 18, 20, 22, 43, 50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50, 66, 78, 82, 91,
+    4, 15, 16, 17, 18, 20, 22, 71, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 44, 78, 82, 91, 0, 4,
+    15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 72, 78, 82, 91, 4, 15, 16, 17,
+    18, 20, 21, 22, 78, 82, 4, 10, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 15, 16, 17, 18, 20, 21,
+    22, 64, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 34, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 43,
+    78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 89, 4, 15, 16, 17, 18, 20, 21, 22, 66, 78, 82,
+    4, 15, 16, 17, 18, 20, 22, 78, 80, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 34, 78, 82, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82, 89, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 50, 78, 82, 91, 4, 5,
+    15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 39, 78, 82, 91, 4, 15, 16, 17,
+    18, 20, 22, 37, 78, 82, 91, 4, 15, 16, 17, 18, 22, 42, 78, 82, 91, 2, 4, 15, 16, 17, 18, 27,
+    57, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27,
+    59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22,
+    27, 34, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 92, 4, 15, 16, 17,
+    18, 20, 22, 27, 43, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15,
+    16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 43, 59, 77, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 43, 59,
+    77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    34, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18,
+    20, 22, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 77, 92, 4, 15, 16, 17,
+    18, 20, 22, 25, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59, 77, 92, 4, 15,
+    16, 17, 18, 20, 22, 25, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 43, 59, 77,
+    92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59,
+    77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43,
+    59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22,
+    27, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20,
+    22, 27, 43, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 44, 59, 77, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 59, 72, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 92, 4, 5, 15, 16, 17,
+    18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 37, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92, 2, 4, 15, 16,
+    17, 18, 27, 57, 59, 77, 92, 94, 2, 4, 15, 16, 18, 56, 57, 59, 79, 92, 1, 2, 4, 15, 16, 18,
+    56, 57, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 77, 92, 1, 4, 15,
+    16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4,
+    7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 77,
+    92, 1, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59,
+    77, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    34, 56, 59, 66, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16,
+    18, 20, 22, 25, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 77, 92, 1, 4, 15,
+    16, 18, 20, 22, 25, 34, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 77, 92,
+    1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 43, 56,
+    59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30,
+    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56,
+    59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 77, 92, 0, 1, 4, 15, 16, 18,
+    20, 22, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 72, 77, 92, 1, 4, 5, 15, 16, 18,
+    20, 22, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 39, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20,
+    22, 37, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 56, 57, 59, 77, 92, 94, 1, 3, 15, 16, 18, 22,
+    55, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40,
+    56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40,
+    43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 64, 92, 1, 4, 15,
+    16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4,
+    7, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 40, 56, 59,
+    92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56,
+    59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    34, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 66, 92, 1, 4, 15, 16,
+    18, 20, 22, 25, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 64, 92, 1, 4, 15,
+    16, 18, 20, 22, 25, 34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40, 56, 59, 66, 92,
+    1, 4, 15, 16, 18, 20, 22, 25, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59,
+    66, 92, 1, 4, 15, 16, 18, 20, 22, 30, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56,
+    59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56,
+    59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40,
+    56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22,
+    40, 43, 56, 59, 66, 92, 0, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
+    22, 40, 56, 59, 72, 92, 1, 4, 5, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
+    22, 39, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 37, 40, 56, 59, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 92, 1, 15, 16, 18, 22, 55, 56,
+    59, 67, 77, 92, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77,
+    92, 94, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79,
+    92, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 43, 55, 56, 59, 64, 67, 79, 92,
+    15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 34, 43, 55, 56, 59, 67, 79, 92, 15,
+    16, 18, 22, 43, 55, 56, 59, 67, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16,
+    18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22,
+    34, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20,
+    22, 43, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20,
+    22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 30, 34, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 34, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 92, 4, 15, 16, 18,
+    20, 22, 34, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 92, 4, 15, 16,
+    18, 20, 22, 25, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 79, 92, 4, 15, 16, 18,
+    20, 22, 25, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 79, 92, 4, 15, 16,
+    18, 20, 22, 25, 34, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 43, 56, 59, 79, 92, 4, 15,
+    16, 18, 20, 22, 25, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 92, 4, 15, 16,
+    18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18,
+    20, 22, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 92, 96, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 56,
+    59, 79, 85, 92, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 72,
+    79, 92, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 92, 4, 5, 15, 16, 18, 20, 22, 56, 59, 79, 92,
+    4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 7,
+    15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 97, 4, 15, 16,
+    18, 22, 42, 56, 59, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 92, 8, 13, 17, 76, 78, 90, 93,
+    8, 13, 17, 76, 78, 83, 90, 93, 15, 16, 17, 27, 33, 35, 59, 91, 6, 15, 17, 23, 33, 38, 78, 90,
+    91, 15, 16, 17, 23, 27, 59, 88, 92, 13, 17, 28, 76, 78, 90, 93, 13, 17, 28, 76, 78, 83, 90, 93,
+    2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10,
+    15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 91, 4,
+    15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91,
+    4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 64,
+    77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 34,
+    59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27,
+    34, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 34, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59, 77, 91, 4, 15, 16, 17, 18,
+    20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 91, 4, 10, 15, 16, 17,
+    18, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 91, 4, 15, 16,
+    17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 15,
+    16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 50, 59, 77, 91, 4,
+    15, 16, 17, 18, 20, 22, 27, 43, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 50, 59, 66, 77,
+    91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 44, 59, 77,
+    91, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 72, 77,
+    91, 4, 15, 16, 17, 18, 20, 21, 22, 27, 59, 77, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 91,
+    4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 64, 77,
+    91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 43,
+    59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 19, 20, 22,
+    27, 59, 66, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 50, 59, 77, 91, 4, 5, 15, 16, 17, 18,
+    20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 37, 59, 77, 91, 2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 94, 2, 4, 15, 16, 17, 18,
+    27, 39, 57, 59, 77, 91, 17, 28, 54, 78, 86, 90, 93, 17, 28, 54, 78, 83, 86, 90, 93, 4, 15, 16,
+    17, 18, 20, 22, 27, 59, 91, 4, 15, 16, 17, 18, 22, 27, 42, 59, 91, 14, 17, 28, 76, 78, 90, 93,
+    14, 17, 28, 76, 78, 83, 90, 93, 17, 28, 45, 76, 78, 90, 93, 17, 28, 43, 45, 76, 78, 90, 93, 17,
+    28, 45, 46, 76, 78, 90, 93, 17, 28, 45, 66, 76, 78, 90, 93, 17, 28, 45, 50, 76, 78, 90, 93, 17,
+    28, 43, 45, 50, 76, 78, 90, 93, 17, 28, 45, 46, 50, 76, 78, 90, 93, 17, 28, 41, 45, 76, 78, 90,
+    93, 17, 28, 41, 43, 45, 76, 78, 90, 93, 15, 16, 17, 27, 31, 59, 65, 92, 15, 16, 23, 48, 56, 78,
+    88, 91, 4, 15, 16, 18, 20, 22, 24, 49, 58, 91, 2, 4, 15, 16, 18, 24, 40, 49, 57, 58, 78, 91,
+    15, 16, 23, 24, 49, 58, 62, 91, 2, 4, 15, 16, 18, 24, 49, 57, 58, 91, 15, 16, 18, 24, 49, 55,
+    57, 58, 74, 91, 15, 16, 24, 33, 49, 58, 91, 17, 28, 61, 76, 78, 90, 93, 4, 12, 15, 16, 18, 20,
+    22, 24, 56, 58, 59, 92, 2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 92, 12, 15, 16, 23, 24,
+    56, 58, 59, 62, 92, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 92, 3, 15, 16, 18, 22, 55, 56,
+    59, 79, 91, 3, 6, 15, 16, 17, 18, 22, 40, 55, 78, 91, 3, 15, 16, 18, 22, 48, 55, 56, 78, 91,
+    3, 15, 16, 18, 22, 55, 56, 59, 79, 92, 11, 17, 54, 78, 86, 90, 93, 8, 17, 60, 78, 86, 90, 93,
+    8, 17, 60, 76, 78, 90, 93, 9, 15, 16, 32, 33, 56, 58, 59, 91, 8, 17, 61, 76, 78, 90, 93, 3,
+    15, 16, 17, 18, 22, 27, 55, 59, 77, 92, 15, 16, 18, 55, 56, 57, 59, 74, 79, 91, 1, 15, 16, 18,
+    55, 56, 57, 59, 74, 77, 91, 4, 15, 16, 18, 20, 22, 32, 56, 58, 59, 91, 11, 14, 17, 78, 86, 90,
+    93, 11, 17, 45, 78, 86, 90, 93, 17, 28, 61, 78, 86, 90, 93, 17, 28, 61, 78, 83, 86, 90, 93, 11,
+    17, 61, 78, 86, 90, 93, 11, 17, 61, 76, 78, 90, 93, 11, 17, 54, 76, 78, 90, 93, 11, 17, 43, 54,
+    76, 78, 90, 93, 11, 17, 50, 54, 76, 78, 90, 93, 11, 17, 43, 50, 54, 76, 78, 90, 93, 11, 17, 54,
+    76, 78, 84, 90, 93, 15, 16, 23, 56, 59, 62, 79, 91, 1, 15, 16, 23, 56, 59, 62, 91, 15, 16, 23,
+    32, 56, 58, 59, 88, 91, 15, 16, 23, 56, 59, 79, 87, 91, 1, 15, 16, 23, 56, 59, 87, 91, 15, 16,
+    17, 23, 27, 59, 88, 91, 8, 14, 17, 78, 86, 90, 93, 8, 17, 45, 78, 86, 90, 93, 8, 17, 43, 45,
+    78, 86, 90, 93, 8, 17, 45, 50, 78, 86, 90, 93, 8, 17, 43, 45, 50, 78, 86, 90, 93, 8, 17, 45,
+    78, 84, 86, 90, 93, 0, 8, 17, 45, 50, 78, 86, 90, 93, 6, 15, 17, 23, 33, 36, 78, 90, 91, 15,
+    16, 17, 27, 29, 31, 59, 91, 15, 16, 17, 23, 27, 59, 63, 92, 11, 13, 17, 78, 86, 90, 93, 17, 52,
+    53, 78, 86, 90, 93, 11, 17, 52, 78, 86, 90, 93, 11, 17, 43, 52, 78, 86, 90, 93, 11, 17, 50, 52,
+    78, 86, 90, 93, 11, 17, 43, 50, 52, 78, 86, 90, 93, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4,
+    7, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92,
+    4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59,
+    64, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27,
+    40, 43, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20,
+    22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17,
+    18, 20, 22, 27, 30, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15,
+    16, 17, 18, 20, 22, 27, 34, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 89,
+    92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34,
+    40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25,
+    27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20,
+    22, 25, 27, 34, 40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 43, 59, 92, 4, 15, 16,
+    17, 18, 20, 22, 25, 27, 40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 40, 59, 92, 4, 15,
+    16, 17, 18, 20, 22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 7,
+    15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 89, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66,
+    92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59,
+    71, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 44, 59, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 40,
+    59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 72, 92, 4, 5, 15, 16, 17, 18, 20, 22, 27, 40,
+    59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 37, 40,
+    59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 15, 16, 17, 18, 22, 27, 40, 42,
+    59, 92, 6, 15, 16, 17, 18, 40, 55, 57, 74, 78, 91, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 91,
+    4, 15, 16, 17, 18, 22, 27, 40, 42, 59, 91, 8, 13, 17, 78, 86, 90, 93, 17, 51, 52, 78, 86, 90,
+    93, 17, 43, 51, 52, 78, 86, 90, 93, 17, 50, 51, 52, 78, 86, 90, 93, 17, 43, 50, 51, 52, 78, 86,
+    90, 93, 6, 15, 17, 23, 78, 88, 90, 91, 15, 16, 33, 35, 48, 56, 78, 91, 15, 16, 23, 48, 56, 62,
+    78, 91, 15, 16, 18, 48, 55, 56, 57, 74, 78, 91, 15, 16, 23, 48, 56, 78, 87, 91, 11, 14, 17, 76,
+    78, 90, 93, 11, 17, 45, 76, 78, 90, 93, 11, 17, 43, 45, 76, 78, 90, 93, 11, 17, 45, 50, 76, 78,
+    90, 93, 11, 17, 43, 45, 50, 76, 78, 90, 93, 11, 17, 45, 76, 78, 84, 90, 93, 11, 17, 19, 45, 76,
+    78, 90, 93, 17, 28, 60, 76, 78, 90, 93, 9, 15, 16, 17, 27, 33, 59, 92, 2, 4, 6, 15, 16, 17,
+    18, 57, 78, 91, 6, 15, 16, 17, 18, 22, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 55, 64, 67, 78,
+    91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 92, 4, 6, 15,
+    16, 17, 18, 20, 22, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 64, 78, 91, 2, 4, 15, 16, 18, 40,
+    57, 78, 81, 91, 15, 16, 18, 40, 55, 57, 74, 78, 81, 91, 4, 15, 16, 18, 20, 22, 40, 78, 81, 91,
+    6, 15, 16, 17, 18, 55, 57, 74, 78, 91, 15, 16, 18, 55, 57, 74, 78, 81, 91, 2, 4, 15, 16, 18,
+    57, 78, 81, 91, 4, 15, 16, 18, 22, 42, 78, 81, 91, 8, 13, 17, 78, 86, 90, 93, 95, 15, 16, 17,
+    23, 78, 82, 87, 91, 15, 16, 17, 23, 27, 59, 87, 91, 6, 15, 16, 17, 23, 78, 87, 91, 6, 15, 16,
+    17, 23, 34, 78, 87, 91, 6, 15, 16, 17, 19, 23, 34, 78, 87, 91, 15, 16, 17, 18, 27, 55, 57, 59,
+    74, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77,
+    92, 94, 15, 16, 23, 32, 56, 58, 59, 62, 91, 11, 13, 17, 78, 86, 90, 93, 95, 4, 12, 15, 16, 18,
+    22, 24, 42, 56, 58, 59, 91, 15, 16, 18, 55, 56, 57, 59, 74, 79, 92, 1, 15, 16, 18, 55, 56, 57,
+    59, 74, 77, 92, 1, 15, 16, 18, 43, 55, 56, 57, 59, 74, 77, 92, 11, 13, 17, 76, 78, 90, 93, 17,
+    51, 52, 76, 78, 90, 93, 11, 17, 52, 76, 78, 90, 93, 11, 17, 43, 52, 76, 78, 90, 93, 11, 17, 50,
+    52, 76, 78, 90, 93, 11, 17, 43, 50, 52, 76, 78, 90, 93, 6, 15, 16, 17, 33, 35, 78, 91, 8, 17,
+    61, 78, 86, 90, 93, 6, 15, 17, 23, 33, 38, 78, 90, 92, 6, 15, 17, 23, 40, 62, 78, 90, 91, 17,
+    52, 53, 76, 78, 90, 93, 15, 16, 17, 18, 27, 55, 57, 59, 74, 77, 91, 3, 15, 16, 17, 18, 22, 27,
+    55, 59, 77, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67,
+    77, 91, 94, 15, 16, 29, 31, 56, 59, 79, 92, 1, 15, 16, 29, 31, 56, 59, 92, 15, 16, 17, 27, 31,
+    59, 65, 91, 12, 15, 16, 24, 33, 56, 58, 59, 92, 9, 15, 16, 17, 33, 78, 82, 91, 15, 16, 23, 32,
+    56, 58, 59, 87, 91, 15, 16, 23, 32, 56, 58, 59, 87, 92, 15, 16, 17, 26, 27, 31, 59, 92, 15, 16,
+    17, 23, 27, 59, 62, 91, 6, 15, 17, 23, 40, 78, 88, 90, 91, 15, 16, 26, 31, 56, 59, 79, 92, 15,
+    16, 17, 26, 27, 31, 59, 91, 8, 13, 17, 76, 78, 90, 93, 95, 11, 13, 17, 76, 78, 90, 93, 95, 4,
+    15, 16, 17, 18, 20, 22, 27, 59, 68, 77, 92, 4, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 91, 4, 15,
+    16, 18, 20, 22, 56, 59, 69, 79, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 69, 78, 91, 4, 6, 15,
+    16, 17, 18, 20, 21, 22, 40, 69, 78, 4, 15, 16, 18, 20, 22, 48, 56, 69, 78, 91, 4, 15, 16, 18,
+    20, 21, 22, 48, 56, 69, 78, 4, 15, 16, 17, 18, 20, 22, 69, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20,
+    22, 40, 56, 59, 69, 92, 4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 92, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 69, 79, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 69, 77, 91, 4, 15, 16, 17, 18, 20, 22,
+    27, 40, 59, 69, 92, 9, 15, 16, 17, 27, 33, 59, 91, 6, 9, 15, 16, 17, 33, 78, 91, 6, 9, 15,
+    16, 17, 33, 64, 78, 91, 6, 9, 15, 16, 17, 33, 43, 78, 91, 6, 9, 15, 16, 17, 33, 78, 89, 91,
+    4, 15, 16, 17, 18, 20, 22, 27, 59, 92, 4, 15, 16, 17, 18, 22, 27, 42, 59, 92, 15, 16, 17, 23,
+    27, 59, 87, 92, 15, 16, 18, 32, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67,
+    70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 91, 4, 15, 16, 18, 22, 42, 56, 59, 70, 79, 91,
+    2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 92,
+    15, 16, 33, 35, 78, 81, 91,
 };
 
 #define DESCRIPTIVE_ENTRY_COUNT (sizeof(descriptive_entry_graphemes) / sizeof(descriptive_entry_graphemes[0]))
@@ -3230,135 +3276,135 @@ static const unsigned short descriptive_feature_ids[] = {
 
 
 static const unsigned int distinctive_entry_graphemes[] = {
-    991, 993, 1001, 1003, 1006, 1010, 1014, 1016, 1021, 1025, 1027, 1030, 1035, 1042, 1051, 1058,
-    1067, 1074, 1083, 1092, 1101, 1112, 1121, 1128, 1137, 1148, 1157, 1166, 1175, 1184, 1195, 1204,
-    1215, 1222, 1229, 1236, 1245, 1254, 1263, 1270, 1279, 1288, 1297, 1304, 1313, 1322, 1329, 1336,
-    1343, 1352, 1361, 1370, 1379, 1388, 1397, 1404, 1411, 1419, 1429, 1433, 1437, 1441, 1445, 1449,
-    1455, 1463, 1469, 1477, 1483, 1491, 1497, 1503, 1510, 1514, 1520, 1526, 1534, 1540, 1548, 1554,
-    1562, 1570, 1578, 1588, 1596, 1602, 1610, 1620, 1628, 1636, 1644, 1652, 1662, 1670, 1680, 1686,
-    1692, 1698, 1706, 1714, 1722, 1728, 1734, 1742, 1750, 1758, 1764, 1772, 1780, 1786, 1792, 1798,
-    1804, 1812, 1820, 1829, 1835, 1843, 1851, 1859, 1867, 1875, 1883, 1889, 1895, 1902, 1911, 1918,
-    1922, 1924, 1930, 1934, 1940, 1946, 1954, 1960, 1966, 1974, 1980, 1986, 1992, 2000, 2002, 2004,
-    2008, 2012, 2016, 2020, 2026, 2030, 2034, 2036, 2038, 2048, 2056, 2058, 2060, 2063, 2067, 2069,
-    2073, 2079, 2085, 2091, 2095, 2101, 2107, 2115, 2121, 2129, 2137, 2145, 2151, 2159, 2167, 2175,
-    2183, 2191, 2197, 2203, 2209, 2215, 2223, 2231, 2237, 2245, 2253, 2259, 2267, 2275, 2281, 2287,
-    2293, 2299, 2305, 2313, 2321, 2329, 2337, 2345, 2353, 2359, 2365, 2373, 2381, 2389, 2397, 2405,
-    2413, 2419, 2425, 2432, 2436, 2438, 2440, 2444, 2450, 2458, 2464, 2472, 2478, 2486, 2494, 2502,
-    2508, 2516, 2524, 2532, 2540, 2548, 2554, 2560, 2566, 2572, 2580, 2588, 2594, 2602, 2610, 2616,
-    2622, 2628, 2636, 2644, 2652, 2660, 2668, 2676, 2682, 2688, 2696, 2704, 2712, 2720, 2728, 2734,
-    2740, 2747, 2751, 2753, 2759, 2763, 2769, 2775, 2781, 2789, 2795, 2803, 2811, 2817, 2823, 2831,
-    2839, 2845, 2851, 2857, 2859, 2862, 2866, 2870, 2872, 2876, 2878, 2882, 2888, 2896, 2902, 2910,
-    2918, 2926, 2932, 2940, 2948, 2956, 2964, 2972, 2978, 2984, 2990, 2998, 3006, 3012, 3020, 3028,
-    3034, 3042, 3050, 3056, 3062, 3068, 3074, 3080, 3088, 3096, 3104, 3112, 3120, 3128, 3134, 3140,
-    3148, 3156, 3164, 3172, 3180, 3188, 3194, 3200, 3207, 3211, 3213, 3217, 3223, 3231, 3237, 3245,
-    3253, 3263, 3271, 3277, 3285, 3295, 3303, 3311, 3319, 3329, 3337, 3347, 3353, 3361, 3369, 3379,
-    3387, 3395, 3401, 3409, 3415, 3421, 3429, 3437, 3443, 3451, 3459, 3465, 3471, 3477, 3483, 3489,
-    3495, 3501, 3508, 3517, 3519, 3522, 3527, 3534, 3541, 3550, 3559, 3570, 3579, 3586, 3595, 3606,
-    3615, 3624, 3633, 3644, 3653, 3664, 3671, 3680, 3691, 3700, 3711, 3720, 3729, 3736, 3743, 3750,
-    3759, 3766, 3775, 3782, 3789, 3796, 3803, 3811, 3815, 3819, 3825, 3833, 3843, 3851, 3861, 3871,
-    3883, 3893, 3901, 3911, 3923, 3933, 3943, 3953, 3965, 3975, 3987, 3995, 4005, 4015, 4027, 4037,
-    4047, 4055, 4063, 4071, 4081, 4096, 4104, 4114, 4124, 4132, 4140, 4148, 4156, 4165, 4176, 4180,
-    4184, 4190, 4198, 4204, 4212, 4218, 4226, 4232, 4236, 4242, 4250, 4256, 4264, 4272, 4282, 4290,
-    4296, 4304, 4314, 4322, 4330, 4338, 4348, 4356, 4366, 4372, 4380, 4390, 4398, 4408, 4416, 4424,
-    4430, 4436, 4442, 4450, 4458, 4464, 4470, 4478, 4486, 4492, 4498, 4504, 4510, 4516, 4522, 4529,
-    4538, 4545, 4549, 4553, 4555, 4561, 4563, 4565, 4567, 4569, 4575, 4577, 4581, 4587, 4595, 4601,
-    4609, 4617, 4625, 4631, 4639, 4647, 4655, 4663, 4671, 4677, 4683, 4689, 4697, 4705, 4711, 4719,
-    4727, 4733, 4741, 4749, 4755, 4761, 4767, 4773, 4779, 4785, 4791, 4799, 4807, 4815, 4823, 4831,
-    4839, 4845, 4851, 4858, 4862, 4865, 4872, 4875, 4880, 4883, 4890, 4895, 4902, 4909, 4916, 4923,
-    4932, 4941, 4948, 4957, 4960, 4963, 4968, 4973, 4978, 4983, 4990, 4995, 4998, 5001, 5004, 5007,
-    5010, 5013, 5016, 5019, 5022, 5025, 5028, 5031, 5034, 5037, 5040, 5043, 5048, 5051, 5054, 5057,
-    5060, 5067, 5070, 5073, 5078, 5085, 5092, 5101, 5108, 5111, 5116, 5119, 5122, 5127, 5130, 5133,
-    5138, 5145, 5152, 5161, 5168, 5177, 5180, 5183, 5186, 5189, 5192, 5197, 5204, 5211, 5220, 5223,
-    5228, 5235, 5244, 5251, 5260, 5269, 5280, 5289, 5296, 5305, 5316, 5325, 5334, 5343, 5354, 5363,
-    5374, 5381, 5390, 5399, 5410, 5419, 5428, 5435, 5442, 5449, 5458, 5467, 5474, 5483, 5492, 5499,
-    5506, 5513, 5520, 5527, 5534, 5542, 5552, 5557, 5560, 5563, 5568, 5571, 5576, 5583, 5590, 5599,
-    5602, 5605, 5608, 5611, 5614, 5617, 5622, 5629, 5636, 5645, 5652, 5659, 5662, 5665, 5668, 5673,
-    5680, 5685, 5692, 5695, 5698, 5701, 5704, 5709, 5712, 5715, 5718, 5723, 5730, 5739, 5742, 5745,
-    5748, 5751, 5756, 5759, 5764, 5771, 5774, 5777, 5782, 5789, 5796, 5805, 5808, 5811, 5814, 5817,
-    5820, 5823, 5826, 5829, 5832, 5836, 5839, 5842, 5845, 5848, 5853, 5856, 5859, 5862, 5865, 5868,
-    5871, 5874, 5880, 5886, 5894, 5901, 5907, 5913, 5921, 5927, 5935, 5941, 5947, 5954, 5962, 5968,
-    5976, 5982, 5989, 5992, 5997, 6004, 6011, 6018, 6021, 6026, 6029, 6033, 6040, 6047, 6054, 6061,
-    6068,
+    1000, 1002, 1010, 1012, 1015, 1019, 1023, 1025, 1030, 1034, 1036, 1039, 1044, 1051, 1060, 1067,
+    1076, 1083, 1092, 1101, 1110, 1121, 1130, 1137, 1146, 1157, 1166, 1175, 1184, 1193, 1204, 1213,
+    1224, 1231, 1238, 1245, 1254, 1263, 1272, 1279, 1288, 1297, 1306, 1313, 1322, 1331, 1338, 1345,
+    1352, 1361, 1370, 1379, 1388, 1397, 1406, 1413, 1420, 1428, 1438, 1443, 1447, 1451, 1459, 1463,
+    1467, 1471, 1479, 1485, 1493, 1499, 1507, 1513, 1521, 1527, 1533, 1540, 1544, 1550, 1556, 1564,
+    1570, 1578, 1584, 1592, 1600, 1608, 1618, 1626, 1632, 1640, 1650, 1658, 1666, 1674, 1682, 1692,
+    1700, 1710, 1716, 1722, 1728, 1736, 1744, 1752, 1758, 1764, 1772, 1780, 1788, 1794, 1802, 1810,
+    1816, 1822, 1828, 1834, 1842, 1850, 1859, 1865, 1873, 1881, 1889, 1897, 1905, 1913, 1919, 1925,
+    1932, 1941, 1948, 1952, 1954, 1960, 1964, 1970, 1976, 1984, 1990, 1996, 2004, 2010, 2016, 2022,
+    2030, 2032, 2034, 2038, 2042, 2048, 2052, 2058, 2062, 2066, 2068, 2070, 2076, 2084, 2086, 2088,
+    2091, 2095, 2097, 2101, 2107, 2113, 2119, 2123, 2129, 2135, 2143, 2149, 2157, 2165, 2173, 2179,
+    2187, 2195, 2203, 2211, 2219, 2225, 2231, 2237, 2243, 2251, 2259, 2265, 2273, 2281, 2287, 2295,
+    2303, 2309, 2315, 2321, 2327, 2333, 2341, 2349, 2357, 2365, 2373, 2381, 2387, 2393, 2401, 2409,
+    2417, 2425, 2433, 2441, 2447, 2453, 2460, 2464, 2466, 2468, 2472, 2478, 2486, 2492, 2500, 2506,
+    2514, 2522, 2530, 2536, 2544, 2552, 2560, 2568, 2576, 2582, 2588, 2594, 2600, 2608, 2616, 2622,
+    2630, 2638, 2644, 2650, 2656, 2664, 2672, 2680, 2688, 2696, 2704, 2710, 2716, 2724, 2732, 2740,
+    2748, 2756, 2762, 2768, 2775, 2779, 2781, 2787, 2791, 2797, 2803, 2809, 2817, 2823, 2831, 2839,
+    2845, 2851, 2859, 2867, 2873, 2879, 2885, 2887, 2890, 2894, 2898, 2900, 2904, 2906, 2910, 2914,
+    2920, 2928, 2934, 2942, 2950, 2958, 2964, 2972, 2980, 2988, 2996, 3004, 3010, 3016, 3022, 3030,
+    3038, 3044, 3052, 3060, 3066, 3074, 3082, 3088, 3094, 3100, 3106, 3112, 3120, 3128, 3136, 3144,
+    3152, 3160, 3166, 3172, 3180, 3188, 3196, 3204, 3212, 3220, 3226, 3232, 3239, 3243, 3245, 3249,
+    3255, 3263, 3269, 3277, 3285, 3295, 3303, 3309, 3317, 3327, 3335, 3343, 3351, 3361, 3369, 3379,
+    3385, 3393, 3401, 3411, 3419, 3427, 3433, 3441, 3447, 3453, 3461, 3469, 3475, 3483, 3491, 3497,
+    3503, 3509, 3515, 3521, 3527, 3533, 3540, 3549, 3553, 3555, 3558, 3563, 3570, 3577, 3586, 3595,
+    3606, 3615, 3622, 3631, 3642, 3651, 3660, 3669, 3680, 3689, 3700, 3707, 3716, 3727, 3736, 3747,
+    3756, 3765, 3772, 3779, 3786, 3795, 3802, 3811, 3818, 3825, 3832, 3839, 3847, 3852, 3856, 3860,
+    3866, 3874, 3884, 3892, 3902, 3912, 3924, 3934, 3942, 3952, 3964, 3974, 3984, 3994, 4006, 4016,
+    4028, 4036, 4046, 4056, 4068, 4078, 4088, 4096, 4104, 4112, 4122, 4132, 4140, 4150, 4160, 4168,
+    4176, 4184, 4192, 4201, 4212, 4222, 4226, 4230, 4238, 4244, 4252, 4258, 4266, 4272, 4280, 4286,
+    4290, 4296, 4304, 4310, 4318, 4326, 4336, 4344, 4350, 4358, 4368, 4376, 4384, 4392, 4402, 4410,
+    4420, 4426, 4434, 4444, 4452, 4462, 4470, 4478, 4484, 4490, 4496, 4504, 4512, 4518, 4524, 4532,
+    4540, 4546, 4552, 4558, 4564, 4570, 4576, 4583, 4592, 4599, 4603, 4607, 4609, 4615, 4617, 4619,
+    4621, 4623, 4629, 4631, 4635, 4641, 4649, 4655, 4663, 4671, 4679, 4685, 4693, 4701, 4709, 4717,
+    4725, 4731, 4737, 4743, 4751, 4759, 4765, 4773, 4781, 4787, 4795, 4803, 4809, 4815, 4821, 4827,
+    4833, 4839, 4845, 4853, 4861, 4869, 4877, 4885, 4893, 4899, 4905, 4912, 4916, 4920, 4923, 4930,
+    4933, 4938, 4941, 4948, 4953, 4960, 4967, 4974, 4981, 4990, 4999, 5006, 5015, 5018, 5021, 5026,
+    5031, 5036, 5041, 5048, 5053, 5056, 5059, 5062, 5065, 5068, 5071, 5074, 5077, 5080, 5083, 5086,
+    5089, 5092, 5095, 5098, 5101, 5106, 5109, 5112, 5115, 5118, 5125, 5128, 5131, 5136, 5143, 5150,
+    5159, 5166, 5169, 5174, 5177, 5180, 5185, 5188, 5191, 5196, 5203, 5210, 5219, 5226, 5235, 5238,
+    5241, 5244, 5247, 5250, 5255, 5262, 5269, 5278, 5281, 5286, 5293, 5302, 5309, 5318, 5327, 5338,
+    5347, 5354, 5363, 5374, 5383, 5392, 5401, 5412, 5421, 5432, 5439, 5448, 5457, 5468, 5477, 5486,
+    5493, 5500, 5507, 5516, 5525, 5532, 5541, 5550, 5557, 5564, 5571, 5578, 5585, 5592, 5600, 5610,
+    5615, 5618, 5621, 5626, 5629, 5634, 5641, 5648, 5657, 5660, 5663, 5666, 5669, 5672, 5675, 5680,
+    5687, 5694, 5703, 5710, 5717, 5720, 5723, 5726, 5731, 5738, 5745, 5754, 5759, 5766, 5769, 5774,
+    5781, 5784, 5787, 5790, 5795, 5798, 5801, 5804, 5809, 5816, 5825, 5828, 5831, 5836, 5839, 5842,
+    5847, 5850, 5855, 5862, 5865, 5868, 5873, 5880, 5887, 5896, 5899, 5902, 5905, 5908, 5911, 5914,
+    5917, 5920, 5925, 5928, 5932, 5935, 5938, 5941, 5944, 5949, 5952, 5955, 5958, 5961, 5964, 5967,
+    5970, 5976, 5982, 5990, 5997, 6003, 6009, 6017, 6023, 6031, 6037, 6043, 6050, 6058, 6064, 6072,
+    6078, 6085, 6088, 6093, 6100, 6107, 6114, 6117, 6122, 6125, 6129, 6136, 6144, 6151, 6158, 6165,
 };
 
 static const unsigned int distinctive_entry_feature_at[] = {
     0, 7, 16, 24, 32, 40, 48, 56, 64, 72, 82, 93, 104, 116, 129, 141,
     154, 166, 179, 192, 205, 219, 232, 244, 257, 271, 284, 297, 310, 323, 337, 350,
     364, 376, 388, 400, 413, 426, 439, 451, 464, 477, 490, 502, 515, 528, 540, 552,
-    564, 577, 590, 603, 616, 629, 642, 654, 666, 678, 691, 701, 712, 723, 734, 744,
-    755, 767, 778, 790, 801, 813, 824, 835, 846, 856, 867, 878, 890, 901, 913, 924,
-    936, 948, 960, 973, 985, 996, 1008, 1021, 1033, 1045, 1057, 1069, 1082, 1094, 1107, 1118,
-    1129, 1140, 1152, 1164, 1176, 1187, 1198, 1210, 1222, 1234, 1245, 1257, 1269, 1280, 1291, 1302,
-    1312, 1323, 1334, 1345, 1356, 1368, 1380, 1392, 1404, 1416, 1428, 1439, 1450, 1461, 1473, 1484,
-    1494, 1501, 1509, 1516, 1524, 1532, 1541, 1549, 1557, 1566, 1574, 1582, 1590, 1599, 1607, 1615,
-    1627, 1640, 1650, 1662, 1674, 1682, 1691, 1699, 1706, 1714, 1723, 1731, 1739, 1747, 1755, 1766,
-    1777, 1789, 1801, 1813, 1824, 1836, 1848, 1861, 1873, 1886, 1899, 1912, 1924, 1937, 1950, 1963,
-    1976, 1989, 2001, 2013, 2025, 2037, 2050, 2063, 2075, 2088, 2101, 2113, 2126, 2139, 2151, 2163,
-    2175, 2187, 2198, 2210, 2222, 2234, 2246, 2258, 2270, 2282, 2294, 2307, 2320, 2333, 2346, 2359,
-    2372, 2384, 2396, 2408, 2419, 2427, 2437, 2447, 2458, 2470, 2481, 2493, 2504, 2516, 2528, 2540,
-    2551, 2563, 2575, 2587, 2599, 2611, 2622, 2633, 2644, 2655, 2667, 2679, 2690, 2702, 2714, 2725,
-    2736, 2746, 2757, 2768, 2779, 2790, 2801, 2812, 2823, 2834, 2846, 2858, 2870, 2882, 2894, 2905,
-    2916, 2927, 2937, 2944, 2952, 2959, 2967, 2975, 2983, 2992, 3000, 3009, 3018, 3026, 3034, 3043,
-    3052, 3060, 3068, 3076, 3084, 3092, 3100, 3108, 3116, 3124, 3134, 3144, 3155, 3167, 3178, 3190,
-    3202, 3214, 3225, 3237, 3249, 3261, 3273, 3285, 3296, 3307, 3318, 3330, 3342, 3353, 3365, 3377,
-    3388, 3400, 3412, 3423, 3434, 3445, 3456, 3466, 3477, 3488, 3499, 3510, 3521, 3532, 3543, 3554,
-    3566, 3578, 3590, 3602, 3614, 3626, 3637, 3648, 3659, 3669, 3680, 3691, 3703, 3716, 3728, 3741,
-    3754, 3768, 3781, 3793, 3806, 3820, 3833, 3846, 3859, 3873, 3886, 3900, 3912, 3925, 3938, 3952,
-    3965, 3978, 3990, 4003, 4015, 4027, 4040, 4053, 4065, 4078, 4091, 4103, 4115, 4127, 4139, 4151,
-    4163, 4175, 4187, 4200, 4210, 4221, 4232, 4244, 4256, 4269, 4282, 4296, 4309, 4321, 4334, 4348,
-    4361, 4374, 4387, 4401, 4414, 4428, 4440, 4453, 4467, 4480, 4494, 4507, 4520, 4532, 4544, 4556,
-    4569, 4581, 4594, 4606, 4618, 4630, 4642, 4654, 4665, 4676, 4687, 4699, 4712, 4724, 4737, 4750,
-    4764, 4777, 4789, 4802, 4816, 4829, 4842, 4855, 4869, 4882, 4896, 4908, 4921, 4934, 4948, 4961,
-    4974, 4986, 4998, 5010, 5023, 5036, 5048, 5061, 5074, 5086, 5098, 5110, 5122, 5134, 5147, 5158,
-    5168, 5179, 5191, 5202, 5214, 5225, 5237, 5248, 5258, 5269, 5281, 5292, 5304, 5316, 5329, 5341,
-    5352, 5364, 5377, 5389, 5401, 5413, 5426, 5438, 5451, 5462, 5474, 5487, 5499, 5512, 5524, 5536,
-    5547, 5558, 5569, 5581, 5593, 5604, 5615, 5627, 5639, 5650, 5661, 5672, 5683, 5694, 5705, 5716,
-    5728, 5739, 5749, 5759, 5766, 5774, 5782, 5791, 5799, 5806, 5814, 5825, 5836, 5848, 5861, 5873,
-    5886, 5899, 5912, 5924, 5937, 5950, 5963, 5976, 5989, 6001, 6013, 6025, 6038, 6051, 6063, 6076,
-    6089, 6101, 6114, 6127, 6139, 6151, 6163, 6175, 6186, 6198, 6210, 6223, 6236, 6249, 6262, 6275,
-    6288, 6300, 6312, 6324, 6336, 6343, 6351, 6361, 6371, 6378, 6386, 6393, 6401, 6409, 6417, 6425,
-    6434, 6443, 6451, 6460, 6468, 6476, 6486, 6498, 6506, 6516, 6526, 6533, 6540, 6552, 6565, 6575,
-    6587, 6597, 6608, 6618, 6628, 6635, 6642, 6649, 6658, 6665, 6676, 6686, 6697, 6708, 6715, 6722,
-    6729, 6737, 6744, 6751, 6758, 6766, 6774, 6783, 6791, 6799, 6807, 6816, 6824, 6832, 6840, 6847,
-    6854, 6862, 6870, 6879, 6887, 6896, 6905, 6913, 6921, 6928, 6935, 6942, 6950, 6958, 6967, 6978,
-    6989, 7001, 7014, 7026, 7039, 7052, 7066, 7079, 7091, 7104, 7118, 7131, 7144, 7157, 7171, 7184,
-    7198, 7210, 7223, 7236, 7250, 7263, 7276, 7288, 7300, 7312, 7325, 7338, 7350, 7363, 7376, 7388,
-    7400, 7412, 7424, 7436, 7448, 7460, 7473, 7484, 7495, 7506, 7517, 7524, 7531, 7539, 7547, 7556,
-    7564, 7572, 7580, 7590, 7598, 7605, 7612, 7620, 7628, 7637, 7645, 7653, 7660, 7668, 7678, 7688,
-    7699, 7709, 7720, 7730, 7740, 7749, 7758, 7767, 7775, 7783, 7791, 7799, 7808, 7818, 7829, 7840,
-    7849, 7857, 7869, 7879, 7890, 7902, 7909, 7916, 7923, 7931, 7939, 7948, 7956, 7963, 7972, 7981,
-    7988, 7999, 8010, 8021, 8029, 8037, 8045, 8054, 8062, 8071, 8080, 8088, 8096, 8105, 8113, 8121,
-    8129, 8137, 8149, 8160, 8172, 8184, 8195, 8207, 8219, 8230, 8241, 8252, 8264, 8276, 8288, 8299,
-    8311, 8323, 8335, 8343, 8351, 8360, 8369, 8378, 8388, 8398, 8406, 8417, 8428, 8439, 8450, 8463,
-    8474,
+    564, 577, 590, 603, 616, 629, 642, 654, 666, 678, 691, 703, 713, 724, 734, 745,
+    756, 766, 778, 789, 801, 812, 824, 835, 847, 858, 869, 880, 890, 901, 912, 924,
+    935, 947, 958, 970, 982, 994, 1007, 1019, 1030, 1042, 1055, 1067, 1079, 1091, 1103, 1116,
+    1128, 1141, 1152, 1163, 1174, 1186, 1198, 1210, 1221, 1232, 1244, 1256, 1268, 1279, 1291, 1303,
+    1314, 1325, 1336, 1346, 1357, 1368, 1379, 1390, 1402, 1414, 1426, 1438, 1450, 1462, 1473, 1484,
+    1495, 1507, 1518, 1528, 1535, 1543, 1550, 1558, 1566, 1575, 1583, 1591, 1600, 1608, 1616, 1624,
+    1633, 1641, 1649, 1661, 1674, 1684, 1696, 1708, 1716, 1725, 1733, 1740, 1748, 1757, 1765, 1773,
+    1781, 1789, 1800, 1811, 1823, 1835, 1847, 1858, 1870, 1882, 1895, 1907, 1920, 1933, 1946, 1958,
+    1971, 1984, 1997, 2010, 2023, 2035, 2047, 2059, 2071, 2084, 2097, 2109, 2122, 2135, 2147, 2160,
+    2173, 2185, 2197, 2209, 2221, 2232, 2244, 2256, 2268, 2280, 2292, 2304, 2316, 2328, 2341, 2354,
+    2367, 2380, 2393, 2406, 2418, 2430, 2442, 2453, 2461, 2471, 2481, 2492, 2504, 2515, 2527, 2538,
+    2550, 2562, 2574, 2585, 2597, 2609, 2621, 2633, 2645, 2656, 2667, 2678, 2689, 2701, 2713, 2724,
+    2736, 2748, 2759, 2770, 2780, 2791, 2802, 2813, 2824, 2835, 2846, 2857, 2868, 2880, 2892, 2904,
+    2916, 2928, 2939, 2950, 2961, 2971, 2978, 2986, 2993, 3001, 3009, 3017, 3026, 3034, 3043, 3052,
+    3060, 3068, 3077, 3086, 3094, 3102, 3110, 3118, 3126, 3134, 3142, 3150, 3158, 3168, 3178, 3188,
+    3199, 3211, 3222, 3234, 3246, 3258, 3269, 3281, 3293, 3305, 3317, 3329, 3340, 3351, 3362, 3374,
+    3386, 3397, 3409, 3421, 3432, 3444, 3456, 3467, 3478, 3489, 3500, 3510, 3521, 3532, 3543, 3554,
+    3565, 3576, 3587, 3598, 3610, 3622, 3634, 3646, 3658, 3670, 3681, 3692, 3703, 3713, 3724, 3735,
+    3747, 3760, 3772, 3785, 3798, 3812, 3825, 3837, 3850, 3864, 3877, 3890, 3903, 3917, 3930, 3944,
+    3956, 3969, 3982, 3996, 4009, 4022, 4034, 4047, 4059, 4071, 4084, 4097, 4109, 4122, 4135, 4147,
+    4159, 4171, 4183, 4195, 4207, 4219, 4231, 4244, 4256, 4266, 4277, 4288, 4300, 4312, 4325, 4338,
+    4352, 4365, 4377, 4390, 4404, 4417, 4430, 4443, 4457, 4470, 4484, 4496, 4509, 4523, 4536, 4550,
+    4563, 4576, 4588, 4600, 4612, 4625, 4637, 4650, 4662, 4674, 4686, 4698, 4710, 4722, 4733, 4744,
+    4755, 4767, 4780, 4792, 4805, 4818, 4832, 4845, 4857, 4870, 4884, 4897, 4910, 4923, 4937, 4950,
+    4964, 4976, 4989, 5002, 5016, 5029, 5042, 5054, 5066, 5078, 5091, 5104, 5116, 5129, 5142, 5154,
+    5166, 5178, 5190, 5202, 5215, 5225, 5236, 5246, 5258, 5269, 5281, 5292, 5304, 5315, 5327, 5338,
+    5348, 5359, 5371, 5382, 5394, 5406, 5419, 5431, 5442, 5454, 5467, 5479, 5491, 5503, 5516, 5528,
+    5541, 5552, 5564, 5577, 5589, 5602, 5614, 5626, 5637, 5648, 5659, 5671, 5683, 5694, 5705, 5717,
+    5729, 5740, 5751, 5762, 5773, 5784, 5795, 5806, 5818, 5829, 5839, 5849, 5856, 5864, 5872, 5881,
+    5889, 5896, 5904, 5915, 5926, 5938, 5951, 5963, 5976, 5989, 6002, 6014, 6027, 6040, 6053, 6066,
+    6079, 6091, 6103, 6115, 6128, 6141, 6153, 6166, 6179, 6191, 6204, 6217, 6229, 6241, 6253, 6265,
+    6276, 6288, 6300, 6313, 6326, 6339, 6352, 6365, 6378, 6390, 6402, 6414, 6426, 6438, 6445, 6453,
+    6463, 6473, 6480, 6488, 6495, 6503, 6511, 6519, 6527, 6536, 6545, 6553, 6562, 6570, 6578, 6588,
+    6600, 6608, 6618, 6628, 6635, 6642, 6654, 6667, 6677, 6689, 6699, 6710, 6720, 6730, 6737, 6744,
+    6751, 6760, 6767, 6778, 6788, 6799, 6810, 6817, 6824, 6831, 6839, 6846, 6853, 6860, 6868, 6876,
+    6885, 6893, 6901, 6909, 6918, 6926, 6934, 6942, 6949, 6956, 6964, 6972, 6981, 6989, 6998, 7007,
+    7015, 7023, 7030, 7037, 7044, 7052, 7060, 7069, 7080, 7091, 7103, 7116, 7128, 7141, 7154, 7168,
+    7181, 7193, 7206, 7220, 7233, 7246, 7259, 7273, 7286, 7300, 7312, 7325, 7338, 7352, 7365, 7378,
+    7390, 7402, 7414, 7427, 7440, 7452, 7465, 7478, 7490, 7502, 7514, 7526, 7538, 7550, 7562, 7575,
+    7586, 7597, 7608, 7619, 7626, 7633, 7641, 7649, 7658, 7666, 7674, 7682, 7692, 7700, 7707, 7714,
+    7722, 7730, 7739, 7747, 7755, 7762, 7770, 7780, 7790, 7801, 7811, 7821, 7831, 7842, 7852, 7862,
+    7872, 7882, 7891, 7900, 7909, 7917, 7925, 7933, 7941, 7950, 7960, 7971, 7982, 7994, 8003, 8011,
+    8023, 8033, 8044, 8056, 8063, 8070, 8077, 8085, 8093, 8102, 8110, 8117, 8126, 8135, 8142, 8153,
+    8164, 8175, 8187, 8195, 8203, 8211, 8220, 8228, 8237, 8246, 8254, 8262, 8271, 8279, 8287, 8295,
+    8303, 8315, 8326, 8338, 8350, 8361, 8373, 8385, 8396, 8407, 8418, 8430, 8442, 8454, 8465, 8477,
+    8489, 8501, 8509, 8517, 8526, 8535, 8544, 8554, 8564, 8572, 8583, 8594, 8605, 8616, 8629, 8640,
 };
 
 static const unsigned char distinctive_entry_feature_n[] = {
     7, 9, 8, 8, 8, 8, 8, 8, 8, 10, 11, 11, 12, 13, 12, 13, 12, 13, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 13, 14, 13, 14,
-    12, 12, 12, 13, 13, 13, 12, 13, 13, 13, 12, 13, 13, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 10, 11, 11, 11, 10, 11,
-    12, 11, 12, 11, 12, 11, 11, 11, 10, 11, 11, 12, 11, 12, 11, 12, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 12, 13, 12, 13, 11, 11,
-    11, 12, 12, 12, 11, 11, 12, 12, 12, 11, 12, 12, 11, 11, 11, 10, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11, 12, 11, 10,
-    7, 8, 7, 8, 8, 9, 8, 8, 9, 8, 8, 8, 9, 8, 8, 12, 13, 10, 12, 12, 8, 9, 8, 7, 8, 9, 8, 8, 8, 8, 11, 11,
-    12, 12, 12, 11, 12, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12,
-    12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 11, 8, 10, 10, 11, 12, 11, 12, 11, 12, 12, 12, 11,
-    12, 12, 12, 12, 12, 11, 11, 11, 11, 12, 12, 11, 12, 12, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 11, 11,
-    11, 10, 7, 8, 7, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 11, 12, 11, 12, 12,
-    12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 12, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
-    12, 12, 12, 12, 12, 11, 11, 11, 10, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13,
-    13, 12, 13, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 13, 10, 11, 11, 12, 12, 13, 13, 14, 13, 12, 13, 14, 13,
-    13, 13, 14, 13, 14, 12, 13, 14, 13, 14, 13, 13, 12, 12, 12, 13, 12, 13, 12, 12, 12, 12, 12, 11, 11, 11, 12, 13, 12, 13, 13, 14,
-    13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 13, 11, 10,
-    11, 12, 11, 12, 11, 12, 11, 10, 11, 12, 11, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 13, 12, 13, 11, 12, 13, 12, 13, 12, 12, 11,
-    11, 11, 12, 12, 11, 11, 12, 12, 11, 11, 11, 11, 11, 11, 11, 12, 11, 10, 10, 7, 8, 8, 9, 8, 7, 8, 11, 11, 12, 13, 12, 13,
-    13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 11, 12, 12, 13, 13, 13, 13, 13, 13,
-    12, 12, 12, 12, 7, 8, 10, 10, 7, 8, 7, 8, 8, 8, 8, 9, 9, 8, 9, 8, 8, 10, 12, 8, 10, 10, 7, 7, 12, 13, 10, 12,
-    10, 11, 10, 10, 7, 7, 7, 9, 7, 11, 10, 11, 11, 7, 7, 7, 8, 7, 7, 7, 8, 8, 9, 8, 8, 8, 9, 8, 8, 8, 7, 7,
-    8, 8, 9, 8, 9, 9, 8, 8, 7, 7, 7, 8, 8, 9, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14,
-    12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 13, 11, 11, 11, 11, 7, 7, 8, 8, 9, 8,
-    8, 8, 10, 8, 7, 7, 8, 8, 9, 8, 8, 7, 8, 10, 10, 11, 10, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 9, 10, 11, 11, 9,
-    8, 12, 10, 11, 12, 7, 7, 7, 8, 8, 9, 8, 7, 9, 9, 7, 11, 11, 11, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 8, 8, 8,
-    8, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 12, 12, 12, 11, 12, 12, 12, 8, 8, 9, 9, 9, 10, 10, 8, 11, 11, 11, 11, 13, 11,
-    7,
+    12, 12, 12, 13, 13, 13, 12, 13, 13, 13, 12, 13, 13, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 12, 10, 11, 10, 11, 11,
+    10, 12, 11, 12, 11, 12, 11, 12, 11, 11, 11, 10, 11, 11, 12, 11, 12, 11, 12, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 12, 13, 12,
+    13, 11, 11, 11, 12, 12, 12, 11, 11, 12, 12, 12, 11, 12, 12, 11, 11, 11, 10, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11,
+    12, 11, 10, 7, 8, 7, 8, 8, 9, 8, 8, 9, 8, 8, 8, 9, 8, 8, 12, 13, 10, 12, 12, 8, 9, 8, 7, 8, 9, 8, 8, 8,
+    8, 11, 11, 12, 12, 12, 11, 12, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13,
+    12, 12, 12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 11, 8, 10, 10, 11, 12, 11, 12, 11, 12,
+    12, 12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 11, 12, 12, 11, 12, 12, 11, 11, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12,
+    12, 11, 11, 11, 10, 7, 8, 7, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 10, 11,
+    12, 11, 12, 12, 12, 11, 12, 12, 12, 12, 12, 11, 11, 11, 12, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 11, 10, 11, 11, 11, 11, 11,
+    11, 11, 11, 12, 12, 12, 12, 12, 12, 11, 11, 11, 10, 11, 11, 12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12,
+    13, 13, 14, 13, 13, 12, 13, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 13, 12, 10, 11, 11, 12, 12, 13, 13, 14,
+    13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 14, 13, 14, 13, 13, 12, 12, 12, 13, 12, 13, 12, 12, 12, 12, 12, 12, 11, 11, 11,
+    12, 13, 12, 13, 13, 14, 13, 12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12,
+    12, 12, 12, 13, 10, 11, 10, 12, 11, 12, 11, 12, 11, 12, 11, 10, 11, 12, 11, 12, 12, 13, 12, 11, 12, 13, 12, 12, 12, 13, 12, 13,
+    11, 12, 13, 12, 13, 12, 12, 11, 11, 11, 12, 12, 11, 11, 12, 12, 11, 11, 11, 11, 11, 11, 11, 12, 11, 10, 10, 7, 8, 8, 9, 8,
+    7, 8, 11, 11, 12, 13, 12, 13, 13, 13, 12, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 11,
+    12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 12, 12, 12, 7, 8, 10, 10, 7, 8, 7, 8, 8, 8, 8, 9, 9, 8, 9, 8, 8, 10, 12,
+    8, 10, 10, 7, 7, 12, 13, 10, 12, 10, 11, 10, 10, 7, 7, 7, 9, 7, 11, 10, 11, 11, 7, 7, 7, 8, 7, 7, 7, 8, 8, 9,
+    8, 8, 8, 9, 8, 8, 8, 7, 7, 8, 8, 9, 8, 9, 9, 8, 8, 7, 7, 7, 8, 8, 9, 11, 11, 12, 13, 12, 13, 13, 14, 13,
+    12, 13, 14, 13, 13, 13, 14, 13, 14, 12, 13, 13, 14, 13, 13, 12, 12, 12, 13, 13, 12, 13, 13, 12, 12, 12, 12, 12, 12, 12, 13, 11,
+    11, 11, 11, 7, 7, 8, 8, 9, 8, 8, 8, 10, 8, 7, 7, 8, 8, 9, 8, 8, 7, 8, 10, 10, 11, 10, 10, 10, 11, 10, 10, 10,
+    10, 9, 9, 9, 8, 8, 8, 8, 9, 10, 11, 11, 12, 9, 8, 12, 10, 11, 12, 7, 7, 7, 8, 8, 9, 8, 7, 9, 9, 7, 11, 11,
+    11, 12, 8, 8, 8, 9, 8, 9, 9, 8, 8, 9, 8, 8, 8, 8, 12, 11, 12, 12, 11, 12, 12, 11, 11, 11, 12, 12, 12, 11, 12, 12,
+    12, 8, 8, 9, 9, 9, 10, 10, 8, 11, 11, 11, 11, 13, 11, 7,
 };
 
 static const unsigned short distinctive_feature_ids[] = {
@@ -3390,332 +3436,339 @@ static const unsigned short distinctive_feature_ids[] = {
     59, 77, 91, 1, 4, 15, 16, 18, 19, 20, 22, 56, 59, 77, 89, 91, 1, 4, 15, 16, 18, 19, 20, 22,
     56, 59, 66, 77, 91, 1, 4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 77, 91, 1, 4, 5, 15, 16, 18,
     20, 22, 56, 59, 77, 91, 1, 4, 15, 16, 18, 20, 22, 39, 56, 59, 77, 91, 1, 4, 15, 16, 18, 20,
-    22, 37, 56, 59, 77, 91, 1, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 77, 91, 1, 4, 15, 16, 18,
-    20, 22, 56, 59, 91, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 91, 1, 3, 15, 16, 18, 22, 55, 56,
-    59, 77, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91,
-    7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 7, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 91, 15,
-    16, 18, 22, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22, 43, 55, 56, 59, 64, 67, 79, 91, 15, 16,
-    18, 22, 34, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 34, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18,
-    22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 19, 22, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 55,
-    56, 59, 67, 79, 91, 96, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 1, 4, 15, 16, 18, 20, 22, 40,
-    56, 59, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59,
-    79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91,
-    4, 10, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91,
-    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 79,
-    91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91,
-    4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    89, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59,
-    66, 79, 91, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91,
-    4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89, 91,
-    4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 95, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 7,
-    15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 15,
-    16, 18, 20, 22, 43, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 50, 56, 59, 79, 91, 4, 15, 16,
-    18, 20, 22, 43, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 50, 56, 59, 66, 79, 91, 4, 15, 16,
-    18, 20, 22, 56, 59, 79, 85, 91, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 20,
-    22, 56, 59, 72, 79, 91, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 4, 10, 15, 16, 18, 20, 21, 22,
-    56, 59, 79, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 85, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79,
-    96, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 64, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 34, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 43, 56, 59, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 89, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 66, 79, 91,
-    4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 79, 91, 4, 5, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4,
-    15, 16, 18, 20, 22, 39, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 7, 15,
-    16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 96, 4, 15, 16, 18,
-    22, 42, 56, 59, 79, 91, 14, 17, 28, 78, 86, 90, 93, 14, 17, 28, 78, 83, 86, 90, 93, 17, 28, 45,
-    78, 86, 90, 93, 17, 28, 43, 45, 78, 86, 90, 93, 17, 28, 45, 46, 78, 86, 90, 93, 0, 17, 28, 45,
-    46, 78, 86, 90, 93, 17, 28, 45, 66, 78, 86, 90, 93, 17, 28, 45, 50, 78, 86, 90, 93, 17, 28, 43,
-    45, 50, 78, 86, 90, 93, 17, 28, 45, 72, 78, 86, 90, 93, 17, 21, 28, 45, 78, 86, 90, 93, 17, 19,
-    28, 45, 78, 86, 90, 93, 17, 28, 45, 46, 47, 78, 86, 90, 93, 15, 16, 17, 27, 33, 35, 59, 92, 15,
-    16, 23, 56, 59, 79, 88, 91, 4, 12, 15, 16, 18, 20, 22, 24, 56, 58, 59, 91, 2, 4, 12, 15, 16,
-    18, 24, 40, 56, 57, 58, 59, 91, 12, 15, 16, 23, 24, 56, 58, 59, 62, 91, 2, 4, 12, 15, 16, 18,
-    24, 56, 57, 58, 59, 91, 12, 15, 16, 18, 24, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 23, 56, 59,
-    88, 91, 12, 15, 16, 24, 33, 56, 58, 59, 91, 15, 16, 17, 27, 29, 31, 59, 92, 13, 17, 28, 78, 86,
-    90, 93, 13, 17, 28, 78, 83, 86, 90, 93, 13, 17, 19, 28, 78, 83, 86, 90, 93, 6, 15, 17, 23, 62,
-    78, 90, 91, 15, 16, 23, 56, 59, 79, 88, 92, 1, 15, 16, 23, 56, 59, 88, 92, 15, 16, 23, 56, 59,
-    75, 79, 88, 2, 4, 6, 15, 16, 17, 18, 40, 57, 78, 91, 6, 15, 16, 17, 18, 22, 40, 55, 67, 78,
-    91, 6, 10, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 40, 55, 64, 67, 78,
-    91, 6, 15, 16, 17, 18, 22, 40, 46, 55, 67, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91,
-    4, 6, 7, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 78, 91,
-    4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 64, 78,
-    91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40,
-    64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22,
-    34, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20,
-    22, 30, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 43, 78, 91, 4, 6, 15, 16, 17,
-    18, 20, 22, 34, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 66, 78, 91, 4, 6, 15,
-    16, 17, 18, 20, 22, 25, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 30, 40, 78, 91, 4, 6, 15,
-    16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 10,
-    15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 78, 89, 91, 4,
-    6, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91,
-    4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 50, 78,
-    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 50, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 50,
-    66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 71, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40,
-    44, 78, 91, 0, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40,
-    72, 78, 91, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78, 4, 6, 10, 15, 16, 17, 18, 20, 21, 22,
-    40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 64, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 34,
-    40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 43, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40,
-    78, 89, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 66, 78, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78,
-    80, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40,
-    64, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20,
-    22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18,
-    19, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 50, 78, 91, 4, 5, 6, 15,
-    16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 39, 40, 78, 91, 4, 6, 15, 16,
-    17, 18, 20, 22, 37, 40, 78, 91, 4, 6, 15, 16, 17, 18, 22, 40, 42, 78, 91, 9, 15, 16, 33, 48,
-    56, 78, 91, 2, 4, 15, 16, 18, 48, 56, 57, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4,
-    7, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 10,
-    15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16,
-    18, 20, 22, 48, 56, 64, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 64, 78, 91, 4, 15, 16, 18,
-    20, 22, 34, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 64, 78, 91, 4, 15, 16, 18,
-    20, 22, 34, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20,
-    22, 30, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20,
-    22, 34, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 66, 78, 91, 4, 15, 16, 18, 20,
-    22, 25, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 43,
-    48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 89, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56,
-    78, 89, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 48, 56, 66,
-    78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 66,
-    78, 91, 0, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 72, 78, 91,
-    4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 10, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 15, 16,
-    18, 20, 21, 22, 48, 56, 64, 78, 4, 15, 16, 18, 20, 21, 22, 34, 48, 56, 78, 4, 15, 16, 18, 20,
-    21, 22, 43, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 89, 4, 15, 16, 18, 20, 21, 22,
-    48, 56, 66, 78, 4, 15, 16, 18, 20, 22, 48, 56, 78, 80, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56,
-    78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 64, 78, 91, 4, 15, 16, 18, 19, 20, 22, 34, 48, 56,
-    78, 91, 4, 15, 16, 18, 19, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 78,
-    89, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 66, 78, 91, 4, 5, 15, 16, 18, 20, 22, 48, 56, 78,
-    91, 4, 15, 16, 18, 20, 22, 39, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 37, 48, 56, 78, 91, 4,
-    15, 16, 18, 22, 42, 48, 56, 78, 91, 8, 14, 17, 76, 78, 90, 93, 8, 14, 17, 76, 78, 83, 90, 93,
-    8, 17, 45, 76, 78, 90, 93, 8, 17, 43, 45, 76, 78, 90, 93, 8, 17, 45, 46, 76, 78, 90, 93, 8,
-    17, 45, 66, 76, 78, 90, 93, 8, 17, 43, 45, 66, 76, 78, 90, 93, 8, 17, 45, 50, 76, 78, 90, 93,
-    8, 17, 43, 45, 50, 76, 78, 90, 93, 8, 17, 45, 46, 50, 76, 78, 90, 93, 8, 17, 45, 73, 76, 78,
-    90, 93, 8, 17, 41, 45, 76, 78, 90, 93, 8, 17, 41, 43, 45, 76, 78, 90, 93, 8, 17, 41, 45, 46,
-    76, 78, 90, 93, 0, 8, 17, 45, 76, 78, 90, 93, 8, 17, 21, 45, 76, 78, 90, 93, 8, 17, 19, 45,
-    76, 78, 90, 93, 9, 15, 16, 33, 56, 59, 79, 92, 1, 15, 16, 33, 35, 56, 59, 92, 1, 9, 15, 16,
-    33, 56, 59, 92, 15, 16, 33, 35, 56, 59, 79, 92, 15, 16, 23, 56, 59, 79, 87, 92, 1, 15, 16, 23,
-    56, 59, 87, 92, 2, 4, 15, 16, 17, 18, 57, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91,
-    4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4,
-    15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 15,
-    16, 17, 18, 20, 22, 34, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 64, 78, 82, 91, 4, 15,
-    16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 30, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 34, 43, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 34, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 34, 66, 78, 82, 91, 4, 15, 16,
-    17, 18, 20, 22, 30, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18,
-    20, 22, 78, 82, 89, 91, 4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20,
-    22, 43, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 66, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20,
-    22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
-    50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50,
-    66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 71, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 44, 78,
-    82, 91, 0, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 72, 78, 82, 91,
-    4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 10, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 15, 16,
-    17, 18, 20, 21, 22, 64, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 34, 78, 82, 4, 15, 16, 17, 18,
-    20, 21, 22, 43, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 89, 4, 15, 16, 17, 18, 20, 21,
-    22, 66, 78, 82, 4, 15, 16, 17, 18, 20, 22, 78, 80, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78,
-    82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 34, 78,
-    82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82,
-    89, 91, 4, 15, 16, 17, 18, 19, 20, 22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 50, 78,
-    82, 91, 4, 5, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 39, 78, 82, 91,
-    4, 15, 16, 17, 18, 20, 22, 37, 78, 82, 91, 4, 15, 16, 17, 18, 22, 42, 78, 82, 91, 2, 4, 15,
-    16, 17, 18, 27, 57, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 92, 4, 15, 16,
-    17, 18, 20, 22, 27, 34, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 92,
-    4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77,
-    92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34,
-    43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22,
-    27, 34, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 7,
-    15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 77, 92,
-    4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59,
-    77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25,
-    27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 30, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 43, 59, 77, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 92, 4, 7, 15, 16, 17,
-    18, 20, 22, 27, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 92, 4, 15, 16,
-    17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 15,
-    16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 44, 59, 77, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 59, 72, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 92, 4,
-    5, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92,
-    2, 4, 15, 16, 18, 56, 57, 59, 79, 92, 1, 2, 4, 15, 16, 18, 56, 57, 59, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 77, 92,
-    1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 77,
-    92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 43,
-    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22,
-    34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 7, 15, 16,
-    18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 77, 92,
-    1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59,
-    64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25,
-    34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18,
-    20, 22, 25, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 56, 59, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 89, 92, 1, 4, 15, 16,
-    18, 20, 22, 43, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 66, 77, 92, 1, 4, 15,
-    16, 18, 20, 22, 43, 56, 59, 66, 77, 92, 0, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4,
-    15, 16, 18, 20, 22, 56, 59, 72, 77, 92, 1, 4, 5, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4,
-    15, 16, 18, 20, 22, 39, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 37, 56, 59, 77, 92, 1, 3,
-    15, 16, 18, 22, 55, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16,
-    18, 20, 22, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 7, 15,
-    16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 64,
-    92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56,
-    59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 30,
-    34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20,
-    22, 34, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 89, 92, 1, 4, 15,
-    16, 18, 20, 22, 34, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 66, 92,
-    1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 64,
-    92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40,
-    56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22,
-    25, 40, 56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22, 30, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
-    22, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18,
-    20, 22, 40, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 89, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 15,
-    16, 18, 20, 22, 40, 43, 56, 59, 66, 92, 0, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4,
-    15, 16, 18, 20, 22, 40, 56, 59, 72, 92, 1, 4, 5, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4,
-    15, 16, 18, 20, 22, 39, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 4,
-    7, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 92, 15, 16,
-    18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22,
-    43, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 43, 55,
-    56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 34, 43, 55,
-    56, 59, 67, 79, 92, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59,
-    79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92,
-    4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79,
-    92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92,
-    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79,
-    92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79,
-    89, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59,
-    66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64,
-    79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56,
-    59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 43,
-    56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 30, 56,
-    59, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89,
-    92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89,
-    92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 95, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4,
-    7, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 92, 4,
-    15, 16, 18, 20, 22, 56, 59, 79, 85, 92, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 15, 16,
-    18, 20, 22, 56, 59, 72, 79, 92, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 92, 4, 5, 15, 16, 18,
-    20, 22, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 37,
-    56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59,
-    79, 92, 96, 4, 15, 16, 18, 22, 42, 56, 59, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 92, 8,
-    13, 17, 76, 78, 90, 93, 8, 13, 17, 76, 78, 83, 90, 93, 15, 16, 17, 27, 33, 35, 59, 91, 6, 15,
-    17, 23, 33, 38, 78, 90, 91, 15, 16, 17, 23, 27, 59, 88, 92, 13, 17, 28, 76, 78, 90, 93, 13, 17,
-    28, 76, 78, 83, 90, 93, 2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22,
-    27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22,
-    27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91, 4, 10, 15, 16, 17, 18, 20,
-    22, 27, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 43, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 10, 15, 16,
-    17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 91, 4, 15,
-    16, 17, 18, 20, 22, 27, 34, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 91,
-    4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59, 77,
-    91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89,
-    91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59,
-    77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27,
-    59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22,
-    27, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20,
-    22, 27, 50, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 44, 59, 77, 91, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 59, 72, 77, 91, 4, 15, 16, 17, 18, 20, 21, 22, 27, 59, 77, 4, 15, 16, 17, 18, 20,
-    22, 27, 59, 77, 80, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 19,
-    20, 22, 27, 59, 64, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17,
-    18, 19, 20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 89, 91, 4, 15,
-    16, 17, 18, 19, 20, 22, 27, 59, 66, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 50, 59, 77, 91,
-    4, 5, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 91,
-    4, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 91, 2, 4, 15, 16, 17, 18, 27, 39, 57, 59, 77, 91,
-    17, 28, 54, 78, 86, 90, 93, 17, 28, 54, 78, 83, 86, 90, 93, 4, 15, 16, 17, 18, 20, 22, 27, 59,
-    91, 4, 15, 16, 17, 18, 22, 27, 42, 59, 91, 14, 17, 28, 76, 78, 90, 93, 14, 17, 28, 76, 78, 83,
-    90, 93, 17, 28, 45, 76, 78, 90, 93, 17, 28, 43, 45, 76, 78, 90, 93, 17, 28, 45, 46, 76, 78, 90,
-    93, 17, 28, 45, 66, 76, 78, 90, 93, 17, 28, 45, 50, 76, 78, 90, 93, 17, 28, 43, 45, 50, 76, 78,
-    90, 93, 17, 28, 45, 46, 50, 76, 78, 90, 93, 17, 28, 41, 45, 76, 78, 90, 93, 17, 28, 41, 43, 45,
-    76, 78, 90, 93, 15, 16, 17, 27, 31, 59, 65, 92, 15, 16, 23, 48, 56, 78, 88, 91, 4, 15, 16, 18,
-    20, 22, 24, 49, 58, 91, 2, 4, 15, 16, 18, 24, 40, 49, 57, 58, 78, 91, 15, 16, 23, 24, 49, 58,
-    62, 91, 2, 4, 15, 16, 18, 24, 49, 57, 58, 91, 15, 16, 18, 24, 49, 55, 57, 58, 74, 91, 15, 16,
-    24, 33, 49, 58, 91, 17, 28, 61, 76, 78, 90, 93, 4, 12, 15, 16, 18, 20, 22, 24, 56, 58, 59, 92,
-    2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 92, 12, 15, 16, 23, 24, 56, 58, 59, 62, 92, 2,
-    4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 92, 3, 15, 16, 18, 22, 55, 56, 59, 79, 91, 3, 6, 15,
-    16, 17, 18, 22, 40, 55, 78, 91, 3, 15, 16, 18, 22, 48, 55, 56, 78, 91, 3, 15, 16, 18, 22, 55,
-    56, 59, 79, 92, 11, 17, 54, 78, 86, 90, 93, 8, 17, 60, 78, 86, 90, 93, 8, 17, 60, 76, 78, 90,
-    93, 9, 15, 16, 32, 33, 56, 58, 59, 91, 8, 17, 61, 76, 78, 90, 93, 3, 15, 16, 17, 18, 22, 27,
-    55, 59, 77, 92, 15, 16, 18, 55, 56, 57, 59, 74, 79, 91, 1, 15, 16, 18, 55, 56, 57, 59, 74, 77,
-    91, 4, 15, 16, 18, 20, 22, 32, 56, 58, 59, 91, 11, 14, 17, 78, 86, 90, 93, 11, 17, 45, 78, 86,
-    90, 93, 17, 28, 61, 78, 86, 90, 93, 17, 28, 61, 78, 83, 86, 90, 93, 11, 17, 61, 78, 86, 90, 93,
-    11, 17, 61, 76, 78, 90, 93, 11, 17, 54, 76, 78, 90, 93, 11, 17, 43, 54, 76, 78, 90, 93, 11, 17,
-    50, 54, 76, 78, 90, 93, 11, 17, 43, 50, 54, 76, 78, 90, 93, 11, 17, 54, 76, 78, 84, 90, 93, 15,
-    16, 23, 56, 59, 62, 79, 91, 1, 15, 16, 23, 56, 59, 62, 91, 15, 16, 23, 32, 56, 58, 59, 88, 91,
-    15, 16, 23, 56, 59, 79, 87, 91, 1, 15, 16, 23, 56, 59, 87, 91, 15, 16, 17, 23, 27, 59, 88, 91,
-    8, 14, 17, 78, 86, 90, 93, 8, 17, 45, 78, 86, 90, 93, 8, 17, 43, 45, 78, 86, 90, 93, 8, 17,
-    45, 50, 78, 86, 90, 93, 8, 17, 43, 45, 50, 78, 86, 90, 93, 8, 17, 45, 78, 84, 86, 90, 93, 0,
-    8, 17, 45, 50, 78, 86, 90, 93, 6, 15, 17, 23, 33, 36, 78, 90, 91, 15, 16, 17, 27, 29, 31, 59,
-    91, 15, 16, 17, 23, 27, 59, 63, 92, 11, 13, 17, 78, 86, 90, 93, 17, 52, 53, 78, 86, 90, 93, 11,
-    17, 52, 78, 86, 90, 93, 11, 17, 43, 52, 78, 86, 90, 93, 11, 17, 50, 52, 78, 86, 90, 93, 11, 17,
-    43, 50, 52, 78, 86, 90, 93, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20,
-    22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92, 4, 7, 15, 16, 17, 18,
-    20, 22, 27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 7, 15, 16,
-    17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 64, 92, 4,
-    15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92,
-    4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34,
-    40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27,
-    34, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 89, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 34, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 66, 92, 4, 15,
-    16, 17, 18, 20, 22, 25, 27, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 59, 64, 92, 4,
-    15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59,
-    66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27,
-    40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27,
-    40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22,
-    27, 40, 59, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 89, 92, 4, 15, 16, 17, 18, 20,
-    22, 27, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66, 92, 4, 15, 16, 17, 18,
-    20, 22, 27, 40, 43, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 71, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 40, 44, 59, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 40, 59, 72, 92, 4, 5, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 15, 16, 17,
-    18, 20, 22, 27, 39, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 7, 15, 16,
-    17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 15, 16, 17, 18, 22, 27, 40, 42, 59, 92, 6, 15, 16, 17,
-    18, 40, 55, 57, 74, 78, 91, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 91, 4, 15, 16, 17, 18, 22,
-    27, 40, 42, 59, 91, 8, 13, 17, 78, 86, 90, 93, 17, 51, 52, 78, 86, 90, 93, 17, 43, 51, 52, 78,
-    86, 90, 93, 17, 50, 51, 52, 78, 86, 90, 93, 17, 43, 50, 51, 52, 78, 86, 90, 93, 6, 15, 17, 23,
-    78, 88, 90, 91, 15, 16, 33, 35, 48, 56, 78, 91, 15, 16, 23, 48, 56, 62, 78, 91, 15, 16, 18, 48,
-    55, 56, 57, 74, 78, 91, 15, 16, 23, 48, 56, 78, 87, 91, 11, 14, 17, 76, 78, 90, 93, 11, 17, 45,
-    76, 78, 90, 93, 11, 17, 43, 45, 76, 78, 90, 93, 11, 17, 45, 50, 76, 78, 90, 93, 11, 17, 43, 45,
-    50, 76, 78, 90, 93, 11, 17, 45, 76, 78, 84, 90, 93, 11, 17, 19, 45, 76, 78, 90, 93, 17, 28, 60,
-    76, 78, 90, 93, 9, 15, 16, 17, 27, 33, 59, 92, 2, 4, 6, 15, 16, 17, 18, 57, 78, 91, 6, 15,
-    16, 17, 18, 22, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 55, 64, 67, 78, 91, 4, 6, 15, 16, 17,
-    18, 20, 22, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 64, 78, 91, 2, 4, 15, 16, 18, 40, 57, 78,
-    81, 91, 6, 15, 16, 17, 18, 55, 57, 74, 78, 91, 15, 16, 18, 55, 57, 74, 78, 81, 91, 2, 4, 15,
-    16, 18, 57, 78, 81, 91, 4, 15, 16, 18, 22, 42, 78, 81, 91, 8, 13, 17, 78, 86, 90, 93, 94, 15,
-    16, 17, 23, 78, 82, 87, 91, 15, 16, 17, 23, 27, 59, 87, 91, 6, 15, 16, 17, 23, 78, 87, 91, 6,
-    15, 16, 17, 23, 34, 78, 87, 91, 6, 15, 16, 17, 19, 23, 34, 78, 87, 91, 15, 16, 17, 18, 27, 55,
-    57, 59, 74, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 92, 15, 16, 23, 32, 56, 58, 59, 62,
-    91, 11, 13, 17, 78, 86, 90, 93, 94, 4, 12, 15, 16, 18, 22, 24, 42, 56, 58, 59, 91, 15, 16, 18,
-    55, 56, 57, 59, 74, 79, 92, 1, 15, 16, 18, 55, 56, 57, 59, 74, 77, 92, 1, 15, 16, 18, 43, 55,
-    56, 57, 59, 74, 77, 92, 11, 13, 17, 76, 78, 90, 93, 17, 51, 52, 76, 78, 90, 93, 11, 17, 52, 76,
-    78, 90, 93, 11, 17, 43, 52, 76, 78, 90, 93, 11, 17, 50, 52, 76, 78, 90, 93, 11, 17, 43, 50, 52,
-    76, 78, 90, 93, 6, 15, 16, 17, 33, 35, 78, 91, 8, 17, 61, 78, 86, 90, 93, 6, 15, 17, 23, 33,
-    38, 78, 90, 92, 6, 15, 17, 23, 40, 62, 78, 90, 91, 17, 52, 53, 76, 78, 90, 93, 15, 16, 17, 18,
-    27, 55, 57, 59, 74, 77, 91, 3, 15, 16, 17, 18, 22, 27, 55, 59, 77, 91, 15, 16, 17, 18, 22, 27,
-    55, 59, 67, 77, 91, 15, 16, 29, 31, 56, 59, 79, 92, 1, 15, 16, 29, 31, 56, 59, 92, 15, 16, 17,
-    27, 31, 59, 65, 91, 12, 15, 16, 24, 33, 56, 58, 59, 92, 9, 15, 16, 17, 33, 78, 82, 91, 15, 16,
-    23, 32, 56, 58, 59, 87, 91, 15, 16, 23, 32, 56, 58, 59, 87, 92, 15, 16, 17, 26, 27, 31, 59, 92,
-    15, 16, 17, 23, 27, 59, 62, 91, 6, 15, 17, 23, 40, 78, 88, 90, 91, 15, 16, 26, 31, 56, 59, 79,
-    92, 15, 16, 17, 26, 27, 31, 59, 91, 8, 13, 17, 76, 78, 90, 93, 94, 11, 13, 17, 76, 78, 90, 93,
-    94, 4, 15, 16, 17, 18, 20, 22, 27, 59, 68, 77, 92, 4, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92,
-    4, 7, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 91,
-    4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 69, 78, 91, 4,
-    6, 15, 16, 17, 18, 20, 21, 22, 40, 69, 78, 4, 15, 16, 18, 20, 22, 48, 56, 69, 78, 91, 4, 15,
-    16, 18, 20, 21, 22, 48, 56, 69, 78, 4, 15, 16, 17, 18, 20, 22, 69, 78, 82, 91, 4, 15, 16, 17,
-    18, 20, 22, 27, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 92, 1, 4, 15, 16,
-    18, 20, 22, 40, 56, 59, 69, 92, 4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 92, 4, 7, 15, 16, 18,
-    20, 22, 56, 59, 69, 79, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 69, 77, 91, 4, 15, 16, 17, 18,
-    20, 22, 27, 40, 59, 69, 92, 9, 15, 16, 17, 27, 33, 59, 91, 6, 9, 15, 16, 17, 33, 78, 91, 6,
-    9, 15, 16, 17, 33, 64, 78, 91, 6, 9, 15, 16, 17, 33, 43, 78, 91, 6, 9, 15, 16, 17, 33, 78,
-    89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 92, 4, 15, 16, 17, 18, 22, 27, 42, 59, 92, 15, 16,
-    17, 23, 27, 59, 87, 92, 15, 16, 18, 32, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 18, 22, 55, 56,
-    59, 67, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 91, 4, 15, 16, 18, 22, 42, 56, 59, 70,
-    79, 91, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70,
-    79, 92, 15, 16, 33, 35, 78, 81, 91,
+    22, 37, 56, 59, 77, 91, 1, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 77, 91, 1, 2, 4, 15, 16,
+    18, 56, 57, 59, 77, 91, 94, 1, 4, 15, 16, 18, 20, 22, 56, 59, 91, 1, 2, 4, 15, 16, 18, 40,
+    56, 57, 59, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 91, 1, 3, 15, 16, 18, 22, 55, 56, 59, 77,
+    91, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 1, 15,
+    16, 18, 22, 55, 56, 59, 67, 77, 91, 94, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 7, 15, 16,
+    18, 22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22,
+    43, 55, 56, 59, 64, 67, 79, 91, 15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 34,
+    43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79, 91, 15, 16, 18, 19, 22, 55,
+    56, 59, 67, 79, 91, 15, 16, 18, 22, 55, 56, 59, 67, 79, 91, 97, 4, 15, 16, 18, 20, 22, 56, 59,
+    79, 91, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 79, 91,
+    4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 91, 4,
+    10, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 64, 79, 91, 4, 15,
+    16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 91, 4,
+    15, 16, 18, 20, 22, 43, 56, 59, 64, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7,
+    15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4,
+    10, 15, 16, 18, 20, 22, 34, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 79, 91, 4,
+    15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4,
+    7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91,
+    4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 91,
+    4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 10, 15, 16, 18, 20, 22, 56, 59, 79, 89, 91, 4, 15,
+    16, 18, 20, 22, 43, 56, 59, 79, 89, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 91, 96, 4, 15, 16,
+    18, 20, 22, 56, 59, 66, 79, 91, 4, 7, 15, 16, 18, 20, 22, 56, 59, 66, 79, 91, 4, 10, 15, 16,
+    18, 20, 22, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 91, 4, 15, 16, 18,
+    20, 22, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 43, 50, 56, 59, 79, 91, 4, 15, 16, 18, 20,
+    22, 50, 56, 59, 66, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 79, 85, 91, 0, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 56, 59, 72, 79, 91, 4, 15, 16, 18, 20, 21, 22, 56,
+    59, 79, 4, 10, 15, 16, 18, 20, 21, 22, 56, 59, 79, 4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 85,
+    4, 15, 16, 18, 20, 21, 22, 56, 59, 79, 97, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 91, 4, 15,
+    16, 18, 19, 20, 22, 56, 59, 64, 79, 91, 4, 15, 16, 18, 19, 20, 22, 34, 56, 59, 79, 91, 4, 15,
+    16, 18, 19, 20, 22, 43, 56, 59, 79, 91, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 89, 91, 4, 15,
+    16, 18, 19, 20, 22, 56, 59, 66, 79, 91, 4, 15, 16, 18, 19, 20, 22, 50, 56, 59, 79, 91, 4, 5,
+    15, 16, 18, 20, 22, 56, 59, 79, 91, 4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 91, 4, 15, 16, 18,
+    20, 22, 37, 56, 59, 79, 91, 4, 7, 15, 16, 18, 20, 22, 37, 56, 59, 79, 91, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 91, 97, 4, 15, 16, 18, 22, 42, 56, 59, 79, 91, 14, 17, 28, 78, 86, 90, 93, 14,
+    17, 28, 78, 83, 86, 90, 93, 17, 28, 45, 78, 86, 90, 93, 17, 28, 43, 45, 78, 86, 90, 93, 17, 28,
+    45, 46, 78, 86, 90, 93, 0, 17, 28, 45, 46, 78, 86, 90, 93, 17, 28, 45, 66, 78, 86, 90, 93, 17,
+    28, 45, 50, 78, 86, 90, 93, 17, 28, 43, 45, 50, 78, 86, 90, 93, 17, 28, 45, 72, 78, 86, 90, 93,
+    17, 21, 28, 45, 78, 86, 90, 93, 17, 19, 28, 45, 78, 86, 90, 93, 17, 28, 45, 46, 47, 78, 86, 90,
+    93, 15, 16, 17, 27, 33, 35, 59, 92, 15, 16, 23, 56, 59, 79, 88, 91, 4, 12, 15, 16, 18, 20, 22,
+    24, 56, 58, 59, 91, 2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 91, 12, 15, 16, 23, 24, 56,
+    58, 59, 62, 91, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 91, 12, 15, 16, 18, 24, 55, 56, 57,
+    58, 59, 74, 91, 1, 15, 16, 23, 56, 59, 88, 91, 12, 15, 16, 24, 33, 56, 58, 59, 91, 15, 16, 17,
+    27, 29, 31, 59, 92, 13, 17, 28, 78, 86, 90, 93, 13, 17, 28, 78, 83, 86, 90, 93, 13, 17, 19, 28,
+    78, 83, 86, 90, 93, 6, 15, 17, 23, 62, 78, 90, 91, 15, 16, 23, 56, 59, 79, 88, 92, 1, 15, 16,
+    23, 56, 59, 88, 92, 15, 16, 23, 56, 59, 75, 79, 88, 2, 4, 6, 15, 16, 17, 18, 40, 57, 78, 91,
+    6, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6, 10, 15, 16, 17, 18, 22, 40, 55, 67, 78, 91, 6,
+    15, 16, 17, 18, 22, 40, 55, 64, 67, 78, 91, 6, 15, 16, 17, 18, 22, 40, 46, 55, 67, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 7, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6,
+    10, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 64, 78, 91,
+    4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 64,
+    78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 78, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 34,
+    40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 30, 34, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22,
+    34, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 34, 40, 78, 89, 91, 4, 6, 15, 16, 17, 18,
+    20, 22, 34, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 25, 40, 78, 91, 4, 6, 15, 16, 17,
+    18, 20, 22, 30, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17,
+    18, 20, 22, 40, 78, 89, 91, 4, 6, 10, 15, 16, 17, 18, 20, 22, 40, 78, 89, 91, 4, 6, 15, 16,
+    17, 18, 20, 22, 40, 43, 78, 89, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 10,
+    15, 16, 17, 18, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 66, 78, 91, 4,
+    6, 15, 16, 17, 18, 20, 22, 40, 50, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 43, 50, 78, 91,
+    4, 6, 15, 16, 17, 18, 20, 22, 40, 50, 66, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 71, 78,
+    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 44, 78, 91, 0, 4, 6, 15, 16, 17, 18, 20, 22, 40, 78,
+    91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 72, 78, 91, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78,
+    4, 6, 10, 15, 16, 17, 18, 20, 21, 22, 40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 64, 78,
+    4, 6, 15, 16, 17, 18, 20, 21, 22, 34, 40, 78, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 43, 78,
+    4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 78, 89, 4, 6, 15, 16, 17, 18, 20, 21, 22, 40, 66, 78,
+    4, 6, 15, 16, 17, 18, 20, 22, 40, 78, 80, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 78, 91,
+    4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 64, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 34, 40,
+    78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 43, 78, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22,
+    40, 78, 89, 91, 4, 6, 15, 16, 17, 18, 19, 20, 22, 40, 66, 78, 91, 4, 6, 15, 16, 17, 18, 19,
+    20, 22, 40, 50, 78, 91, 4, 5, 6, 15, 16, 17, 18, 20, 22, 40, 78, 91, 4, 6, 15, 16, 17, 18,
+    20, 22, 39, 40, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 37, 40, 78, 91, 4, 6, 15, 16, 17, 18,
+    22, 40, 42, 78, 91, 9, 15, 16, 33, 48, 56, 78, 91, 2, 4, 15, 16, 18, 48, 56, 57, 78, 91, 4,
+    15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 7, 15, 16,
+    18, 20, 22, 43, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 10, 15, 16, 18,
+    20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 64, 78, 91, 4, 10, 15, 16, 18, 20,
+    22, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22,
+    43, 48, 56, 64, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 78, 91, 4, 10, 15, 16, 18, 20, 22,
+    34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 34, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34,
+    43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 34, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 34,
+    48, 56, 66, 78, 91, 4, 15, 16, 18, 20, 22, 25, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 30, 48,
+    56, 78, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 48, 56, 78, 89,
+    91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 78, 89, 91, 4, 15, 16, 18, 20, 22, 43, 48, 56, 78, 89,
+    91, 4, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91, 4, 10, 15, 16, 18, 20, 22, 48, 56, 66, 78, 91,
+    4, 15, 16, 18, 20, 22, 43, 48, 56, 66, 78, 91, 0, 4, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4,
+    15, 16, 18, 20, 22, 48, 56, 72, 78, 91, 4, 15, 16, 18, 20, 21, 22, 48, 56, 78, 4, 10, 15, 16,
+    18, 20, 21, 22, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48, 56, 64, 78, 4, 15, 16, 18, 20, 21,
+    22, 34, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 43, 48, 56, 78, 4, 15, 16, 18, 20, 21, 22, 48,
+    56, 78, 89, 4, 15, 16, 18, 20, 21, 22, 48, 56, 66, 78, 4, 15, 16, 18, 20, 22, 48, 56, 78, 80,
+    91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 64, 78, 91,
+    4, 15, 16, 18, 19, 20, 22, 34, 48, 56, 78, 91, 4, 15, 16, 18, 19, 20, 22, 43, 48, 56, 78, 91,
+    4, 15, 16, 18, 19, 20, 22, 48, 56, 78, 89, 91, 4, 15, 16, 18, 19, 20, 22, 48, 56, 66, 78, 91,
+    4, 5, 15, 16, 18, 20, 22, 48, 56, 78, 91, 4, 15, 16, 18, 20, 22, 39, 48, 56, 78, 91, 4, 15,
+    16, 18, 20, 22, 37, 48, 56, 78, 91, 4, 15, 16, 18, 22, 42, 48, 56, 78, 91, 8, 14, 17, 76, 78,
+    90, 93, 8, 14, 17, 76, 78, 83, 90, 93, 8, 17, 45, 76, 78, 90, 93, 8, 17, 43, 45, 76, 78, 90,
+    93, 8, 17, 45, 46, 76, 78, 90, 93, 8, 17, 45, 66, 76, 78, 90, 93, 8, 17, 43, 45, 66, 76, 78,
+    90, 93, 8, 17, 45, 50, 76, 78, 90, 93, 8, 17, 43, 45, 50, 76, 78, 90, 93, 8, 17, 45, 46, 50,
+    76, 78, 90, 93, 8, 17, 45, 73, 76, 78, 90, 93, 8, 17, 41, 45, 76, 78, 90, 93, 8, 17, 41, 43,
+    45, 76, 78, 90, 93, 8, 17, 41, 45, 46, 76, 78, 90, 93, 0, 8, 17, 45, 76, 78, 90, 93, 8, 17,
+    21, 45, 76, 78, 90, 93, 8, 17, 19, 45, 76, 78, 90, 93, 9, 15, 16, 33, 56, 59, 79, 92, 1, 15,
+    16, 33, 35, 56, 59, 92, 1, 9, 15, 16, 33, 56, 59, 92, 15, 16, 33, 35, 56, 59, 79, 92, 15, 16,
+    23, 56, 59, 79, 87, 92, 1, 15, 16, 23, 56, 59, 87, 92, 2, 4, 15, 16, 17, 18, 57, 78, 82, 91,
+    15, 16, 17, 18, 55, 57, 74, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16,
+    17, 18, 20, 22, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18,
+    20, 22, 64, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 34, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 64, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 34, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    30, 34, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 34, 43, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    34, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 34, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22,
+    30, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 78, 82,
+    89, 91, 4, 10, 15, 16, 17, 18, 20, 22, 78, 82, 89, 91, 4, 15, 16, 17, 18, 20, 22, 43, 78, 82,
+    89, 91, 4, 15, 16, 17, 18, 20, 22, 66, 78, 82, 91, 4, 10, 15, 16, 17, 18, 20, 22, 66, 78, 82,
+    91, 4, 15, 16, 17, 18, 20, 22, 43, 66, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50, 78, 82, 91,
+    4, 15, 16, 17, 18, 20, 22, 43, 50, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 50, 66, 78, 82, 91,
+    4, 15, 16, 17, 18, 20, 22, 71, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 44, 78, 82, 91, 0, 4,
+    15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 72, 78, 82, 91, 4, 15, 16, 17,
+    18, 20, 21, 22, 78, 82, 4, 10, 15, 16, 17, 18, 20, 21, 22, 78, 82, 4, 15, 16, 17, 18, 20, 21,
+    22, 64, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 34, 78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 43,
+    78, 82, 4, 15, 16, 17, 18, 20, 21, 22, 78, 82, 89, 4, 15, 16, 17, 18, 20, 21, 22, 66, 78, 82,
+    4, 15, 16, 17, 18, 20, 22, 78, 80, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 64, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 34, 78, 82, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 43, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 78, 82, 89, 91, 4, 15,
+    16, 17, 18, 19, 20, 22, 66, 78, 82, 91, 4, 15, 16, 17, 18, 19, 20, 22, 50, 78, 82, 91, 4, 5,
+    15, 16, 17, 18, 20, 22, 78, 82, 91, 4, 15, 16, 17, 18, 20, 22, 39, 78, 82, 91, 4, 15, 16, 17,
+    18, 20, 22, 37, 78, 82, 91, 4, 15, 16, 17, 18, 22, 42, 78, 82, 91, 2, 4, 15, 16, 17, 18, 27,
+    57, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27,
+    59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22,
+    27, 34, 59, 64, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 92, 4, 15, 16, 17,
+    18, 20, 22, 27, 43, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15,
+    16, 17, 18, 20, 22, 27, 34, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 43, 59, 77, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 43, 59,
+    77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    34, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18,
+    20, 22, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 77, 92, 4, 15, 16, 17,
+    18, 20, 22, 25, 27, 59, 64, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 59, 77, 92, 4, 15,
+    16, 17, 18, 20, 22, 25, 27, 34, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 43, 59, 77,
+    92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59,
+    77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 43, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43,
+    59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27,
+    59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 92, 4, 15, 16, 17, 18, 20, 22,
+    27, 59, 66, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20,
+    22, 27, 43, 59, 66, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 44, 59, 77, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 59, 72, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 92, 4, 5, 15, 16, 17,
+    18, 20, 22, 27, 59, 77, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 92, 4, 15, 16, 17, 18,
+    20, 22, 27, 37, 59, 77, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 59, 77, 92, 2, 4, 15, 16,
+    17, 18, 27, 57, 59, 77, 92, 94, 2, 4, 15, 16, 18, 56, 57, 59, 79, 92, 1, 2, 4, 15, 16, 18,
+    56, 57, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 34, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 64, 77, 92, 1, 4, 15,
+    16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 92, 1, 4,
+    7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 56, 59, 77,
+    92, 1, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 34, 56, 59,
+    77, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    34, 56, 59, 66, 77, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16,
+    18, 20, 22, 25, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 77, 92, 1, 4, 15,
+    16, 18, 20, 22, 25, 34, 56, 59, 64, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 77, 92,
+    1, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 43, 56,
+    59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 25, 56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 30,
+    56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56,
+    59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 77, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    56, 59, 66, 77, 92, 1, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 77, 92, 0, 1, 4, 15, 16, 18,
+    20, 22, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 72, 77, 92, 1, 4, 5, 15, 16, 18,
+    20, 22, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20, 22, 39, 56, 59, 77, 92, 1, 4, 15, 16, 18, 20,
+    22, 37, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 56, 57, 59, 77, 92, 94, 1, 3, 15, 16, 18, 22,
+    55, 56, 59, 77, 92, 1, 2, 4, 15, 16, 18, 40, 56, 57, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40,
+    56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40,
+    43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 64, 92, 1, 4, 7, 15, 16, 18, 20, 22,
+    40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 34, 40, 56, 59, 64, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 64, 92, 1, 4, 15,
+    16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 92, 1, 4,
+    7, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 30, 34, 40, 56, 59,
+    92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 34, 40, 56,
+    59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22,
+    34, 40, 56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 34, 40, 56, 59, 66, 92, 1, 4, 15, 16,
+    18, 20, 22, 25, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59, 64, 92, 1, 4, 15,
+    16, 18, 20, 22, 25, 34, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 34, 40, 56, 59, 66, 92,
+    1, 4, 15, 16, 18, 20, 22, 25, 40, 43, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 25, 40, 56, 59,
+    66, 92, 1, 4, 15, 16, 18, 20, 22, 30, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56,
+    59, 92, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 89, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56,
+    59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40, 43, 56, 59, 89, 92, 1, 4, 15, 16, 18, 20, 22, 40,
+    56, 59, 66, 92, 1, 4, 7, 15, 16, 18, 20, 22, 40, 56, 59, 66, 92, 1, 4, 15, 16, 18, 20, 22,
+    40, 43, 56, 59, 66, 92, 0, 1, 4, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
+    22, 40, 56, 59, 72, 92, 1, 4, 5, 15, 16, 18, 20, 22, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20,
+    22, 39, 40, 56, 59, 92, 1, 4, 15, 16, 18, 20, 22, 37, 40, 56, 59, 92, 1, 4, 7, 15, 16, 18,
+    20, 22, 37, 40, 56, 59, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 92, 1, 15, 16, 18, 22, 55, 56,
+    59, 67, 77, 92, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 1, 15, 16, 18, 22, 55, 56, 59, 67, 77,
+    92, 94, 7, 15, 16, 18, 22, 55, 56, 59, 67, 79, 92, 7, 15, 16, 18, 22, 43, 55, 56, 59, 67, 79,
+    92, 15, 16, 18, 22, 55, 56, 59, 64, 67, 79, 92, 15, 16, 18, 22, 43, 55, 56, 59, 64, 67, 79, 92,
+    15, 16, 18, 22, 34, 55, 56, 59, 67, 79, 92, 15, 16, 18, 22, 34, 43, 55, 56, 59, 67, 79, 92, 15,
+    16, 18, 22, 43, 55, 56, 59, 67, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16,
+    18, 20, 22, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22,
+    34, 56, 59, 64, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20,
+    22, 43, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20,
+    22, 34, 56, 59, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 30, 34, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 34, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20,
+    22, 34, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 79, 89, 92, 4, 15, 16, 18,
+    20, 22, 34, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22, 34, 56, 59, 66, 79, 92, 4, 15, 16,
+    18, 20, 22, 25, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 25, 56, 59, 64, 79, 92, 4, 15, 16, 18,
+    20, 22, 25, 34, 56, 59, 64, 79, 92, 4, 15, 16, 18, 20, 22, 25, 34, 56, 59, 79, 92, 4, 15, 16,
+    18, 20, 22, 25, 34, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 25, 43, 56, 59, 79, 92, 4, 15,
+    16, 18, 20, 22, 25, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 30, 56, 59, 79, 92, 4, 15, 16,
+    18, 20, 22, 43, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 89, 92, 4, 7, 15, 16, 18,
+    20, 22, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 79, 89, 92, 4, 15, 16, 18, 20,
+    22, 56, 59, 79, 92, 96, 4, 15, 16, 18, 20, 22, 56, 59, 66, 79, 92, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 43, 56, 59, 66, 79, 92, 4, 15, 16, 18, 20, 22, 56,
+    59, 79, 85, 92, 0, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 72,
+    79, 92, 4, 15, 16, 18, 19, 20, 22, 56, 59, 79, 92, 4, 5, 15, 16, 18, 20, 22, 56, 59, 79, 92,
+    4, 15, 16, 18, 20, 22, 39, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 7,
+    15, 16, 18, 20, 22, 37, 56, 59, 79, 92, 4, 15, 16, 18, 20, 22, 56, 59, 79, 92, 97, 4, 15, 16,
+    18, 22, 42, 56, 59, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 92, 8, 13, 17, 76, 78, 90, 93,
+    8, 13, 17, 76, 78, 83, 90, 93, 15, 16, 17, 27, 33, 35, 59, 91, 6, 15, 17, 23, 33, 38, 78, 90,
+    91, 15, 16, 17, 23, 27, 59, 88, 92, 13, 17, 28, 76, 78, 90, 93, 13, 17, 28, 76, 78, 83, 90, 93,
+    2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10,
+    15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 91, 4,
+    15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 64, 77, 91,
+    4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 64, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 64,
+    77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 34,
+    59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 34, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27,
+    34, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 34, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 34, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 30, 59, 77, 91, 4, 15, 16, 17, 18,
+    20, 22, 27, 43, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 89, 91, 4, 10, 15, 16, 17,
+    18, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 20, 22, 27, 43, 59, 77, 89, 91, 4, 15, 16,
+    17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 10, 15, 16, 17, 18, 20, 22, 27, 59, 66, 77, 91, 4, 15,
+    16, 17, 18, 20, 22, 27, 43, 59, 66, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 50, 59, 77, 91, 4,
+    15, 16, 17, 18, 20, 22, 27, 43, 50, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 50, 59, 66, 77,
+    91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 71, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 44, 59, 77,
+    91, 0, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 59, 72, 77,
+    91, 4, 15, 16, 17, 18, 20, 21, 22, 27, 59, 77, 4, 15, 16, 17, 18, 20, 22, 27, 59, 77, 80, 91,
+    4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 64, 77,
+    91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 34, 59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 43,
+    59, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 59, 77, 89, 91, 4, 15, 16, 17, 18, 19, 20, 22,
+    27, 59, 66, 77, 91, 4, 15, 16, 17, 18, 19, 20, 22, 27, 50, 59, 77, 91, 4, 5, 15, 16, 17, 18,
+    20, 22, 27, 59, 77, 91, 4, 15, 16, 17, 18, 20, 22, 27, 39, 59, 77, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 37, 59, 77, 91, 2, 4, 15, 16, 17, 18, 27, 57, 59, 77, 91, 94, 2, 4, 15, 16, 17, 18,
+    27, 39, 57, 59, 77, 91, 17, 28, 54, 78, 86, 90, 93, 17, 28, 54, 78, 83, 86, 90, 93, 4, 15, 16,
+    17, 18, 20, 22, 27, 59, 91, 4, 15, 16, 17, 18, 22, 27, 42, 59, 91, 14, 17, 28, 76, 78, 90, 93,
+    14, 17, 28, 76, 78, 83, 90, 93, 17, 28, 45, 76, 78, 90, 93, 17, 28, 43, 45, 76, 78, 90, 93, 17,
+    28, 45, 46, 76, 78, 90, 93, 17, 28, 45, 66, 76, 78, 90, 93, 17, 28, 45, 50, 76, 78, 90, 93, 17,
+    28, 43, 45, 50, 76, 78, 90, 93, 17, 28, 45, 46, 50, 76, 78, 90, 93, 17, 28, 41, 45, 76, 78, 90,
+    93, 17, 28, 41, 43, 45, 76, 78, 90, 93, 15, 16, 17, 27, 31, 59, 65, 92, 15, 16, 23, 48, 56, 78,
+    88, 91, 4, 15, 16, 18, 20, 22, 24, 49, 58, 91, 2, 4, 15, 16, 18, 24, 40, 49, 57, 58, 78, 91,
+    15, 16, 23, 24, 49, 58, 62, 91, 2, 4, 15, 16, 18, 24, 49, 57, 58, 91, 15, 16, 18, 24, 49, 55,
+    57, 58, 74, 91, 15, 16, 24, 33, 49, 58, 91, 17, 28, 61, 76, 78, 90, 93, 4, 12, 15, 16, 18, 20,
+    22, 24, 56, 58, 59, 92, 2, 4, 12, 15, 16, 18, 24, 40, 56, 57, 58, 59, 92, 12, 15, 16, 23, 24,
+    56, 58, 59, 62, 92, 2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 92, 3, 15, 16, 18, 22, 55, 56,
+    59, 79, 91, 3, 6, 15, 16, 17, 18, 22, 40, 55, 78, 91, 3, 15, 16, 18, 22, 48, 55, 56, 78, 91,
+    3, 15, 16, 18, 22, 55, 56, 59, 79, 92, 11, 17, 54, 78, 86, 90, 93, 8, 17, 60, 78, 86, 90, 93,
+    8, 17, 60, 76, 78, 90, 93, 9, 15, 16, 32, 33, 56, 58, 59, 91, 8, 17, 61, 76, 78, 90, 93, 3,
+    15, 16, 17, 18, 22, 27, 55, 59, 77, 92, 15, 16, 18, 55, 56, 57, 59, 74, 79, 91, 1, 15, 16, 18,
+    55, 56, 57, 59, 74, 77, 91, 4, 15, 16, 18, 20, 22, 32, 56, 58, 59, 91, 11, 14, 17, 78, 86, 90,
+    93, 11, 17, 45, 78, 86, 90, 93, 17, 28, 61, 78, 86, 90, 93, 17, 28, 61, 78, 83, 86, 90, 93, 11,
+    17, 61, 78, 86, 90, 93, 11, 17, 61, 76, 78, 90, 93, 11, 17, 54, 76, 78, 90, 93, 11, 17, 43, 54,
+    76, 78, 90, 93, 11, 17, 50, 54, 76, 78, 90, 93, 11, 17, 43, 50, 54, 76, 78, 90, 93, 11, 17, 54,
+    76, 78, 84, 90, 93, 15, 16, 23, 56, 59, 62, 79, 91, 1, 15, 16, 23, 56, 59, 62, 91, 15, 16, 23,
+    32, 56, 58, 59, 88, 91, 15, 16, 23, 56, 59, 79, 87, 91, 1, 15, 16, 23, 56, 59, 87, 91, 15, 16,
+    17, 23, 27, 59, 88, 91, 8, 14, 17, 78, 86, 90, 93, 8, 17, 45, 78, 86, 90, 93, 8, 17, 43, 45,
+    78, 86, 90, 93, 8, 17, 45, 50, 78, 86, 90, 93, 8, 17, 43, 45, 50, 78, 86, 90, 93, 8, 17, 45,
+    78, 84, 86, 90, 93, 0, 8, 17, 45, 50, 78, 86, 90, 93, 6, 15, 17, 23, 33, 36, 78, 90, 91, 15,
+    16, 17, 27, 29, 31, 59, 91, 15, 16, 17, 23, 27, 59, 63, 92, 11, 13, 17, 78, 86, 90, 93, 17, 52,
+    53, 78, 86, 90, 93, 11, 17, 52, 78, 86, 90, 93, 11, 17, 43, 52, 78, 86, 90, 93, 11, 17, 50, 52,
+    78, 86, 90, 93, 11, 17, 43, 50, 52, 78, 86, 90, 93, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 92, 4,
+    7, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92,
+    4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59,
+    64, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27,
+    40, 43, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20,
+    22, 27, 34, 40, 59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15, 16, 17,
+    18, 20, 22, 27, 30, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 43, 59, 92, 4, 15,
+    16, 17, 18, 20, 22, 27, 34, 40, 59, 89, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 89,
+    92, 4, 15, 16, 17, 18, 20, 22, 27, 34, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 34,
+    40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 25,
+    27, 40, 59, 64, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 34, 40, 59, 92, 4, 15, 16, 17, 18, 20,
+    22, 25, 27, 34, 40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 25, 27, 40, 43, 59, 92, 4, 15, 16,
+    17, 18, 20, 22, 25, 27, 40, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 30, 40, 59, 92, 4, 15,
+    16, 17, 18, 20, 22, 27, 40, 43, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 7,
+    15, 16, 17, 18, 20, 22, 27, 40, 59, 89, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 89, 92,
+    4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 40, 59, 66,
+    92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 43, 59, 66, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59,
+    71, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 44, 59, 92, 0, 4, 15, 16, 17, 18, 20, 22, 27, 40,
+    59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 40, 59, 72, 92, 4, 5, 15, 16, 17, 18, 20, 22, 27, 40,
+    59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 39, 40, 59, 92, 4, 15, 16, 17, 18, 20, 22, 27, 37, 40,
+    59, 92, 4, 7, 15, 16, 17, 18, 20, 22, 27, 37, 40, 59, 92, 4, 15, 16, 17, 18, 22, 27, 40, 42,
+    59, 92, 6, 15, 16, 17, 18, 40, 55, 57, 74, 78, 91, 2, 4, 15, 16, 17, 18, 27, 40, 57, 59, 91,
+    4, 15, 16, 17, 18, 22, 27, 40, 42, 59, 91, 8, 13, 17, 78, 86, 90, 93, 17, 51, 52, 78, 86, 90,
+    93, 17, 43, 51, 52, 78, 86, 90, 93, 17, 50, 51, 52, 78, 86, 90, 93, 17, 43, 50, 51, 52, 78, 86,
+    90, 93, 6, 15, 17, 23, 78, 88, 90, 91, 15, 16, 33, 35, 48, 56, 78, 91, 15, 16, 23, 48, 56, 62,
+    78, 91, 15, 16, 18, 48, 55, 56, 57, 74, 78, 91, 15, 16, 23, 48, 56, 78, 87, 91, 11, 14, 17, 76,
+    78, 90, 93, 11, 17, 45, 76, 78, 90, 93, 11, 17, 43, 45, 76, 78, 90, 93, 11, 17, 45, 50, 76, 78,
+    90, 93, 11, 17, 43, 45, 50, 76, 78, 90, 93, 11, 17, 45, 76, 78, 84, 90, 93, 11, 17, 19, 45, 76,
+    78, 90, 93, 17, 28, 60, 76, 78, 90, 93, 9, 15, 16, 17, 27, 33, 59, 92, 2, 4, 6, 15, 16, 17,
+    18, 57, 78, 91, 6, 15, 16, 17, 18, 22, 55, 67, 78, 91, 6, 15, 16, 17, 18, 22, 55, 64, 67, 78,
+    91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 92, 4, 6, 15,
+    16, 17, 18, 20, 22, 78, 91, 4, 6, 15, 16, 17, 18, 20, 22, 64, 78, 91, 2, 4, 15, 16, 18, 40,
+    57, 78, 81, 91, 15, 16, 18, 40, 55, 57, 74, 78, 81, 91, 4, 15, 16, 18, 20, 22, 40, 78, 81, 91,
+    6, 15, 16, 17, 18, 55, 57, 74, 78, 91, 15, 16, 18, 55, 57, 74, 78, 81, 91, 2, 4, 15, 16, 18,
+    57, 78, 81, 91, 4, 15, 16, 18, 22, 42, 78, 81, 91, 8, 13, 17, 78, 86, 90, 93, 95, 15, 16, 17,
+    23, 78, 82, 87, 91, 15, 16, 17, 23, 27, 59, 87, 91, 6, 15, 16, 17, 23, 78, 87, 91, 6, 15, 16,
+    17, 23, 34, 78, 87, 91, 6, 15, 16, 17, 19, 23, 34, 78, 87, 91, 15, 16, 17, 18, 27, 55, 57, 59,
+    74, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 92, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77,
+    92, 94, 15, 16, 23, 32, 56, 58, 59, 62, 91, 11, 13, 17, 78, 86, 90, 93, 95, 4, 12, 15, 16, 18,
+    22, 24, 42, 56, 58, 59, 91, 15, 16, 18, 55, 56, 57, 59, 74, 79, 92, 1, 15, 16, 18, 55, 56, 57,
+    59, 74, 77, 92, 1, 15, 16, 18, 43, 55, 56, 57, 59, 74, 77, 92, 11, 13, 17, 76, 78, 90, 93, 17,
+    51, 52, 76, 78, 90, 93, 11, 17, 52, 76, 78, 90, 93, 11, 17, 43, 52, 76, 78, 90, 93, 11, 17, 50,
+    52, 76, 78, 90, 93, 11, 17, 43, 50, 52, 76, 78, 90, 93, 6, 15, 16, 17, 33, 35, 78, 91, 8, 17,
+    61, 78, 86, 90, 93, 6, 15, 17, 23, 33, 38, 78, 90, 92, 6, 15, 17, 23, 40, 62, 78, 90, 91, 17,
+    52, 53, 76, 78, 90, 93, 15, 16, 17, 18, 27, 55, 57, 59, 74, 77, 91, 3, 15, 16, 17, 18, 22, 27,
+    55, 59, 77, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67, 77, 91, 15, 16, 17, 18, 22, 27, 55, 59, 67,
+    77, 91, 94, 15, 16, 29, 31, 56, 59, 79, 92, 1, 15, 16, 29, 31, 56, 59, 92, 15, 16, 17, 27, 31,
+    59, 65, 91, 12, 15, 16, 24, 33, 56, 58, 59, 92, 9, 15, 16, 17, 33, 78, 82, 91, 15, 16, 23, 32,
+    56, 58, 59, 87, 91, 15, 16, 23, 32, 56, 58, 59, 87, 92, 15, 16, 17, 26, 27, 31, 59, 92, 15, 16,
+    17, 23, 27, 59, 62, 91, 6, 15, 17, 23, 40, 78, 88, 90, 91, 15, 16, 26, 31, 56, 59, 79, 92, 15,
+    16, 17, 26, 27, 31, 59, 91, 8, 13, 17, 76, 78, 90, 93, 95, 11, 13, 17, 76, 78, 90, 93, 95, 4,
+    15, 16, 17, 18, 20, 22, 27, 59, 68, 77, 92, 4, 15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 4, 7,
+    15, 16, 18, 20, 22, 56, 59, 68, 79, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 91, 4, 15,
+    16, 18, 20, 22, 56, 59, 69, 79, 91, 4, 6, 15, 16, 17, 18, 20, 22, 40, 69, 78, 91, 4, 6, 15,
+    16, 17, 18, 20, 21, 22, 40, 69, 78, 4, 15, 16, 18, 20, 22, 48, 56, 69, 78, 91, 4, 15, 16, 18,
+    20, 21, 22, 48, 56, 69, 78, 4, 15, 16, 17, 18, 20, 22, 69, 78, 82, 91, 4, 15, 16, 17, 18, 20,
+    22, 27, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20, 22, 56, 59, 69, 77, 92, 1, 4, 15, 16, 18, 20,
+    22, 40, 56, 59, 69, 92, 4, 15, 16, 18, 20, 22, 56, 59, 69, 79, 92, 4, 7, 15, 16, 18, 20, 22,
+    56, 59, 69, 79, 92, 4, 15, 16, 17, 18, 20, 22, 27, 59, 69, 77, 91, 4, 15, 16, 17, 18, 20, 22,
+    27, 40, 59, 69, 92, 9, 15, 16, 17, 27, 33, 59, 91, 6, 9, 15, 16, 17, 33, 78, 91, 6, 9, 15,
+    16, 17, 33, 64, 78, 91, 6, 9, 15, 16, 17, 33, 43, 78, 91, 6, 9, 15, 16, 17, 33, 78, 89, 91,
+    4, 15, 16, 17, 18, 20, 22, 27, 59, 92, 4, 15, 16, 17, 18, 22, 27, 42, 59, 92, 15, 16, 17, 23,
+    27, 59, 87, 92, 15, 16, 18, 32, 55, 56, 57, 58, 59, 74, 91, 1, 15, 16, 18, 22, 55, 56, 59, 67,
+    70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 91, 4, 15, 16, 18, 22, 42, 56, 59, 70, 79, 91,
+    2, 4, 12, 15, 16, 18, 24, 56, 57, 58, 59, 70, 91, 4, 15, 16, 18, 20, 22, 56, 59, 70, 79, 92,
+    15, 16, 33, 35, 78, 81, 91,
 };
 
 #define DISTINCTIVE_ENTRY_COUNT (sizeof(distinctive_entry_graphemes) / sizeof(distinctive_entry_graphemes[0]))
@@ -3767,243 +3820,251 @@ static const char *const distinctive_scalar_dimensions_7_positive[] = {
 };
 
 static const char *const distinctive_scalar_dimensions_8_positive[] = {
-    "affricate",
+    "whistled",
 };
 
 static const char *const distinctive_scalar_dimensions_9_positive[] = {
-    "tap",
+    "affricate",
 };
 
 static const char *const distinctive_scalar_dimensions_10_positive[] = {
-    "non-pulmonic",
+    "tap",
 };
 
 static const char *const distinctive_scalar_dimensions_11_positive[] = {
-    "syllabic",
-};
-
-static const char *const distinctive_scalar_dimensions_11_negative[] = {
-    "non-syllabic",
+    "non-pulmonic",
 };
 
 static const char *const distinctive_scalar_dimensions_12_positive[] = {
-    "labial",
+    "syllabic",
+};
+
+static const char *const distinctive_scalar_dimensions_12_negative[] = {
+    "non-syllabic",
 };
 
 static const char *const distinctive_scalar_dimensions_13_positive[] = {
-    "rounded",
-};
-
-static const char *const distinctive_scalar_dimensions_13_negative[] = {
-    "unrounded",
+    "labial",
 };
 
 static const char *const distinctive_scalar_dimensions_14_positive[] = {
-    "coronal",
+    "rounded",
+};
+
+static const char *const distinctive_scalar_dimensions_14_negative[] = {
+    "unrounded",
 };
 
 static const char *const distinctive_scalar_dimensions_15_positive[] = {
-    "anterior",
-};
-
-static const char *const distinctive_scalar_dimensions_15_negative[] = {
-    "non-anterior",
+    "coronal",
 };
 
 static const char *const distinctive_scalar_dimensions_16_positive[] = {
-    "distributed",
+    "anterior",
 };
 
 static const char *const distinctive_scalar_dimensions_16_negative[] = {
-    "non-distributed",
+    "non-anterior",
 };
 
 static const char *const distinctive_scalar_dimensions_17_positive[] = {
-    "dorsal",
+    "distributed",
+};
+
+static const char *const distinctive_scalar_dimensions_17_negative[] = {
+    "non-distributed",
 };
 
 static const char *const distinctive_scalar_dimensions_18_positive[] = {
-    "breathy",
+    "dorsal",
 };
 
 static const char *const distinctive_scalar_dimensions_19_positive[] = {
-    "creaky",
+    "breathy",
 };
 
 static const char *const distinctive_scalar_dimensions_20_positive[] = {
-    "advanced-tongue-root",
-};
-
-static const char *const distinctive_scalar_dimensions_20_negative[] = {
-    "retracted-tongue-root",
+    "creaky",
 };
 
 static const char *const distinctive_scalar_dimensions_21_positive[] = {
-    "apical",
+    "advanced-tongue-root",
 };
 
 static const char *const distinctive_scalar_dimensions_21_negative[] = {
-    "laminal",
+    "retracted-tongue-root",
 };
 
 static const char *const distinctive_scalar_dimensions_22_positive[] = {
-    "nasalized",
+    "apical",
+};
+
+static const char *const distinctive_scalar_dimensions_22_negative[] = {
+    "laminal",
 };
 
 static const char *const distinctive_scalar_dimensions_23_positive[] = {
-    "labialized",
+    "nasalized",
 };
 
 static const char *const distinctive_scalar_dimensions_24_positive[] = {
-    "palatalized",
+    "labialized",
 };
 
 static const char *const distinctive_scalar_dimensions_25_positive[] = {
-    "pharyngealized",
+    "palatalized",
 };
 
 static const char *const distinctive_scalar_dimensions_26_positive[] = {
-    "ejective",
+    "pharyngealized",
 };
 
 static const char *const distinctive_scalar_dimensions_27_positive[] = {
-    "rhotacized",
+    "ejective",
 };
 
 static const char *const distinctive_scalar_dimensions_28_positive[] = {
-    "velarized",
+    "rhotacized",
 };
 
 static const char *const distinctive_scalar_dimensions_29_positive[] = {
-    "vowel",
-};
-
-static const char *const distinctive_scalar_dimensions_29_negative[] = {
-    "consonant",
+    "velarized",
 };
 
 static const char *const distinctive_scalar_dimensions_30_positive[] = {
-    "revoiced",
+    "vowel",
 };
 
 static const char *const distinctive_scalar_dimensions_30_negative[] = {
-    "devoiced",
+    "consonant",
 };
 
 static const char *const distinctive_scalar_dimensions_31_positive[] = {
-    "pre-aspirated",
+    "revoiced",
+};
+
+static const char *const distinctive_scalar_dimensions_31_negative[] = {
+    "devoiced",
 };
 
 static const char *const distinctive_scalar_dimensions_32_positive[] = {
-    "pre-glottalized",
+    "pre-aspirated",
 };
 
 static const char *const distinctive_scalar_dimensions_33_positive[] = {
-    "strong",
+    "pre-glottalized",
 };
 
 static const char *const distinctive_scalar_dimensions_34_positive[] = {
-    "pre-nasalized",
+    "strong",
+};
+
+static const char *const distinctive_scalar_dimensions_34_negative[] = {
+    "weak",
 };
 
 static const char *const distinctive_scalar_dimensions_35_positive[] = {
-    "nasal-click",
+    "pre-nasalized",
 };
 
 static const char *const distinctive_scalar_dimensions_36_positive[] = {
-    "unreleased",
+    "nasal-click",
 };
 
 static const char *const distinctive_scalar_dimensions_37_positive[] = {
-    "with-nasal-release",
+    "unreleased",
 };
 
 static const char *const distinctive_scalar_dimensions_38_positive[] = {
-    "with-lateral-release",
+    "with-nasal-release",
 };
 
 static const char *const distinctive_scalar_dimensions_39_positive[] = {
-    "with-friction",
+    "with-lateral-release",
 };
 
 static const char *const distinctive_scalar_dimensions_40_positive[] = {
-    "advanced",
-};
-
-static const char *const distinctive_scalar_dimensions_40_negative[] = {
-    "retracted",
+    "with-friction",
 };
 
 static const char *const distinctive_scalar_dimensions_41_positive[] = {
-    "raised",
+    "advanced",
 };
 
 static const char *const distinctive_scalar_dimensions_41_negative[] = {
-    "lowered",
+    "retracted",
 };
 
 static const char *const distinctive_scalar_dimensions_42_positive[] = {
-    "centralized",
+    "raised",
+};
+
+static const char *const distinctive_scalar_dimensions_42_negative[] = {
+    "lowered",
 };
 
 static const char *const distinctive_scalar_dimensions_43_positive[] = {
-    "mid-centralized",
+    "centralized",
 };
 
 static const char *const distinctive_scalar_dimensions_44_positive[] = {
-    "more-rounded",
-};
-
-static const char *const distinctive_scalar_dimensions_44_negative[] = {
-    "less-rounded",
+    "mid-centralized",
 };
 
 static const char *const distinctive_scalar_dimensions_45_positive[] = {
-    "labio-palatalized",
+    "more-rounded",
+};
+
+static const char *const distinctive_scalar_dimensions_45_negative[] = {
+    "less-rounded",
 };
 
 static const char *const distinctive_scalar_dimensions_46_positive[] = {
-    "pre-labialized",
+    "labio-palatalized",
 };
 
 static const char *const distinctive_scalar_dimensions_47_positive[] = {
-    "pre-palatalized",
+    "pre-labialized",
 };
 
 static const char *const distinctive_scalar_dimensions_48_positive[] = {
-    "tone-present",
+    "pre-palatalized",
 };
 
 static const char *const distinctive_scalar_dimensions_49_positive[] = {
-    "tone-neutral",
+    "tone-present",
 };
 
 static const char *const distinctive_scalar_dimensions_50_positive[] = {
-    "fricative",
+    "tone-neutral",
 };
 
 static const char *const distinctive_scalar_dimensions_51_positive[] = {
+    "fricative",
+};
+
+static const char *const distinctive_scalar_dimensions_52_positive[] = {
     "click",
     "nasal-click",
 };
 
-static const char *const distinctive_scalar_dimensions_52_positive[] = {
+static const char *const distinctive_scalar_dimensions_53_positive[] = {
     "implosive",
 };
 
-static const char *const distinctive_scalar_dimensions_53_positive[] = {
+static const char *const distinctive_scalar_dimensions_54_positive[] = {
     "vocoid",
 };
 
-static const char *const distinctive_scalar_dimensions_53_negative[] = {
+static const char *const distinctive_scalar_dimensions_54_negative[] = {
     "consonantal",
 };
 
-static const char *const distinctive_scalar_dimensions_54_positive[] = {
+static const char *const distinctive_scalar_dimensions_55_positive[] = {
     "trill",
 };
 
-static const char *const distinctive_scalar_dimensions_55_positive[] = {
+static const char *const distinctive_scalar_dimensions_56_positive[] = {
     "guttural",
 };
 
@@ -4016,61 +4077,62 @@ static const mki_scalar_dimension distinctive_scalar_dimensions[] = {
     {.name = "nasal", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_5_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
     {.name = "lateral", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_6_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
     {.name = "strident", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_7_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "delayed_release", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_8_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "tap_feature", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_9_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "airstream", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_10_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "syllabic", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_11_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_11_negative, .negative_count = 1, .weight = 0.5},
-    {.name = "labial", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_12_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
-    {.name = "round", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_13_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_13_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "coronal", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_14_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
-    {.name = "anterior", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_15_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_15_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "distributed", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_16_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_16_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "dorsal", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_17_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
-    {.name = "breathy_voice", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_18_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "creaky_voice", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_19_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "atr", .geometry_node = "TongueRoot", .positive = distinctive_scalar_dimensions_20_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_20_negative, .negative_count = 1, .weight = 0.5},
-    {.name = "apical", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_21_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_21_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "nasalized", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_22_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_23_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_24_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "pharyngealized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_25_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "ejective", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_26_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "rhotacized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_27_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "velarized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_28_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "vocoid", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_29_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_29_negative, .negative_count = 1, .weight = 0.80000000000000004},
-    {.name = "voice_shift", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_30_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_30_negative, .negative_count = 1, .weight = 0.25},
-    {.name = "pre_aspiration", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_31_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "pre_glottalization", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_32_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "strength", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_33_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "pre_nasalization", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_34_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "nasal_click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_35_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "no_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_36_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "nasal_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_37_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "lateral_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_38_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "fricated_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_39_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "front_back_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_40_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_40_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "height_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_41_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_41_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_42_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "mid_centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_43_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "rounding_degree", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_44_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_44_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "labio_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_45_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "pre_labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_46_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "pre_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_47_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "tone_presence", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_48_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "tone_neutral", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_49_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "fricative", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_50_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_51_positive, .positive_count = 2, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "implosive", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_52_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "glide", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_53_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_53_negative, .negative_count = 1, .weight = 1},
-    {.name = "trill", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_54_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "guttural", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_55_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
+    {.name = "whistled", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_8_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.25},
+    {.name = "delayed_release", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_9_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "tap_feature", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_10_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "airstream", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_11_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "syllabic", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_12_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_12_negative, .negative_count = 1, .weight = 0.5},
+    {.name = "labial", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_13_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
+    {.name = "round", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_14_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_14_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "coronal", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_15_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
+    {.name = "anterior", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_16_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_16_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "distributed", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_17_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_17_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "dorsal", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_18_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
+    {.name = "breathy_voice", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_19_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "creaky_voice", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_20_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "atr", .geometry_node = "TongueRoot", .positive = distinctive_scalar_dimensions_21_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_21_negative, .negative_count = 1, .weight = 0.5},
+    {.name = "apical", .geometry_node = "Coronal", .positive = distinctive_scalar_dimensions_22_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_22_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "nasalized", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_23_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_24_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_25_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "pharyngealized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_26_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "ejective", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_27_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "rhotacized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_28_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "velarized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_29_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "vocoid", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_30_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_30_negative, .negative_count = 1, .weight = 0.80000000000000004},
+    {.name = "voice_shift", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_31_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_31_negative, .negative_count = 1, .weight = 0.25},
+    {.name = "pre_aspiration", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_32_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "pre_glottalization", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_33_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "strength", .geometry_node = "Laryngeal", .positive = distinctive_scalar_dimensions_34_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_34_negative, .negative_count = 1, .weight = 0.5},
+    {.name = "pre_nasalization", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_35_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "nasal_click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_36_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "no_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_37_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "nasal_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_38_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "lateral_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_39_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "fricated_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_40_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "front_back_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_41_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_41_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "height_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_42_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_42_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_43_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "mid_centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_44_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "rounding_degree", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_45_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_45_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "labio_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_46_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "pre_labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_47_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "pre_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_48_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "tone_presence", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_49_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "tone_neutral", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_50_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "fricative", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_51_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_52_positive, .positive_count = 2, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "implosive", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_53_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "glide", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_54_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_54_negative, .negative_count = 1, .weight = 1},
+    {.name = "trill", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_55_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "guttural", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_56_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
 };
 
 #define DISTINCTIVE_SCALAR_DIMENSIONS_COUNT (sizeof(distinctive_scalar_dimensions) / sizeof(distinctive_scalar_dimensions[0]))
 
 const mki_builtin_system mki_builtin_systems[] = {
-    {.name = "descriptive", .version = "4.0.0", .model_sha256 = "1e829ff6493fe1a2b55c312fbfefb73fc42dfc94611597d817abcb75c8c56500", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "distinctive", .version = "5.0.0", .model_sha256 = "94056d3edf7aaf8fd4baabc1054b60b1cdf5876c4d7d6bd2c349d53138995c73", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "descriptive", .version = "4.0.0", .model_sha256 = "94be5afbd080ffbb763f3c9d77f238cbdd19ef5a2dac295b7e4574c032d297d6", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "distinctive", .version = "5.0.0", .model_sha256 = "da62335cd8c6738e01094eb0d520fefb5e1301f8ec1911a088bd66520fbcca3c", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
 };
 
 const size_t mki_builtin_system_count =

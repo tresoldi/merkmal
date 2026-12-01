@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "merkmal-clements-hume-inspired-v1",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Merkmal's project-specific articulatory tree, inspired by Clements & Hume (1995) but not an implementation of that theory. See docs/method/geometry.md.",
   "weight_presets": {
     "flat": "__flat__",
@@ -117,7 +117,7 @@
           {
             "name": "strength",
             "positive": "strong",
-            "negative": ""
+            "negative": "weak"
           },
           {
             "name": "ejective_feature",
@@ -153,6 +153,12 @@
             "name": "strident",
             "positive": "sibilant",
             "negative": ""
+          },
+          {
+            "name": "whistled",
+            "positive": "whistled",
+            "negative": "",
+            "weight": 0.25
           },
           {
             "name": "delayed_release",
@@ -431,7 +437,9 @@
     "Scores ordered properties (vowel height and backness, place series, duration, Chao tone level) as ordered scales rather than as independent privative features, so that one step costs less than four. The source theory has no scoring model at all; this is a merkmal decision.",
     "Separates length, secondary articulation and stress into their own nodes under Prosodic, and moves nasalisation and ejectivity out of it, so that dropping the suprasegmentals does not silently drop segmental contrasts.",
     "Does not represent stress. mk_normalize_input_grapheme strips a leading stress mark, because stress is a property of the syllable rather than the segment, so a stress leaf could never fire.",
-    "Carries the privative articulator features (labial, coronal, dorsal, guttural) as leaves, because the ordered place scales measure gradience within an articulator and cannot express a difference between two."
+    "Carries the privative articulator features (labial, coronal, dorsal, guttural) as leaves, because the ordered place scales measure gradience within an articulator and cannot express a difference between two.",
+    "Adds a privative leaf 'whistled' under Manner, beside the strident leaf, for CLTS's whistled sibilants (ʃ̫, s̫ and their affricates), which are sibilants with an added whistled quality; its weight, 0.25, is stipulated, so that whistling separates two sibilants by less than sibilance separates a sibilant from a non-sibilant.",
+    "Gives the strength leaf a negative pole, 'weak', for CLTS's lenis diacritic ◌͉, opposite the fortis 'strong' of ◌͈."
   ],
   "scoring_rule": "base_weight = 1 / node_depth; see docs/method/geometry.md",
   "ordinal_scales": [

@@ -280,7 +280,7 @@ def check_categorical_coverage(mj: dict, rows: list[list[str]]) -> None:
     # Same word-splitting the generator uses, kept in step via a direct import.
     sys.path.insert(0, str(ROOT / "tools"))
     try:
-        from generate_c_data import FEATURE_ALIASES  # noqa: PLC0415
+        from generate_c_data import FEATURE_ALIASES, FEATURE_EXPANSIONS  # noqa: PLC0415
     finally:
         sys.path.pop(0)
 
@@ -295,7 +295,8 @@ def check_categorical_coverage(mj: dict, rows: list[list[str]]) -> None:
             continue
         for word in row[1].split():
             value = word.lower().strip().replace("_", "-")
-            labels.add(FEATURE_ALIASES.get(value, value))
+            value = FEATURE_ALIASES.get(value, value)
+            labels.update(FEATURE_EXPANSIONS.get(value, (value,)))
 
     # Derived features are added by the generator, so a label that only feeds a
     # derivation is scored through the feature it produces.

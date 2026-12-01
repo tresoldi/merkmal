@@ -107,3 +107,41 @@ def test_merkmal_divergences_are_kept() -> None:
 
 def test_friction_is_named_as_upstream_names_it() -> None:
     assert "with-friction" in merkmal.get_features("ɿ")
+
+
+# CLTS v2.3.1 base sounds that merkmal 0.13.0 could not read, one or more of
+# each kind: lenis (◌͉) and friction (◌͓) are diacritics; whistled sibilants,
+# raised fricatives and the dotted retroflex letters are table rows.
+NEW_IN_CLTS_2 = [
+    "k͉", "ʃ͉", "tʃ͉", "b͉", "m͉", "ˀb͉", "p͉ʲ", "k͉ʷ",
+    "h͓", "i͓",
+    "s̫", "z̫", "ts̫", "dz̫", "ʃ̫", "ʒ̫", "t̠ʃ̫", "d̠ʒ̫",
+    "ɹ̠̊˔", "ɹ̠˔", "tɹ̠̊˔", "dɹ̠˔", "ṛ", "ṛ", "ɺ̣", "ɺ̪̪",
+]
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+@pytest.mark.parametrize("grapheme", NEW_IN_CLTS_2)
+def test_clts_2_base_sounds_are_read(system: str, grapheme: str) -> None:
+    assert merkmal.is_segment(grapheme, system=system)
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_whistling_is_a_smaller_step_than_sibilance(system: str) -> None:
+    d = merkmal.distance
+    assert {"sibilant", "whistled"} <= merkmal.get_features("ʃ̫", system=system)
+    assert 0 < d("ʃ̫", "ʃ", system=system) < d("ʃ", "s", system=system)
+    assert d("ʃ̫", "ʃ", system=system) == d("s̫", "s", system=system)
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_lenis_and_fortis_are_opposite_poles(system: str) -> None:
+    d = merkmal.distance
+    assert "weak" in merkmal.get_features("k͉", system=system)
+    assert 0 < d("k͉", "k", system=system) == d("k͈", "k", system=system)
+    assert d("k͉", "k͈", system=system) > d("k͉", "k", system=system)
+
+
+def test_a_raised_approximant_is_the_fricative_upstream_names() -> None:
+    assert "fricative" in merkmal.get_features("ɹ̠̊˔")
+    assert merkmal.distance("ɹ̠̊˔", "ʃ") < merkmal.distance("ɹ̠̊˔", "ɹ")

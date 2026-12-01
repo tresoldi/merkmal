@@ -121,3 +121,5 @@ with-friction	friction
 with-lateral-release	release
 with-mid-central-vowel-release	release
 with-nasal-release	release
+whistled	sibilancy
+weak	strength

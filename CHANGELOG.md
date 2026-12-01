@@ -23,6 +23,23 @@ commit history, in [docs/](docs/README.md) and in the design records in
   - `ç` (not a sibilant) and `ⁿgǃ` (a click) keep merkmal's names, recorded
     as divergences in the script.
 
+### Added
+
+- The categorical systems read every base consonant and vowel of CLTS v2.3.1
+  but its placeholders:
+  - the lenis diacritic `◌͉` (`k͉`, `ʃ͉`, ...), as `weak`, the opposite pole of
+    the fortis `strong` on the geometry's strength leaf;
+  - the friction diacritic `◌͓` (`h͓`, `i͓`), as `with-friction`;
+  - the whistled sibilants (`s̫`, `ʃ̫`, `t̠ʃ̫`, ...), as sibilants that are also
+    `whistled`, a new privative leaf under Manner with a stipulated weight of
+    0.25, so that `d(ʃ̫, ʃ) < d(ʃ, s)`;
+  - the raised fricatives (`ɹ̠̊˔`, `tɹ̠̊˔`, ...) and the dotted retroflex letters
+    (`ṛ`, also precomposed, `ɺ̣`) as rows with their upstream names.
+
+  Geometry `clements-hume` 4.2.0. The contrast baseline probes the two new
+  diacritics and declares a collapse its enlarged sweep now reaches, `ⁿt̪` ~
+  `ᵐt̪`: the pre-nasalization mark does not record the nasal's place.
+
 ## 0.13.0 (2026-11-30)
 
 ### Added

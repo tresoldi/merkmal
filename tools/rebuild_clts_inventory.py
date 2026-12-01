@@ -61,8 +61,16 @@ DIVERGENCES = {
 
 # Upstream base sounds appended to the table, in this order, because merkmal
 # cannot derive them from its rows and diacritics. Each is taken with its
-# upstream name. Empty until the release that adds them.
-ADDITIONS: list[str] = []
+# upstream name. The whistled sibilants carry ◌̫, which upstream lists only on
+# these rows rather than as a diacritic; the raised fricatives carry ◌˔ and the
+# retroflex letters a dot below, likewise only on these rows. The lenis ◌͉ and
+# the friction ◌͓ are diacritics instead (data/diacritics/ipa-clts.json), so the
+# sounds that carry them are derived and not listed here.
+ADDITIONS: list[str] = [
+    "s̫", "z̫", "ts̫", "dz̫", "ʃ̫", "ʒ̫", "t̠ʃ̫", "d̠ʒ̫",
+    "ɹ̠̊˔", "ɹ̠˔", "tɹ̠̊˔", "dɹ̠˔",
+    "ṛ", "ɺ̣", "ɺ̪̪",
+]
 
 
 def nfc(text: str) -> str:

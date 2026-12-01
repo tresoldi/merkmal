@@ -66,6 +66,9 @@ static const mki_decomposition mk_source_conventions[] = {
     {"ʧ", "tʃ"},
     {"ʨ", "tɕ"},
     {"ç", "ç"},
+    /* U+1E5B, CLTS v2's retroflex trill, for the same reason as "ç": the dot
+     * below is not a mark the generator decomposes letters for. */
+    {"ṛ", "ṛ"},
     {"’", "ʼ"},
     {"'", "ʼ"},
     {":", "ː"},

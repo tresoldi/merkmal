@@ -88,6 +88,15 @@
       "geometry_leaf": "strident"
     },
     {
+      "name": "whistled",
+      "positive": [
+        "whistled"
+      ],
+      "negative": [],
+      "geometry_node": "Manner",
+      "geometry_leaf": "whistled"
+    },
+    {
       "name": "delayed_release",
       "positive": [
         "affricate"
@@ -333,7 +342,9 @@
       "positive": [
         "strong"
       ],
-      "negative": [],
+      "negative": [
+        "weak"
+      ],
       "geometry_node": "Laryngeal",
       "geometry_leaf": "strength"
     },

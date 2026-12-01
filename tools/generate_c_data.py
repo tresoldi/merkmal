@@ -36,6 +36,14 @@ FEATURE_ALIASES = {
     "plosive": "stop",
 }
 
+# Name words that stand for more than one feature. CLTS v2 writes a whistled
+# sibilant's airstream as "whistled-sibilant" where a plain one says
+# "sibilant"; merkmal reads it as a sibilant that is also whistled (the
+# geometry's `whistled` leaf), so that ʃ̫ differs from ʃ by whistling alone.
+FEATURE_EXPANSIONS = {
+    "whistled-sibilant": ("sibilant", "whistled"),
+}
+
 NON_PULMONIC_FEATURES = frozenset({"click", "nasal-click", "implosive"})
 
 IPA_INPUT_MAP = {
@@ -344,8 +352,9 @@ def parse_sound_name(
     for word in name.split():
         value = word.lower().strip().replace("_", "-")
         value = FEATURE_ALIASES.get(value, value)
-        if value and (not filter_categories or value in feature_categories):
-            features.add(value)
+        for part in FEATURE_EXPANSIONS.get(value, (value,)):
+            if part and (not filter_categories or part in feature_categories):
+                features.add(part)
     return frozenset(features)
 
 

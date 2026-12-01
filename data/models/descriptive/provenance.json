@@ -13,8 +13,8 @@
   "redistribution_notes": "CC-BY-4.0 requires attribution: redistributing these inventories, or any adaptation of them, obliges you to credit CLTS and indicate that changes were made. This is narrower than the MIT terms covering the merkmal source code and wider than the share-alike terms on phoible. The v1.4.1 tag carries no in-repo license file; CC-BY-4.0 is the license the CLTS project declares for the catalog (dc:license in its CLDF metadata, and the Zenodo record).",
   "input_sha256": {
     "classes.tsv": "0e89f4bfbc3d2479ab06bbef2546fac5ec38ba6b0391b05837e0e2b581ba4dca",
-    "features.tsv": "18c667c3e8cfba12f6030fc821429344c8809b0d6f3f584ff3b5c8b27a15a9c8",
-    "inventory.tsv": "30cac254dde852a06ff634c466dfc8c17ca4580373be439dfefd2c560a0b05d9",
+    "features.tsv": "718ee03d1bfe7e783302bd7b0380ddda7928e81aa3736c47cd533b4f24621b4d",
+    "inventory.tsv": "1bf50af3a3c2dc07a5c6ac2ed91b07c18a18944b3dac7d8a1ea7a92365e9d25a",
     "model.json": "6e632ccfd0461d28e483feb4300558ea0acf80b4d82010c3d3ef887e5744b27b"
   },
   "generator": "tools/generate_c_data.py"

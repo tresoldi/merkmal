@@ -63,6 +63,8 @@ COMPOSED_SUFFIXES = [
     # Reach the diacritics that no inventory row carries, or the leaves for
     # them look unreachable when they are merely untried.
     "̈", "̽", "˞", "̘", "̙", "̯", "͈", "̚", "̬", "̺", "̻", "ʼ", "ⁿ", "ˡ",
+    # CLTS v2's lenis and friction marks.
+    "͉", "͓",
 ]
 COMPOSED_PREFIXES = ["ʷ", "ʲ", "ᵐ"]
 
