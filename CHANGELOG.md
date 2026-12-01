@@ -6,6 +6,23 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** `distinctive` 5.0.0 and `descriptive` 4.0.0 are built from
+  CLTS v2.3.1 rather than v1.4.1, by the new `tools/rebuild_clts_inventory.py`
+  (with `--check`). The rows are the same segments:
+  - 70 are spelled as v2.3.1 spells them (diacritics in canonical order, `ʼ`
+    for `’`, `ɹ̪` for `ð̞`); the older spellings still read as the same
+    segments, `ð̞` through a new source convention;
+  - the lateral clicks `ǁ`, `gǁ`, `ŋǁ` are alveolar and `ts̪ʰ` is a
+    sibilant, as upstream now names them, which moves their distances;
+  - the label `with-frication` is `with-friction`, as upstream renamed it
+    (geometry `clements-hume` 4.1.0), with no change to any distance;
+  - `ç` (not a sibilant) and `ⁿgǃ` (a click) keep merkmal's names, recorded
+    as divergences in the script.
+
 ## 0.13.0 (2026-11-30)
 
 ### Added

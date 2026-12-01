@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "merkmal-clements-hume-inspired-v1",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Merkmal's project-specific articulatory tree, inspired by Clements & Hume (1995) but not an implementation of that theory. See docs/method/geometry.md.",
   "weight_presets": {
     "flat": "__flat__",
@@ -204,7 +204,7 @@
               },
               {
                 "name": "fricated_release",
-                "positive": "with-frication",
+                "positive": "with-friction",
                 "negative": ""
               }
             ]

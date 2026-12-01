@@ -105,6 +105,13 @@ numbers even when no code changed.
   tools/rebuild_pbase_inventories.py <pbase/ipa2allfeatures.csv> --check
   ```
 
+  The CLTS-based inventories (`distinctive`, `descriptive`) are re-verified
+  against the CLTS release their manifests pin:
+
+  ```sh
+  tools/rebuild_clts_inventory.py <clts/data/sounds.tsv> --check
+  ```
+
   These checks are not in CI, because they need the upstream files and a
   build should not depend on the network. They are the only checks that the
   tables still agree with upstream cell by cell.

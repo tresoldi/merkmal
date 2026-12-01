@@ -825,7 +825,7 @@ def test_doubled_spelling_is_not_charged_for_its_own_length() -> None:
 def test_labial_velars_are_one_series() -> None:
     """`ŋm` is the nasal member of the `kp`/`gb` series, not a cluster.
 
-    CLTS v1.4.1 reads `kp` as a cluster; this library departs from that because
+    CLTS (v1.4.1 and v2.3.1) reads `kp` as a cluster; this library departs from that because
     the standard analysis in the Niger-Congo languages that have them is a
     single doubly-articulated segment. `ŋm` was left out of the departure, which
     put it 0.73 from `kp` where `gb` sits at 0.18.
@@ -2163,7 +2163,7 @@ def test_tabs_and_newlines_separate_tokens() -> None:
 
 
 def test_the_palatal_fricative_is_not_a_sibilant() -> None:
-    # CLTS 1.4.1 names ç "voiceless palatal sibilant fricative", but not its
+    # CLTS (v1.4.1 and v2.3.1) names ç "voiceless palatal sibilant fricative", but not its
     # voiced partner ʝ, so the voicing pair cost twice the velar one.
     for system in ("distinctive", "descriptive"):
         assert "sibilant" not in merkmal.get_features("ç", system=system)

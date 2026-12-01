@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "distinctive",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "categorical",
   "description": "Scalar dimensions over CLTS articulatory descriptions, organized after the feature geometry of Clements & Hume (1995)",
   "author": "Tiago Tresoldi",
@@ -385,7 +385,7 @@
     {
       "name": "fricated_release",
       "positive": [
-        "with-frication"
+        "with-friction"
       ],
       "negative": [],
       "geometry_node": "Release",

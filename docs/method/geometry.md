@@ -217,7 +217,7 @@ The leaves added for this purpose, beyond those of the source theory, are:
 | `Root` | `vocoid` | `vocoid` / `consonantal` |
 | `Laryngeal` | `voice_shift`, `pre_aspiration`, `pre_glottalization`, `strength` | `revoiced` / `devoiced`, `pre-aspirated`, `pre-glottalized`, `strong` |
 | `Manner` | `pre_nasalization`, `nasal_click` | `pre-nasalized`, `nasal-click` |
-| `Manner > Release` | four leaves | `unreleased`, `with-nasal-release`, `with-lateral-release`, `with-frication` |
+| `Manner > Release` | four leaves | `unreleased`, `with-nasal-release`, `with-lateral-release`, `with-friction` |
 | `Place` | four articulator leaves | `labial`, `coronal`, `dorsal`, `guttural` |
 | `Place > Shift` | four leaves | `advanced` / `retracted`, `raised` / `lowered`, `centralized`, `mid-centralized` |
 | `Place > Coronal` | `tongue_blade` | `apical` / `laminal` |
