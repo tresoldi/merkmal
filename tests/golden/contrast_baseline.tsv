@@ -8,6 +8,8 @@ descriptive	pair	s̪ʼʷˤ	s̪ʷˤʼ	1	modifier-equivalent	one base with the sam
 descriptive	pair	tɬ̪ʷˤʰ	tɬ̪ˤʰʷ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 descriptive	pair	ɖʐ	dʐ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 descriptive	pair	ʈʂ	tʂ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
+descriptive	pair	ʊ̈̃ː	ʊ̈ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
+descriptive	pair	ẽ̞ː	e̞ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 descriptive	pair	ⁿt̪	ᵐt̪	1	limitation	the pre-nasalization mark records that a stop is prenasalized, not the place of its nasal, so a homorganic ⁿt̪ and a heterorganic ᵐt̪ are one segment here; present since ᵐ was added in 0.13.0 and reached by this check from 0.14.0
 descriptive	pair	¹	¹¹	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 descriptive	pair	¹	¹¹¹	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
@@ -53,6 +55,7 @@ descriptive	pair	³⁴⁵	˧˥	1	spelling-equivalent	the same Chao contour writt
 descriptive	pair	⁴⁴⁴	˦	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 descriptive	pair	⁵³¹	˥˩	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 descriptive	pair	⁵⁵⁵	˥	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
+descriptive	pair	aa	aː	1	spelling-equivalent	a doubled segment and its long counterpart: doubling is how Uralic, Austronesian and much African data write length, so the two are scored alike
 descriptive	pair	mb	ᵐb	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 descriptive	pair	nd	ⁿd	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 descriptive	pair	ŋg	ᵑg	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
@@ -67,6 +70,8 @@ distinctive	pair	s̪ʼʷˤ	s̪ʷˤʼ	1	modifier-equivalent	one base with the sam
 distinctive	pair	tɬ̪ʷˤʰ	tɬ̪ˤʰʷ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 distinctive	pair	ɖʐ	dʐ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 distinctive	pair	ʈʂ	tʂ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
+distinctive	pair	ʊ̈̃ː	ʊ̈ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
+distinctive	pair	ẽ̞ː	e̞ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 distinctive	pair	ⁿt̪	ᵐt̪	1	limitation	the pre-nasalization mark records that a stop is prenasalized, not the place of its nasal, so a homorganic ⁿt̪ and a heterorganic ᵐt̪ are one segment here; present since ᵐ was added in 0.13.0 and reached by this check from 0.14.0
 distinctive	pair	¹	¹¹	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 distinctive	pair	¹	¹¹¹	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
@@ -112,6 +117,7 @@ distinctive	pair	³⁴⁵	˧˥	1	spelling-equivalent	the same Chao contour writt
 distinctive	pair	⁴⁴⁴	˦	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 distinctive	pair	⁵³¹	˥˩	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
 distinctive	pair	⁵⁵⁵	˥	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
+distinctive	pair	aa	aː	1	spelling-equivalent	a doubled segment and its long counterpart: doubling is how Uralic, Austronesian and much African data write length, so the two are scored alike
 distinctive	pair	mb	ᵐb	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 distinctive	pair	nd	ⁿd	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 distinctive	pair	ŋg	ᵑg	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
