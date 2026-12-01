@@ -6,7 +6,7 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
-## Unreleased
+## 0.14.0 (2026-12-01)
 
 ### Changed
 
@@ -60,6 +60,18 @@ commit history, in [docs/](docs/README.md) and in the design records in
   of them `e̞` or `ʊ̈` with further marks (now mid and central, as the listed
   rows are).
 - `MKI_BEHAVIOR_VERSION` is 4, which changes every fingerprint.
+
+### Changed (benchmarks)
+
+- `bench/bench_alignment.py` bootstraps the difference in pooled column
+  accuracy, the quantity its table reports, rather than the mean of per-pair
+  differences: `distinctive` against SCA is −0.53 points [−1.39, +0.33]
+  (was reported as −0.27 [−0.99, +0.41]). The accuracies themselves are
+  unchanged.
+- Every baseline and `bench/paper_provenance.tsv` is re-recorded at behavior
+  version 4. The alignment, cross-theory, fitted-cost, abstract-bounds and
+  coverage results are unchanged by the 0.14.0 library changes; only their
+  fingerprints move.
 
 ## 0.13.0 (2026-11-30)
 

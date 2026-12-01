@@ -6,10 +6,10 @@
 # one alignment are not independent. Read the two blocks together.
 #
 # Operation fingerprints (default weights):
-#   distinctive    399484fc8f4f10c5939cf5acee00e7ca24330dde7e77d4b21b2e9dd34d45519a
-#   descriptive    3494259bfd0b31e322b2f7db60eab229ce65dd5e0964b4bc891973451a7886a7
-#   phoible        594ef2dbb5172501990a1c02b081b787bbdf9e0ae76f698d30907a60527fca25
-#   pbase-spe      10e44db60f07c73ddfd20e709338e14079262b42ee7924120fa5d8f5a8c6c054
+#   distinctive    7e5a15deb1edc4f0763a598984a518b0a3f991428c7fe2d6f8eb418f1e638d37
+#   descriptive    8edf7f5d27fe8922f94ae13e82251ed8884d242f6a0f0d7a0f56cb9b32f0f7bb
+#   phoible        20239e82dbef6995ea3e99d375fe6bef814b4fca787ea456f34da86d5fac46df
+#   pbase-spe      9c6978ddc81d00369206707c63b69230301e6815384fa9dc3902790be3ce3ef8
 #
 # Regenerate with: bench/bench_alignment.py --bdpa <bdpa-checkout> --record
 
@@ -26,11 +26,11 @@ ALL PAIRS
   merkmal:descriptive     0.40      95.62%    92.27%
   merkmal:phoible         0.60      92.09%    87.91%
   merkmal:pbase-spe       0.60      92.03%    88.00%
-  bootstrap 95% CI on column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.27%  [-0.99, +0.41]  not significant
-    merkmal:descriptive     -0.52%  [-1.22, +0.19]  not significant
-    merkmal:phoible         -3.68%  [-4.94, -2.47]  significant
-    merkmal:pbase-spe       -3.71%  [-4.98, -2.49]  significant
+  bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
+    merkmal:distinctive     -0.53%  [-1.39, +0.33]  not significant
+    merkmal:descriptive     -0.62%  [-1.37, +0.19]  not significant
+    merkmal:phoible         -4.15%  [-5.60, -2.75]  significant
+    merkmal:pbase-spe       -4.21%  [-5.65, -2.89]  significant
 
 READABLE UNDER DISTINCTIVE (2163 of 2250, 96.1%)
   scorer                   gap  column acc   perfect
@@ -41,8 +41,8 @@ READABLE UNDER DISTINCTIVE (2163 of 2250, 96.1%)
   merkmal:descriptive     0.50      95.53%    93.17%
   merkmal:phoible         0.60      92.28%    88.34%
   merkmal:pbase-spe       0.60      92.10%    88.34%
-  bootstrap 95% CI on column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.10%  [-0.79, +0.53]  not significant
-    merkmal:descriptive     -0.44%  [-1.17, +0.24]  not significant
-    merkmal:phoible         -3.40%  [-4.71, -2.23]  significant
-    merkmal:pbase-spe       -3.49%  [-4.79, -2.28]  significant
+  bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
+    merkmal:distinctive     -0.32%  [-1.13, +0.41]  not significant
+    merkmal:descriptive     -0.63%  [-1.45, +0.12]  not significant
+    merkmal:phoible         -3.88%  [-5.39, -2.59]  significant
+    merkmal:pbase-spe       -4.06%  [-5.57, -2.78]  significant
