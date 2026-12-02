@@ -61,56 +61,16 @@ descriptive	pair	nd	ⁿd	1	spelling-equivalent	two spellings of one complex segm
 descriptive	pair	ŋg	ᵑg	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 descriptive	pair	ɲɟ	ᶮɟ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
 descriptive	pair	ɳɖ	ᶯɖ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
-distinctive	pair	a	aˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	dz̪ʲʷʰ	dz̪ʲʷʰˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	dz̪ʷˤʰ	dz̪ˤʰʷ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	dz̪ˤʰ	dz̪ˤʰˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	dz̫	dz̫ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	d̪ʰ	d̪ʰˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	d̪ʲʰ	d̪ʰʲ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 distinctive	pair	d̪ʷʰ	d̪ʰʷ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	d̪ʷˤʰ	d̪ʷˤʰˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	d̪ˠʰ	d̪ʰˠ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 distinctive	pair	d̪ˤʰ	d̪ʰˤ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	d̪̥ʱ	d̪̥ʱˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	e̞ː	e̞ːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	iːː	iːːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	l̪ʷʱ	l̪ʷʱˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	l̪̟	l̪̟ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	l̪ᶣ	l̪ᶣˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	n̪ʼ	n̪ʼˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	n̪̰	n̪̰ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	o̞̜	o̞̜ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	r̪ʲː	r̪ʲːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	r̪̞	r̪̞ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	r̪̻	r̪̻ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	s̪ʷˤ	s̪ʷˤˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	s̪ʼʷˤ	s̪ʷˤʼ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	s̪̟	s̪̟ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ts̪ʷʰː	ts̪ʷʰːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ts̪ˤː	ts̪ˤːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	tɬ̪ʷʰː	tɬ̪ʷʰːˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	tɬ̪ʷˤʰ	tɬ̪ˤʰʷ	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	tɬ̪ˤʰ	tɬ̪ˤʰˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	t̪	t̪ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	t̪ʼʲʷ	t̪ʼʲʷˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	t̪̻	t̪̻ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	z̪ʲʷ	z̪ʲʷˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	z̪̝	z̪̝ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	æːː	æːːˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ŋǀ	ŋǀˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɔ	ɔˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	ɖʐ	dʐ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
-distinctive	pair	ɢ	ɢˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɬ	ɬˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɬ̪ʼʲ	ɬ̪ʼʲˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɬ̪ᶣ	ɬ̪ᶣˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɵ̞̃	ɵ̞̃ˢ	1	UNDECLARED	not in the baseline
-distinctive	pair	ɾ̼	ɾ̼ˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	ʈʂ	tʂ	1	spelling-equivalent	two spellings of one complex segment: a prenasalized stop with a full nasal letter or a modifier letter, or a retroflex affricate with a plain or a retroflex stop letter
-distinctive	pair	ʊ̈ː	ʊ̈ːˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	ʊ̈̃ː	ʊ̈ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
-distinctive	pair	ʜ	ʜˢ	1	UNDECLARED	not in the baseline
 distinctive	pair	ẽ̞ː	e̞ː̃	1	modifier-equivalent	one base with the same diacritics, written in another order; diacritic order carries no contrast in IPA
 distinctive	pair	ⁿt̪	ᵐt̪	1	limitation	the pre-nasalization mark records that a stop is prenasalized, not the place of its nasal, so a homorganic ⁿt̪ and a heterorganic ᵐt̪ are one segment here; present since ᵐ was added in 0.13.0 and reached by this check from 0.14.0
 distinctive	pair	¹	¹¹	1	spelling-equivalent	the same Chao contour written differently: a level tone may be spelled with one, two or three digits or with a tone letter, and all of them denote one tone
