@@ -3,8 +3,8 @@
 # Regenerate with: bench/bench_abstract_bounds.py --record
 
 Operation fingerprints (default weights):
-  descriptive    01e10e372dacfa25e36a2c768fd0287c4dedbc3255d1c3e2f2648b574610fb45
-  distinctive    29b2aea9b3ee5c1dad2d62614faa7fc91b2528f48e5cd538ab305d4011d725bb
+  descriptive    7fac33d5b4a159b8b6aba4caaeb33d66e4fc0565cd84ab9f25631f64c60cec1d
+  distinctive    0572e65e33bbcd088bf1484a9f2c94dd12c0c8c572e09b801c096f921c5643f4
 
 *H (guttural laryngeal)  [system=descriptive, covering=ħ,ʕ,h, stand-in=h]
   target     compat    point     cov          [min, max]   stand-in d

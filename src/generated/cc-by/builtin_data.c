@@ -2077,7 +2077,7 @@ const mki_feature_path mki_clements_hume_feature_paths[] = {
 const size_t mki_clements_hume_feature_path_count =
     sizeof(mki_clements_hume_feature_paths) / sizeof(mki_clements_hume_feature_paths[0]);
 
-const char *const mki_fingerprint_geometry_sha256 = "70638cde425ef23d77ccc982ccadf7d7efd916d597018907e5ae8f1fc76caba9";
+const char *const mki_fingerprint_geometry_sha256 = "d1afdf9f3d9fdec7146490c04bcbe24501f0922486df145da8247172f1299960";
 const char *const mki_fingerprint_diacritics_sha256 = "20301c36e6f8a05ef0b34ea65bf381ed8a23cd1b6fb3c2eb5ff86db556021f0c";
 
 static const char *const mk_clements_hume_ordinal_levels_0[] = {

@@ -131,11 +131,11 @@ is part of the system's [semantic fingerprint](semantic-fingerprint.md).
   dimension that does neither.
 - **valued**: `phoible` and the four `pbase-*` systems. Each declared feature
   is mapped to a geometry node and weighted `1 / depth` of that node. A
-  feature is compared only when both segments have a value on it (`+`, `−`, or
-  the third value P-base writes `n`, `o` or `x`, read as 0); `0` (does not
-  apply), `?` (unknown) and `.` are not compared, nor is a feature on which
-  both segments have the third value. The difference is `|a − b| / 2`, so `+`
-  against `−` costs the full weight and either against the third value half.
+  feature is compared only when both segments have a value on it (`+` or `−`);
+  `0` (does not apply) and `?` (unknown) are not compared. (In P-base, the
+  upstream codes `x` and `o` for node presence/absence are compiled as `+` and
+  `−`, `n` as `0`, and `.` as `?`; see `tools/rebuild_pbase_inventories.py`.)
+  Opposite values (`+` against `−`) cost the full weight.
 
 Weight presets apply to all three scorers through the node each dimension is
 attached to.
@@ -317,10 +317,20 @@ claim about the sounds. In the default system:
 - d(p, k) = 0.20 is smaller than d(p, t) = d(t, k) = 0.24, because coronals
   carry two further dimensions (`anterior`, `distributed`) that a labial or a
   dorsal leaves unset, so a coronal differs from both on more of them.
-- `/w/` is `labio-velar`, a level of the dorsal scale between velar and uvular
-  (while the synthesized doubly articulated stops and nasal `kp`, `gb` and `ŋm`
-  carry both `bilabial` on `labial_place` and `velar` on `dorsal_place`, so
-  `d(kp, k) < d(kp, q)` and `d(kp, p) < d(kp, f)`).
+- `/w/` is `labio-velar`, a level of the dorsal scale between velar and uvular,
+  so `d(w, k) = d(w, q) = 0.65` (while the synthesized doubly articulated stops
+  and nasal `kp`, `gb` and `ŋm` carry both `bilabial` on `labial_place` and
+  `velar` on `dorsal_place`, so `d(kp, k) < d(kp, q)` and `d(kp, p) < d(kp, f)`).
+- Glides and their homorganic high vowels are relatively far apart (`d(w, u) = 0.45`,
+  `d(j, i) = 0.40`, compared with `d(u, a) = 0.43`), because CLTS describes
+  vowels and consonants with disjoint place/voicing vocabularies and
+  `distinctive`'s `vocoid` dimension scores `vowel` against `consonant`.
+- On `coronal_place`, `retroflex` sits between `post-alveolar` and
+  `alveolo-palatal`, so `s` is farther from `ɕ` (three steps) than from `ʃ`
+  (one step).
+- Laryngeals (`/h ʔ/`) receive `consonantal` rather than `[−consonantal]` as in
+  SPE and Clements–Hume, and ejectives (`pʼ`) are scored under `Laryngeal`
+  without the `non-pulmonic` manner label that clicks and implosives carry.
 - Palatals are dorsal: d(c, k) = 0.07 but d(c, t) = 0.24, and d(ç, x) = 0.06 is
   much smaller than d(ç, ɕ) = 0.28.
 - `a` is front, as in CLTS, so d(a, ɑ) = 0.16 is close to d(a, i) = 0.20.

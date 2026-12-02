@@ -48,7 +48,7 @@ per-dimension differences, so its dimensions are the columns:
 | --- | --- |
 | `scalar` (`distinctive`) | its scalar dimensions (binary) and the geometry's ordered scales |
 | `leaf` (`descriptive`, runtime categorical models) | geometry leaves (binary), one node-group column per geometry node that labels map to, and the ordered scales |
-| `valued` (`phoible`, `pbase-*`) | its declared features (binary, with `0` and `?`, and the P-base third value `n`) |
+| `valued` (`phoible`, `pbase-*`) | its declared features (binary `+`/`-`, with `0` for inapplicable and `?` for unknown) |
 
 In the numeric feature vector, a node-group column is written one-hot: one
 column per label, `+1` if the label is present, `−1` if the node holds another
@@ -68,7 +68,7 @@ system.
 | `0` | the dimension does not apply; on a scale with a default level (`duration`), the segment leaves it unmarked, which reads as the default against a marked value and is not compared with another unmarked one |
 | `?` | unknown; the dimension applies |
 | `*` | unknown; the dimension may not apply |
-| `+`, `-` (and `n` in valued systems) | a binary value |
+| `+`, `-` | a binary value |
 | a level, or `lo..hi` | an ordinal level, or a range of levels (`vowel_height=close-mid..open`) |
 | a label | a node-group label (`Manner=fricative`) |
 | `a\|b` | alternatives: exactly one of them (`Manner=fricative\|approximant`) |
@@ -159,10 +159,16 @@ segment they could be by design.
 
 ## Open problems
 
-- **P-base cell codes.** The P-base tables use `n`, `o` and `x`, scored as a
-  third value, and `.`, scored as missing. What these codes denote in the
-  source extraction is not recorded, so they are not split into "does not
-  apply" and "unknown" as PHOIBLE's are.
+- **Independent columns.** Completions are evaluated independently per column
+  without feature co-occurrence constraints (e.g., that a nasal is sonorant), so
+  bounds are exact over the feature space rather than over phonetically
+  possible segments.
+- **P-base UFT aperture features.** In `pbase-uftc`, P-base leaves `open1`
+  through `open6` unspecified (`?`) for all vowels because Clements and Hume's
+  aperture register depends on the number of height contrasts in a given
+  language's inventory; consequently, vowel pairs that differ only in height
+  (such as `e` and `i`, or `o` and `u`) score `0.0` in `pbase-uftc` with
+  partial coverage.
 
 ## References
 
