@@ -8,6 +8,28 @@ commit history, in [docs/](docs/README.md) and in the design records in
 
 ## Unreleased
 
+### Changed (behavior version 6)
+
+- **Breaking:** a glide is near its vowel. `distinctive` 6.0.0 and
+  `descriptive` 5.0.0 derive three further kinds of label, in
+  `tools/generate_c_data.py` for listed rows and in `src/classes.c` for
+  synthesized and runtime rows:
+  - a glide (a non-lateral approximant at a palatal, labio-palatal, velar or
+    labio-velar place) takes the height, backness and rounding of its vowel
+    (`j` close front unrounded, `ɥ` close front rounded, `ɰ` close back
+    unrounded, `w` close back rounded);
+  - a vowel is `voiced` unless its voicing is marked;
+  - a vowel is `dorsal`, as in classic feature geometry.
+
+  CLTS gives a glide no vowel values and a vowel no voicing or articulator, so
+  `d(j, i)` was 0.4008 and `d(w, u)` 0.4549 in `distinctive`, more than
+  `d(i, a)` (0.2027). They are now 0.1371 and 0.1925, against `d(i, a)` 0.1714
+  and `d(u, a)` 0.3657; a glide still differs from its vowel in the
+  vowel/consonant class. Two consequences: a vowel is nearer a dorsal
+  consonant than a labial or coronal one (`d(a, k)` 0.8595, `d(a, p)`
+  0.9624), and vowel-to-vowel distances are about 15% smaller, with their
+  order unchanged, because every vowel now shares two more dimensions.
+
 ### Fixed
 
 - Resolver: guard empty and single-character normalized inputs in
