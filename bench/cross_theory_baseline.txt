@@ -1,13 +1,13 @@
 # Cross-theory benchmark, recorded from a deliberate run.
 #
 # Operation fingerprints (default weights):
-#   descriptive    01e10e372dacfa25e36a2c768fd0287c4dedbc3255d1c3e2f2648b574610fb45
-#   distinctive    29b2aea9b3ee5c1dad2d62614faa7fc91b2528f48e5cd538ab305d4011d725bb
-#   pbase-hc       afb99cca05af12e427bee82e23cc80de8461a993cdf2c103c9ae5538b2e9893f
-#   pbase-jfh      1de179251506c15627750909ed94e3e934079d1340301ed9f33242e56766606c
-#   pbase-spe      96d48926c66dee53002b4ac7b4f36f3077cb0e6587bf0e27d5c27b2da91cdfb3
-#   pbase-uftc     6dc1e363700808b3cad364124888ea4870d738dc9c5c22b3abe53ec3284c5fd2
-#   phoible        b1f9d7658d2e20b08e1810ee69357537f2023400761271a58e989b059e81a4fb
+#   descriptive    7fac33d5b4a159b8b6aba4caaeb33d66e4fc0565cd84ab9f25631f64c60cec1d
+#   distinctive    0572e65e33bbcd088bf1484a9f2c94dd12c0c8c572e09b801c096f921c5643f4
+#   pbase-hc       97706539a36c95273560130d1066cdbe1dfb05224f5ae2de08c81965d2ff8ebe
+#   pbase-jfh      8641b17990920dda80e035fd34c1fc0254b33694b66fe18a79840c6ebbcd6f51
+#   pbase-spe      6bd5d0549b61fd2d1d087b7f47e0e384b1885926a947f61925b0d8b452b5c31f
+#   pbase-uftc     60cd94e144e3eca1f8e27b7ed841fb77418e9a53178ec2efe4d14109efa83e5d
+#   phoible        0bcadef1ed3e17ec3ec9b4211db39d829d6137efc6585c72950334c52f808920
 #
 # Regenerate with: bench/cross_theory.py --bdpa <bdpa-checkout> > bench/cross_theory_baseline.txt
 # (then restore this header). BDPA commit e1e3aea, LingPy 2.6.14.
