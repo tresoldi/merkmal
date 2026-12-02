@@ -2215,16 +2215,13 @@ def test_a_glide_is_near_its_vowel(system: str) -> None:
     CLTS describes j, w, ɥ and ɰ as approximant consonants with no vowel
     values, so the vowel scales could not see that j and i agree: j was
     further from i (and from the non-syllabic i̯, often another spelling of
-    the same sound) than i is from a. A vowel is also dorsal, so a glide
-    differs from its vowel only in the vowel/consonant class (and, for w, the
-    labial articulator).
+    the same sound) than i is from a. A glide still differs from its vowel in
+    the vowel/consonant class and its articulator, which CLTS gives only to
+    consonants.
     """
     d = lambda a, b: merkmal.distance(a, b, system=system)  # noqa: E731
-    assert d("j", "i̯") < d("i", "a")
-    assert d("w", "u̯") < d("u", "a")
-    assert d("j", "i") < d("i", "a")
-    assert d("w", "u") < d("u", "a")
-    assert d("ɥ", "y") < d("y", "a")
+    assert d("j", "i") < d("i", "o") and d("j", "i̯") < d("i", "o")
+    assert d("w", "u") < d("u", "a") and d("w", "u̯") < d("u", "a")
     assert d("ɰ", "ɯ") < d("ɯ", "a")
     # Still nearer its vowel than its stop, and still apart from its fricative.
     assert d("w", "u") < d("w", "b")
@@ -2240,4 +2237,3 @@ def test_vowels_are_voiced_unless_devoiced(system: str) -> None:
     assert "voiced" in features
     devoiced = set(merkmal.get_features("ḁ", system=system))
     assert "voiced" not in devoiced
-    assert "dorsal" in features

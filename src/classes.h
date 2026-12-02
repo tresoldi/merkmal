@@ -16,8 +16,7 @@
 #include <stddef.h>
 
 /* The most labels mki_class_features can return: eleven class and
- * articulator labels, three glide vowel values, and a vowel's voicing
- * and dorsal articulator (the dorsal label is counted once among the eleven). */
+ * articulator labels, three glide vowel values and a vowel's voicing. */
 #define MKI_MAX_CLASS_FEATURES 16
 
 /* Writes to `added` the labels that `features` implies and does not already

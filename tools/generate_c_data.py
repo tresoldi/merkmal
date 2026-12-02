@@ -454,12 +454,6 @@ def derive_class_features(features: frozenset[str]) -> frozenset[str]:
                 break
     if "vowel" in features and not features & VOICING:
         added.add("voiced")
-    # A vowel is a tongue-body articulation, dorsal as in classic feature
-    # geometry (Sagey 1986). Without it a glide, dorsal from its place, kept an
-    # articulator difference from its own vowel. Vowels share it, so it moves no
-    # vowel-to-vowel distance; it puts vowels nearer dorsal consonants.
-    if "vowel" in features:
-        added.add("dorsal")
 
     # A lateral fricative, affricate or click is an obstruent (ɬ, ɮ, tɬ, ǁ), so
     # the obstruent manners are tested first; a nasal makes a segment sonorant.

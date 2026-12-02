@@ -218,10 +218,8 @@ rows of a runtime model. The derivation is:
   close front rounded, `w` close back rounded, `ɰ` close back unrounded. CLTS
   describes a glide with consonant labels only, so the vowel scales could not
   see that `j` and `i` agree;
-- for a vowel, `voiced` unless its voicing is marked, and `dorsal`: CLTS names
-  voicing and articulators only for consonants, and a vowel is a tongue-body
-  articulation, dorsal as in classic feature geometry (Sagey 1986). Since
-  0.15.0.
+- for a vowel, `voiced` unless its voicing is marked: CLTS names voicing only
+  for consonants. Since 0.15.0.
 
 The leaves added for this purpose, beyond those of the source theory, are:
 
@@ -330,15 +328,16 @@ claim about the sounds. In the default system:
   so `d(w, k) = d(w, q) = 0.64` (while the synthesized doubly articulated stops
   and nasal `kp`, `gb` and `ŋm` carry both `bilabial` on `labial_place` and
   `velar` on `dorsal_place`, so `d(kp, k) < d(kp, q)` and `d(kp, p) < d(kp, f)`).
-- A glide differs from its homorganic high vowel only in the vowel/consonant
-  class (and, for `w`, the labial articulator, which vowels do not carry):
-  `d(j, i) = 0.14` and `d(w, u) = 0.19`, against `d(i, a) = 0.17` and
-  `d(u, a) = 0.37`. Until 0.14.0 they were 0.40 and 0.45, because CLTS gives a
-  glide no vowel values and a vowel no voicing or articulator.
-- Because every vowel is `dorsal`, a vowel is nearer a dorsal consonant than a
-  labial or coronal one: `d(a, k) = 0.86`, `d(a, t) = 0.90`, `d(a, p) = 0.96`.
-- Every vowel shares `voiced` and `dorsal`, which count in the denominator, so
-  vowel-to-vowel distances are about 15% smaller than until 0.14.0, with their
+- A glide differs from its homorganic high vowel in the vowel/consonant class
+  and in its articulator (`dorsal`, and `labial` for `w`), which CLTS gives only
+  to consonants: `d(j, i) = 0.21` and `d(w, u) = 0.26`, against
+  `d(i, a) = 0.18` and `d(u, a) = 0.39`. Until 0.14.0 they were 0.40 and 0.45,
+  because CLTS gives a glide no vowel values and a vowel no voicing. Making
+  every vowel `dorsal` as well, as classic feature geometry does, would bring
+  `d(j, i)` to 0.14 but cost the alignment benchmark 0.21 points
+  ([evaluation](evaluation.md)); it is not done.
+- Every vowel shares `voiced`, which counts in the denominator, so
+  vowel-to-vowel distances are about 9% smaller than until 0.14.0, with their
   order unchanged.
 - On `coronal_place`, `retroflex` sits between `post-alveolar` and
   `alveolo-palatal`, so `s` is farther from `ɕ` (three steps) than from `ʃ`
@@ -348,7 +347,7 @@ claim about the sounds. In the default system:
   without the `non-pulmonic` manner label that clicks and implosives carry.
 - Palatals are dorsal: d(c, k) = 0.07 but d(c, t) = 0.24, and d(ç, x) = 0.06 is
   much smaller than d(ç, ɕ) = 0.28.
-- `a` is front, as in CLTS, so d(a, ɑ) = 0.14 is close to d(a, i) = 0.17.
+- `a` is front, as in CLTS, so d(a, ɑ) = 0.15 is close to d(a, i) = 0.18.
 
 Moving `/w/` off the dorsal scale, or palatals to the coronal side,
 would be a change of data with these consequences in view; none is made here.

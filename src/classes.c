@@ -176,12 +176,6 @@ size_t mki_class_features(const char *const *features, size_t count, const char 
     if (mki_features_contain(features, count, "vowel") && !MK_HAS(mk_voicing)) {
         mk_offer(features, count, added, &n, "voiced");
     }
-    /* A vowel is a tongue-body articulation, dorsal as in classic feature
-     * geometry; without it a glide kept an articulator difference from its
-     * own vowel. */
-    if (mki_features_contain(features, count, "vowel")) {
-        mk_offer(features, count, added, &n, "dorsal");
-    }
 
     if (MK_HAS(mk_obstruent_manners) && !mki_features_contain(features, count, "nasal")) {
         mk_offer(features, count, added, &n, "obstruent");
