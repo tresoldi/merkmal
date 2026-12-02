@@ -7363,87 +7363,91 @@ static const char *const distinctive_scalar_dimensions_39_positive[] = {
 };
 
 static const char *const distinctive_scalar_dimensions_40_positive[] = {
-    "with-friction",
+    "with-sibilant-release",
 };
 
 static const char *const distinctive_scalar_dimensions_41_positive[] = {
-    "advanced",
-};
-
-static const char *const distinctive_scalar_dimensions_41_negative[] = {
-    "retracted",
+    "with-friction",
 };
 
 static const char *const distinctive_scalar_dimensions_42_positive[] = {
-    "raised",
+    "advanced",
 };
 
 static const char *const distinctive_scalar_dimensions_42_negative[] = {
-    "lowered",
+    "retracted",
 };
 
 static const char *const distinctive_scalar_dimensions_43_positive[] = {
-    "centralized",
+    "raised",
+};
+
+static const char *const distinctive_scalar_dimensions_43_negative[] = {
+    "lowered",
 };
 
 static const char *const distinctive_scalar_dimensions_44_positive[] = {
-    "mid-centralized",
+    "centralized",
 };
 
 static const char *const distinctive_scalar_dimensions_45_positive[] = {
-    "more-rounded",
-};
-
-static const char *const distinctive_scalar_dimensions_45_negative[] = {
-    "less-rounded",
+    "mid-centralized",
 };
 
 static const char *const distinctive_scalar_dimensions_46_positive[] = {
-    "labio-palatalized",
+    "more-rounded",
+};
+
+static const char *const distinctive_scalar_dimensions_46_negative[] = {
+    "less-rounded",
 };
 
 static const char *const distinctive_scalar_dimensions_47_positive[] = {
-    "pre-labialized",
+    "labio-palatalized",
 };
 
 static const char *const distinctive_scalar_dimensions_48_positive[] = {
-    "pre-palatalized",
+    "pre-labialized",
 };
 
 static const char *const distinctive_scalar_dimensions_49_positive[] = {
-    "tone-present",
+    "pre-palatalized",
 };
 
 static const char *const distinctive_scalar_dimensions_50_positive[] = {
-    "tone-neutral",
+    "tone-present",
 };
 
 static const char *const distinctive_scalar_dimensions_51_positive[] = {
-    "fricative",
+    "tone-neutral",
 };
 
 static const char *const distinctive_scalar_dimensions_52_positive[] = {
+    "fricative",
+};
+
+static const char *const distinctive_scalar_dimensions_53_positive[] = {
     "click",
     "nasal-click",
 };
 
-static const char *const distinctive_scalar_dimensions_53_positive[] = {
+static const char *const distinctive_scalar_dimensions_54_positive[] = {
     "implosive",
 };
 
-static const char *const distinctive_scalar_dimensions_54_positive[] = {
+static const char *const distinctive_scalar_dimensions_55_positive[] = {
     "vocoid",
 };
 
-static const char *const distinctive_scalar_dimensions_54_negative[] = {
+static const char *const distinctive_scalar_dimensions_55_negative[] = {
     "consonantal",
 };
 
-static const char *const distinctive_scalar_dimensions_55_positive[] = {
+static const char *const distinctive_scalar_dimensions_56_positive[] = {
     "trill",
 };
 
-static const char *const distinctive_scalar_dimensions_56_positive[] = {
+static const char *const distinctive_scalar_dimensions_57_positive[] = {
     "guttural",
 };
 
@@ -7488,23 +7492,24 @@ static const mki_scalar_dimension distinctive_scalar_dimensions[] = {
     {.name = "no_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_37_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
     {.name = "nasal_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_38_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
     {.name = "lateral_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_39_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "fricated_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_40_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "front_back_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_41_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_41_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "height_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_42_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_42_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_43_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "mid_centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_44_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "rounding_degree", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_45_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_45_negative, .negative_count = 1, .weight = 0.33333333333333331},
-    {.name = "labio_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_46_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "pre_labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_47_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "pre_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_48_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
-    {.name = "tone_presence", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_49_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "tone_neutral", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_50_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "fricative", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_51_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_52_positive, .positive_count = 2, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "implosive", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_53_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "glide", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_54_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_54_negative, .negative_count = 1, .weight = 1},
-    {.name = "trill", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_55_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
-    {.name = "guttural", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_56_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
+    {.name = "sibilant_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_40_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "fricated_release", .geometry_node = "Release", .positive = distinctive_scalar_dimensions_41_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "front_back_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_42_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_42_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "height_shift", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_43_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_43_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_44_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "mid_centralization", .geometry_node = "Shift", .positive = distinctive_scalar_dimensions_45_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "rounding_degree", .geometry_node = "Labial", .positive = distinctive_scalar_dimensions_46_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_46_negative, .negative_count = 1, .weight = 0.33333333333333331},
+    {.name = "labio_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_47_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "pre_labialized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_48_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "pre_palatalized", .geometry_node = "Secondary", .positive = distinctive_scalar_dimensions_49_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.33333333333333331},
+    {.name = "tone_presence", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_50_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "tone_neutral", .geometry_node = "Tonal", .positive = distinctive_scalar_dimensions_51_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "fricative", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_52_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "click", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_53_positive, .positive_count = 2, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "implosive", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_54_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "glide", .geometry_node = "Root", .positive = distinctive_scalar_dimensions_55_positive, .positive_count = 1, .negative = distinctive_scalar_dimensions_55_negative, .negative_count = 1, .weight = 1},
+    {.name = "trill", .geometry_node = "Manner", .positive = distinctive_scalar_dimensions_56_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.5},
+    {.name = "guttural", .geometry_node = "Place", .positive = distinctive_scalar_dimensions_57_positive, .positive_count = 1, .negative = NULL, .negative_count = 0, .weight = 0.40000000000000002},
 };
 
 #define DISTINCTIVE_SCALAR_DIMENSIONS_COUNT (sizeof(distinctive_scalar_dimensions) / sizeof(distinctive_scalar_dimensions[0]))
@@ -16702,7 +16707,7 @@ static const mki_valued_effect phoible_valued_effects[] = {
 
 const mki_builtin_system mki_builtin_systems[] = {
     {.name = "descriptive", .version = "5.0.0", .model_sha256 = "d45832d9c0dfaf4ce28444bc0b814f7cc59faccc5a8b6c362bc695f64a19aa3f", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "distinctive", .version = "6.0.0", .model_sha256 = "f686298fbc6ed3fac96a21eb6290ad973e5520e4b88c6e9ed85cc9fe2f1f626f", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "0d0078ff66245da98d2e44a5c1d3b7ec0e481e0cece53594282fc8c2cd8ebce7", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
     {.name = "pbase-hc", .version = "2.0.0", .model_sha256 = "e3c586ea82621516c3056dda1bfcde3a2c0f523ff2afc4ce085e8bb8f5c4fd44", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_HC_ENTRY_COUNT, .entry_graphemes = pbase_hc_entry_graphemes, .entry_feature_at = pbase_hc_entry_feature_at, .entry_feature_n = pbase_hc_entry_feature_n, .feature_ids = pbase_hc_feature_ids, .geometry_map = pbase_hc_geometry_map, .geometry_map_count = PBASE_HC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_hc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_hc_valued_effects, .valued_effect_count = 20},
     {.name = "pbase-jfh", .version = "2.0.0", .model_sha256 = "c2c4d288c4702c2a9958f51952abdaa0df452fade5084ad02452e9937847d116", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_JFH_ENTRY_COUNT, .entry_graphemes = pbase_jfh_entry_graphemes, .entry_feature_at = pbase_jfh_entry_feature_at, .entry_feature_n = pbase_jfh_entry_feature_n, .feature_ids = pbase_jfh_feature_ids, .geometry_map = pbase_jfh_geometry_map, .geometry_map_count = PBASE_JFH_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_jfh_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_jfh_valued_effects, .valued_effect_count = 22},
     {.name = "pbase-spe", .version = "2.0.0", .model_sha256 = "994e67e1837ea3b5da4c85d315c02e2d3af4cd24a7b1f40985b53bd1af4756bf", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_SPE_ENTRY_COUNT, .entry_graphemes = pbase_spe_entry_graphemes, .entry_feature_at = pbase_spe_entry_feature_at, .entry_feature_n = pbase_spe_entry_feature_n, .feature_ids = pbase_spe_feature_ids, .geometry_map = pbase_spe_geometry_map, .geometry_map_count = PBASE_SPE_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_spe_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_spe_valued_effects, .valued_effect_count = 20},

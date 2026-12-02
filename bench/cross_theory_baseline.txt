@@ -2,7 +2,7 @@
 #
 # Operation fingerprints (default weights):
 #   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
-#   distinctive    0ce81716e029940a8895f2df412620a501be34db6727a7db92ca2acf21cc84b3
+#   distinctive    b9f54f0b8718dd6f86c9a7dc18d21ac5f720f57fcd64e0cead94378796e0c1c9
 #   pbase-hc       df471873482fbb4d7bbe6446a7996ce1100c24713c393c7e6b2e9448a72efa08
 #   pbase-jfh      af63b506dc6aeb0292a31403fed23a021f40440d593728f6ed019a47e5fa42aa
 #   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a

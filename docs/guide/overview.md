@@ -15,7 +15,7 @@ built-in systems rather than hiding a single table behind the API:
 
 | System | Kind | Basis and strengths | Typical use |
 | --- | --- | --- | --- |
-| `distinctive` | categorical | 57 scalar dimensions derived from CLTS articulatory descriptions, plus 10 ordered scales, weighted on the geometry | Sequence alignment, cognate candidate scoring, segment clustering |
+| `distinctive` | categorical | 58 scalar dimensions derived from CLTS articulatory descriptions, plus 10 ordered scales, weighted on the geometry | Sequence alignment, cognate candidate scoring, segment clustering |
 | `descriptive` (default) | categorical | Direct CLTS articulatory labels (`voiceless`, `bilabial`, `stop`, ...) scored on geometry leaves, scales and node groups | Transcription inspection, wordlist auditing, custom categorical models |
 | `phoible` | valued | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments from PHOIBLE 2.0 | Comparing feature theories; inventories indexed through PHOIBLE |
 | `pbase-spe` | valued | 25 SPE features (Chomsky and Halle 1968) over 1,069 segments from P-base | Testing classic generative natural classes and distances |

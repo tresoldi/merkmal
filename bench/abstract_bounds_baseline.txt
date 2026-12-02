@@ -4,7 +4,7 @@
 
 Operation fingerprints (default weights):
   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
-  distinctive    0ce81716e029940a8895f2df412620a501be34db6727a7db92ca2acf21cc84b3
+  distinctive    b9f54f0b8718dd6f86c9a7dc18d21ac5f720f57fcd64e0cead94378796e0c1c9
 
 *H (guttural laryngeal)  [system=descriptive, covering=ħ,ʕ,h, stand-in=h]
   target     compat    point     cov          [min, max]   stand-in d

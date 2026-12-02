@@ -24,7 +24,8 @@ several notations that CLTS reads and merkmal refused.
   written with a superscript release letter (`tˢ`, `dᶻ`, `pᶠ`, `bᵛ`, `kˣ`,
   `qᵡ`), and the sibilant release `ˢ` after any other consonant (`pˢ`), a new
   leaf of the Release node (geometry `clements-hume` 4.4.0, which adds one
-  column to the categorical feature vectors).
+  column to the categorical feature vectors) and a 58th dimension of
+  `distinctive` (model 6.1.0).
 - Coverage of the Lexibank segment table: the categorical systems read 96.1%
   of the segment types (95.5% before), `phoible` 78.6% (78.1%).
 
