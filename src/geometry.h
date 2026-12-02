@@ -53,9 +53,9 @@ bool mki_ordinal_marked(mk_feature_view view, const mki_ordinal_scale *scale);
  * (abstract segments, bundle.c). Same functions, so a bundle made from a
  * grapheme weighs each dimension exactly as the scorer does.
  *
- * mki_resolve_weight_preset: a NULL, empty or "None" name selects no preset
- * (*out NULL, MK_OK); an unknown name, or a NULL out, is
- * MK_ERR_INVALID_ARGUMENT. The preset is static storage.
+ * mki_resolve_weight_preset: a NULL name selects no preset (*out NULL,
+ * MK_OK); any other name that is not a preset ("" and "None" included), or a
+ * NULL out, is MK_ERR_INVALID_ARGUMENT. The preset is static storage.
  * mki_node_depth_value is 2.0 for a node the geometry does not list.
  * mki_feature_node is NULL for a feature mapped to no node; otherwise static. */
 mk_status mki_resolve_weight_preset(const char *name, const mki_node_weight_preset **out);
@@ -128,8 +128,7 @@ mki_scorer mki_scorer_for(const mki_builtin_system *system);
  * way a resolution path is -- see mki_resolution_path_name. */
 const char *mki_scorer_name(mki_scorer scorer);
 
-/* Whether `node_weights` names a weight preset, or none (NULL, empty or
- * "None"). Checked before any shortcut that answers without scoring, so an
+/* Whether `node_weights` names a weight preset, or is NULL (no preset). Checked before any shortcut that answers without scoring, so an
  * unknown preset is refused on every path. */
 bool mki_weight_preset_valid(const char *node_weights);
 

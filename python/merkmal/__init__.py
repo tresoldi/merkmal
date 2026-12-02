@@ -50,8 +50,7 @@ DATA_PROFILE: str = _native.DATA_PROFILE
 # The system every call uses when it names none.
 DEFAULT_SYSTEM: str = _native.DEFAULT_SYSTEM
 # Deprecated; True in every build, because Unicode normalization is compiled
-# in. Retained so that code which checks it keeps working. Key caches on
-# UNICODE_VERSION instead.
+# in. Kept for code that checks it. Key caches on UNICODE_VERSION instead.
 HAVE_UTF8PROC = True
 diagnose = _native.diagnose
 distance = _native.distance

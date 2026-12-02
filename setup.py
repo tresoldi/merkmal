@@ -11,10 +11,8 @@ from setuptools import Extension, setup
 # built from python/ could not reach src/ or include/, and shipped without the
 # C core entirely.
 #
-# The core sources are globbed rather than listed. They were listed here, in
-# CMakeLists.txt, and in tests/wasm/run_node_smoke.sh, so splitting a module
-# meant remembering three places; the one that gets forgotten fails at link
-# time in whichever build nobody ran locally. Sorted for reproducible builds.
+# The core sources are globbed rather than listed, so adding or splitting a
+# module needs no edit here. Sorted for reproducible builds.
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # MERKMAL_DATA_PROFILE=cc-by builds the extension with only the CC-BY-4.0
@@ -38,8 +36,6 @@ SOURCES = ["python/src/merkmal_module.c"] + sorted(
 
 # Unicode normalization is compiled in from src/generated/unicode_data.c, so
 # the extension has no system dependency and every build normalizes alike.
-# MERKMAL_REQUIRE_UTF8PROC, which made a missing libutf8proc fatal, is accepted
-# and ignored so that existing build scripts keep working.
 
 # The same warning set the CMake build enforces, minus two that the CPython API
 # forces on any extension:

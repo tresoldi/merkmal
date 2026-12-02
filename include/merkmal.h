@@ -285,8 +285,8 @@ MK_API mk_status mk_sound_distance(
  * mk_string_list_free. */
 MK_API mk_status mk_weight_presets(mk_string_list **out);
 
-/** Whether `node_weights` names a valid weight preset, or none (NULL, empty,
- * or "None"). Total. */
+/** Whether `node_weights` names a valid weight preset, or is NULL (no
+ * preset). Total; "" and "None" are not preset names. */
 MK_API bool mk_weight_preset_valid(const char *node_weights);
 
 /** Normalizes one UTF-8 grapheme to merkmal's NFC form, with its IPA

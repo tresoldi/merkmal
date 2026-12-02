@@ -141,9 +141,8 @@ else()
         -Wconversion
         -Wstrict-prototypes
         -Wmissing-prototypes
-        # The five below were each measured at zero findings against the tree
-        # before being added, so none of them cost a cleanup. They are here to
-        # keep properties the code already has rather than to report news:
+        # The tree has no findings under the five below; they keep these
+        # properties:
         -Wvla                # stack growth that depends on untrusted input
         -Wformat=2           # a diagnostic built with a non-literal format
         -Wdouble-promotion   # a float sneaking into the double scorers
@@ -253,8 +252,7 @@ if(MERKMAL_BUILD_TESTS)
     # mki_ symbols these tests call exist only in a static build of the same
     # sources. Built only for the tests and never installed. It carries the
     # warning set and the sanitizer, so a test linking it is checked exactly
-    # as the library is. This replaced six executables each recompiling the
-    # sources with their own copy of the sanitizer flags.
+    # as the library is, with the sanitizer flags defined once.
     add_library(merkmal_internal STATIC EXCLUDE_FROM_ALL ${MERKMAL_SOURCES})
     target_include_directories(merkmal_internal
         PUBLIC

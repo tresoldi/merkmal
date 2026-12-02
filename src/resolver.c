@@ -1105,8 +1105,8 @@ static void mk_free_owned_feature_array(char **features, size_t count)
 
 /* Applies each mark's learned effect to a valued base row. A mark the system
  * has no effect for is refused (MK_ERR_UNSUPPORTED_MODEL), as tone is: read as
- * nothing, it made `pʰ` equal to `p` in a system with no aspiration feature,
- * and the refusal is the honest answer. */
+ * nothing, it would make `pʰ` equal to `p` in a system with no aspiration
+ * feature. */
 static mk_status mk_apply_valued_modifiers(
     const mk_system *system,
     char **features,
@@ -2118,7 +2118,7 @@ static mk_status mk_synthesize_cluster(
     /* The class labels a segment of this class carries (`vocoid`,
      * `consonantal`, ...), so that the whole-cluster term compares the
      * cluster with a segment on the dimensions a segment has. Without them a
-     * diphthong's own view shared no dimension with a vowel's. */
+     * diphthong's own view would share no dimension with a vowel's. */
     {
         const char *added[MKI_MAX_CLASS_FEATURES];
         size_t added_count =
@@ -2171,8 +2171,8 @@ static mk_status mk_synthesize_cluster(
 
 finish:
     /* Every slot, not only the first component_count: a component that parsed
-     * and then failed to be recorded is filled but not yet counted, and leaked
-     * whenever recording it ran out of memory. The slots start zeroed and the
+     * and then failed to be recorded is filled but not yet counted, and would
+     * leak if only counted slots were cleared. The slots start zeroed and the
      * clear is idempotent, so the unused ones cost nothing. */
     for (i = 0; i < sizeof(components) / sizeof(components[0]); i++) {
         mki_resolution_clear(&components[i]);
@@ -2422,9 +2422,9 @@ static bool mk_mark_within(const char *text, size_t bytes, const char *mark)
  *
  * The plain decomposition reduces the spelling to its letters, so a listed
  * row that carries a mark is never its base: `e̞ˑ̟` is listed (a mid vowel)
- * and read as one, while `e̞̟ˑ`, the same marks in another order, was read as
- * a close-mid `e` lowered, a different segment. Taking the listed `e̞` as the
- * base reads both alike. A mark the base already carries is not taken twice
+ * and read as one, while `e̞̟ˑ`, the same marks in another order, would be
+ * read as a close-mid `e` lowered, a different segment. Taking the listed
+ * `e̞` as the base reads both alike. A mark the base already carries is not taken twice
  * (`e̞̞` stays refused), and a rest that holds a letter is not this case.
  *
  * Categorical systems only. A valued system learns each mark's effect from
@@ -2674,10 +2674,9 @@ static bool mk_valued_plus(const mki_entry_view *view, const char *feature)
 /* A prenasalized segment written with a modifier letter, read as the row a
  * valued system spells with a full nasal letter. PHOIBLE writes `mb`, `nd`,
  * `ŋg`, and no `ⁿd`; its prenasalized rows differ too much from their bases
- * for one learned effect, so the modifier would otherwise be refused (and
- * before, was ignored: `ⁿd` read as `d`). `ⁿ` takes the nasal homorganic with
- * the base: `m` for a labial, `ŋ` or `ɲ` for a dorsal, `ɳ` for a retroflex,
- * `n` otherwise. On a hit the result is the listed row. */
+ * for one learned effect, so the modifier would otherwise be refused. `ⁿ`
+ * takes the nasal homorganic with the base: `m` for a labial, `ŋ` or `ɲ`
+ * for a dorsal, `ɳ` for a retroflex, `n` otherwise. On a hit the result is the listed row. */
 static mk_status mk_valued_prenasal_spelling(
     const mk_system *system,
     const char *normalized,

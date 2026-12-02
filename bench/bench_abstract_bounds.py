@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archived exhibit of exact interval distances over underspecified segments.
+"""Exhibit of exact interval distances over underspecified segments.
 
 Point-imputation heuristics replace a reconstructed proto-segment or
 archiphoneme (`*H`, `*N`, `*T`) with one concrete symbol (`h`, `n`, `t`), which

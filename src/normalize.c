@@ -176,9 +176,9 @@ static mk_status mk_decompose(
         }
     }
     /* The marks in canonical order, as the generator stores compiled keys
-     * (full NFD). Without this, "ɤ̞̟̃" missed the row "ɤ̞̟̃", which is the
-     * same character sequence up to canonical equivalence, and was synthesized
-     * from its diacritics into a different vowel. */
+     * (full NFD). Without this, "ɤ̞̟̃" would miss the row "ɤ̞̟̃", the same
+     * sequence up to canonical equivalence, and be synthesized from its
+     * diacritics into a different vowel. */
     {
         char *ordered = NULL;
 
@@ -275,7 +275,7 @@ mk_status mk_normalize_grapheme(
 
     /* NFC from the compiled tables, in every build. Not an optional system
      * library with a fallback: then the same commit could return `ỹ` composed
-     * on one machine and decomposed on another (issue #3). */
+     * on one machine and decomposed on another. */
     status = mki_unicode_nfc(out == NULL ? "" : out, &composed);
     free(out);
     if (status != MK_OK) {

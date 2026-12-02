@@ -64,8 +64,8 @@ static int mk_sonority(mk_feature_view view)
 }
 
 /* The part that carries the cluster: the most sonorous, the first on a tie.
- * Taking the first part regardless put a rising diphthong next to its glide:
- * `ia` was nearer `i` (0.22) than `a` (0.30). */
+ * Taking the first part regardless would put a rising diphthong next to its
+ * glide: `ia` would score nearer `i` than `a`. */
 static size_t mk_nucleus_index(const mki_resolution *cluster)
 {
     size_t best = 0;
