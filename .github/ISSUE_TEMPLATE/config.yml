@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/tresoldi/merkmal/tree/master/docs
+    about: Guides to the C, Python and R interfaces, and the method behind the distances.

@@ -1,0 +1,21 @@
+name: Feature request
+description: A new feature system, an API addition, or support for a transcription convention.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: The task, not the solution; for instance the analysis or data set you are working with.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What merkmal could provide, with examples of input and output if you have them.
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: For a feature system or a transcription convention, its published source and license.
