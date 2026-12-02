@@ -153,8 +153,8 @@ static mk_status run(int op)
         size_t written = 0;
 
         status = mk_system_feature_vector(descriptive, "ai", values, 512, &written);
-        if (status == MK_OK && values[69] != 2.0) {
-            /* The part count of a diphthong, after descriptive's 69 columns. */
+        if (status == MK_OK && values[70] != 2.0) {
+            /* The part count of a diphthong, after descriptive's 70 columns. */
             status = MK_ERR_PARSE;
         }
         break;
