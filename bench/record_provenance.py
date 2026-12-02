@@ -63,9 +63,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--record", action="store_true", help="write bench/system_fingerprints.tsv")
+    parser.add_argument("--record", action="store_true", help="write the fingerprint record")
     parser.add_argument(
-        "--check", action="store_true", help="verify bench/system_fingerprints.tsv matches the build"
+        "--check", action="store_true", help="verify the fingerprint record matches the build"
     )
     args = parser.parse_args()
 

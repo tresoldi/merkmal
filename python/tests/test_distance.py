@@ -166,7 +166,7 @@ def test_sound_distance_scores_bare_feature_sets() -> None:
     # `distinctive` features into sound_distance gets the geometry's number
     # rather than the one `distance` would give. Asserted so that the
     # divergence is a stated property rather than a surprise. (The default,
-    # `descriptive` since 0.16.0, is a geometry system and agrees.)
+    # `descriptive`, is a geometry system and agrees.)
     assert not math.isclose(
         merkmal.sound_distance(
             sorted(merkmal.get_features("p", system="distinctive")),
