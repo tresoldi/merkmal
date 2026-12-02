@@ -292,6 +292,19 @@ int main(void)
         }
         mk_string_list_free(features);
         features = NULL;
+
+        /* Valued systems refuse tone and unsupported marks with
+         * MK_ERR_UNSUPPORTED_MODEL; is_segment must stay a total predicate
+         * and report false rather than propagating that error. */
+        failed |= expect_status(
+            mk_system_is_segment(phoible, "a⁵⁵", &is_segment),
+            MK_OK,
+            "is segment phoible tone"
+        );
+        if (is_segment != 0) {
+            fprintf(stderr, "is segment phoible tone: expected 0, got %d\n", is_segment);
+            failed = 1;
+        }
     }
 
     failed |= expect_status(

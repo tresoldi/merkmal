@@ -14,6 +14,10 @@ commit history, in [docs/](docs/README.md) and in the design records in
   `mk_decompose_from_listed_prefix` before stepping to the second code point,
   fixing an AddressSanitizer 1-byte out-of-bounds read on inputs that normalize
   to `""` (such as a standalone stress mark `"ˈ"`).
+- API: keep `mk_system_is_segment` (and `is_segment` in Python/R) a total
+  predicate by returning `false` on `MK_ERR_UNSUPPORTED_MODEL` (tone marks and
+  unlearnable diacritics in valued systems, such as `pˀ` in `pbase-spe`)
+  rather than propagating an error.
 - Scoring: dispatch placeholder consonants (`Ø`, `Ø̥`, ...) to bundle scoring
   inside `mk_score_resolved` rather than only on entry, so a doubled placeholder
   rewritten to its long counterpart (`ØØ` -> `Øː`) keeps its unspecified columns

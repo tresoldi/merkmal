@@ -2194,3 +2194,15 @@ def test_abstract_segments_take_node_weights_like_distance() -> None:
         assert a.compare("aː", weights="ignore-length") == preset
     with pytest.raises(TypeError):
         a.compare("aː", weights="flat", node_weights="flat")
+
+
+@requires_full_data
+def test_is_segment_stays_total_on_valued_unsupported_marks() -> None:
+    # Valued systems refuse tone and diacritics whose effect they cannot learn
+    # with MK_ERR_UNSUPPORTED_MODEL; is_segment must return False rather than
+    # raising NotImplementedError.
+    assert not merkmal.is_segment("pˀ", system="pbase-spe")
+    assert not merkmal.is_segment("kˀ", system="pbase-spe")
+    assert not merkmal.is_segment("a⁵⁵", system="phoible")
+    assert not merkmal.is_segment("³¹", system="phoible")
+    assert merkmal.is_segment("tʰ", system="phoible")

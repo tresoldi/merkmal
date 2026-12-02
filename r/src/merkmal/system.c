@@ -75,11 +75,14 @@ mk_status mk_system_is_segment(
     if (status == MK_ERR_UNKNOWN_GRAPHEME) {
         return MK_OK;
     }
-    if (status == MK_ERR_PARSE || status == MK_ERR_SOURCE_MARKER) {
-        /* Malformed input (an over-long Chao run, say) and source markup
-         * (`<?>`, a boundary marker) are both "not a segment". The predicate
-         * stays total; callers who want the reason use
-         * mk_system_grapheme_features, which reports which it was. */
+    if (status == MK_ERR_PARSE || status == MK_ERR_SOURCE_MARKER ||
+        status == MK_ERR_UNSUPPORTED_MODEL) {
+        /* Malformed input (an over-long Chao run, say), source markup
+         * (`<?>`, a boundary marker) and marks a valued system cannot derive
+         * (such as tone or an unsupported diacritic) are all "not a segment".
+         * The predicate stays total; callers who want the reason use
+         * mk_system_grapheme_features or mk_system_diagnose, which report
+         * which it was. */
         return MK_OK;
     }
     return status;
