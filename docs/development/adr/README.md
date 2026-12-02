@@ -1,9 +1,9 @@
 # Architecture decision records
 
-Decisions that shape the project, written down so they are not relitigated by
-accident (house standard, Architecture Decision Records). Each is short:
-context, decision, consequences. A decision that departs from
-[the house standard](../house-standard.md) says so.
+Decisions that shape the project, written down so they are not reopened by
+accident. Each is short: context, decision, consequences. Several record a
+departure from the author's general engineering standard (the "house
+standard"), which is not part of this repository, and say what it prefers.
 
 | ADR | Decision |
 | --- | --- |

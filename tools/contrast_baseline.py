@@ -136,8 +136,8 @@ MODIFIED_CLUSTER_FORMS = [
 
 # The complex segments the resolver synthesizes from two letters, and the
 # prenasalized ones' spellings with a modifier letter. No inventory row holds
-# the two-letter spellings either, and before they carried class labels most
-# pairs among them scored 0.0 (`mb` against `ŋg`) without this sweep noticing.
+# the two-letter spellings either, so a collapse among them (`mb` against
+# `ŋg` scoring 0.0) would go unnoticed without this sweep.
 COMPLEX_FORMS = [
     'kp', 'gb', 'ŋm', 'kx', 'gɣ', 'kɣ', 'ts', 'dz', 'tʃ', 'dʒ', 'tɕ', 'dʑ', 'tʂ', 'dʐ',
     'mb', 'nd', 'ŋg', 'ɲɟ', 'ɳɖ', 'ᵐb', 'ⁿd', 'ᵑg', 'ᶮɟ', 'ᶯɖ',
@@ -446,8 +446,8 @@ def read_baseline() -> dict[tuple[str, str, str, str], tuple[str, str, str]]:
     with BASELINE.open(encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle, delimiter="\t")
         next(reader)
-        # Rows with fewer columns than the current layout are ignored rather
-        # than failing the audit; they read as "not yet declared".
+        # Rows with fewer columns than this layout are ignored rather than
+        # failing the audit.
         return {
             (row[0], row[1], row[2], row[3]): (row[4], row[5], row[6])
             for row in reader

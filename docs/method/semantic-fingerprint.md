@@ -50,7 +50,8 @@ identical. The number is bumped with every change that alters a golden
 fixture: `tools/regenerate_golden.py` records it in
 `tests/golden/behavior.tsv` beside a hash of the fixtures, refuses to record
 changed fixtures under an unchanged number, and with `--check` (run in CI)
-fails when the two disagree. Releases up to 0.10.0 are behavior version 1.
+fails when the two disagree. The changelog names the behavior version of
+each release.
 
 The digest is the lowercase hexadecimal SHA-256 of the full payload. Both
 should be stored: the digest serves as a compact join key, and the payload

@@ -723,7 +723,7 @@ int main(void)
     failed |= expect_segment(descriptive, "⁵⁵", 1, "is segment bare tone 55");
     failed |= expect_segment(descriptive, "⁰", 1, "is segment neutral tone");
     failed |= expect_segment(descriptive, "˥˩", 1, "is segment tone letters");
-    /* Still rejected: a run too long to be a contour, and neutral tone mixed
+    /* Rejected: a run too long to be a contour, and neutral tone mixed
      * with a pitch level, which is not a spelling this grammar reads. */
     failed |= expect_segment(descriptive, "¹²³⁴", 0, "is segment overlong tone run");
     failed |= expect_segment(descriptive, "⁰³", 0, "is segment neutral plus level");
@@ -1301,7 +1301,8 @@ int main(void)
     }
 
     /* Runtime `@type valued` models: declared `@feature` columns, coverage,
-     * vectors, bundles, fingerprints, and inventory-learned diacritic effects. */
+     * vectors, bundles and fingerprints. (Learned mark effects on runtime rows
+     * are covered by the Python tests.) */
     {
         const mk_system *vsys = NULL;
         const char *vkind = NULL;
@@ -1357,8 +1358,6 @@ int main(void)
             failed = 1;
         }
 
-        /* `d` is not listed, so wait: `b` IS listed and `ʰ`'s effect (spreadGlottis=+)
-         * is learned from (p,pʰ), (t,tʰ), (k,kʰ); add unlisted `q` + `qʰ` check via `b`! */
         failed |= expect_status(
             mk_system_feature_vector(vsys, "p", vec, 8, &written),
             MK_OK,

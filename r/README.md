@@ -180,7 +180,7 @@ completions ([abstract-segments.md](https://github.com/tresoldi/merkmal/blob/mas
 ```r
 # Voiceless stop of unknown oral place: start from /p/, open the place columns
 p <- abstract_segment_from_grapheme("p")
-place_cols <- c("labial", "coronal", "dorsal",
+place_cols <- c("labial_articulator", "coronal_articulator", "dorsal_articulator",
                 "labial_place", "coronal_place", "dorsal_place",
                 "anterior", "distributed")
 proto_stop <- do.call(

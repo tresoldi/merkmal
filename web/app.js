@@ -12,9 +12,9 @@ const $ = id => document.getElementById(id);
 let mk = null;
 
 /* ccall hands every "string" argument to C as a NUL-terminated copy, so a
- * U+0000 inside the input would end it there: "p\0junk" was answered as "p",
- * and a pasted model registered as whatever preceded the NUL, with strict
- * validation never seeing the rest. The C side cannot tell, so the refusal is
+ * U+0000 inside the input would end it there: "p\0junk" would be answered as
+ * "p", and a pasted model would register as whatever preceded the NUL, with
+ * strict validation never seeing the rest. The C side cannot tell, so the refusal is
  * here, shaped like the adapter's own errors so renderError shows it. The
  * Python binding refuses the same input with ValueError. */
 function nulArgumentError(types, args) {

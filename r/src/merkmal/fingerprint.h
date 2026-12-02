@@ -12,8 +12,7 @@
  * Bump it with any change that alters a golden fixture.
  * tools/regenerate_golden.py records it beside a hash of the fixtures in
  * tests/golden/behavior.tsv, refuses to record changed fixtures under an
- * unchanged version, and with --check (in CI) fails when the two disagree.
- * 1 is every release up to 0.10.0. */
+ * unchanged version, and with --check (in CI) fails when the two disagree. */
 #define MKI_BEHAVIOR_VERSION "6"
 
 /* The one internal seam for canonical fingerprint construction. The public

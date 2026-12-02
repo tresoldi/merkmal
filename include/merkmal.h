@@ -81,9 +81,9 @@ MK_API const char *mk_status_string(mk_status status);
  * mk_system_semantic_fingerprint with any result kept. See docs/guide/c-api.md,
  * Build Identity. */
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 16
+#define MK_VERSION_MINOR 17
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.16.0"
+#define MK_VERSION_STRING "0.17.0"
 
 /** The linked library's version, as "MAJOR.MINOR.PATCH". */
 MK_API const char *mk_version_string(void);
@@ -285,8 +285,8 @@ MK_API mk_status mk_sound_distance(
  * mk_string_list_free. */
 MK_API mk_status mk_weight_presets(mk_string_list **out);
 
-/** Whether `node_weights` names a valid weight preset, or none (NULL, empty,
- * or "None"). Total. */
+/** Whether `node_weights` names a valid weight preset, or is NULL (no
+ * preset). Total; "" and "None" are not preset names. */
 MK_API bool mk_weight_preset_valid(const char *node_weights);
 
 /** Normalizes one UTF-8 grapheme to merkmal's NFC form, with its IPA

@@ -137,8 +137,8 @@ mk_status mk_merge_tone_digits(
     size_t i;
     /* The latest syllabic item since the last word boundary, or `none`. Kept
      * as items are appended, so that each tone finds its host in constant
-     * time rather than by walking back over the word (which made a long
-     * input quadratic). Appending tone digits to an item does not change
+     * time rather than by walking back over the word, which would make a
+     * long input quadratic. Appending tone digits to an item does not change
      * whether it is syllabic. */
     const size_t none = (size_t)-1;
     size_t last_syllabic = none;

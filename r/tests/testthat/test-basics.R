@@ -15,7 +15,7 @@ test_that("the seven built-in systems are listed", {
 })
 
 test_that("distance is vectorized, recycled and symmetric", {
-  # The default is descriptive since 0.16.0.
+  # The default is descriptive.
   expect_equal(distance("p", "b"), distance("p", "b", system = "descriptive"))
   expect_equal(distance("p", "b", system = "distinctive"), 0.125)
   d <- distance("p", c("b", "t", "a"))

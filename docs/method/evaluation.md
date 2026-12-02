@@ -5,7 +5,7 @@ references. The figures are taken from the committed baselines in `bench/`
 (`alignment_baseline.txt`, `coverage_baseline.txt` and
 `corpus/coverage-floors.json`, `cross_theory_baseline.txt`,
 `fit_pair_costs_baseline.txt`, `abstract_bounds_baseline.txt`,
-`paper_provenance.tsv`),
+`cognates_baseline.txt`, `system_fingerprints.tsv`),
 which are regenerated only together with a change intended to move them; each
 section names the script that reproduces its result. Internal consistency
 checks (golden fixtures, the contrast baseline, the generated-data check) are
@@ -54,14 +54,11 @@ Bootstrap 95% intervals for the difference in pooled column accuracy from SCA
 rows), over all pairs: `distinctive` −0.51 [−1.26, +0.24], `descriptive`
 −0.82 [−1.57, −0.04], `phoible` −4.15 [−5.60, −2.75], `pbase-spe` −4.21
 [−5.65, −2.89] points; on the readable pairs, `distinctive` −0.30
-[−1.04, +0.38], `descriptive` −0.67 [−1.45, +0.08]. In 0.15.0 a glide takes
-its vowel's values and a vowel is voiced; this moved `distinctive` from
-95.71% to 95.73% and `descriptive` from 95.62% to 95.42%, which puts
-`descriptive` just below SCA over all pairs. Also making every vowel dorsal,
-measured and not adopted, gave `distinctive` 95.52%. Releases up to 0.13.0
-bootstrapped the mean of per-pair accuracy differences instead, which weights
-a short pair as much as a long one and does not match the table (−0.27 for
-`distinctive` against a table difference of −0.53).
+[−1.04, +0.38], `descriptive` −0.67 [−1.45, +0.08]. Making every vowel
+`dorsal` as well, as classic feature geometry does, would give `distinctive`
+95.52%; it is not done. The bootstrap resamples alignments and recomputes the
+pooled accuracy; the mean of per-pair accuracy differences would weight a
+short pair as much as a long one and would not match the table.
 
 **Interpretation.** The categorical systems are slightly below SCA as point
 estimates; for `distinctive` the difference is not resolved at this sample
@@ -94,7 +91,7 @@ from each other (`distinctive` ahead by 0.31 points, interval [−0.08, +0.70]),
 and several of `distinctive`'s choices were made on BDPA. On the expert cognate
 judgments of section 6, on which nothing was tuned, `descriptive` is higher in
 51 of 56 wordlists (+0.0090, [+0.0073, +0.0108]). `descriptive` is therefore
-the default from 0.16.0; until then it was `distinctive`.
+the default.
 
 ## 2. Coverage of published transcriptions
 
@@ -110,12 +107,11 @@ in `bench/corpus/provenance.json`.
 `bench/corpus/coverage-floors.json`, and the check fails if coverage falls below
 them. For `distinctive` and `descriptive` the floors are 95.46% of segment types
 and 99.72% of tokens; for `phoible` 78.11% and 95.78%, and for the P-base
-systems 63.45-67.13% and 95.02-95.32%. The valued floors fell after 0.10.0,
-when a valued system began refusing a mark whose effect it cannot learn from
-its own table instead of reading the segment as its base (`kˀ`, `ä`, `i̠` in
-P-base). The categorical floors were 95.44% until 0.10.0, which refuses a mark
-written twice on one letter; the six segment types that does affect (`ts̠̠`,
-`ɑ̠̠`, `ao̠̠̠`, `õ̃i`, `ẽː̃`, `⁵/ẽː̃`) were read as the type with the mark once.
+systems 63.45-67.13% and 95.02-95.32%. A valued system refuses a mark whose
+effect it cannot learn from its own table rather than read the segment as its
+base (`kˀ`, `ä`, `i̠` in P-base), and every system refuses a mark written twice
+on one letter (six segment types in the corpus: `ts̠̠`, `ɑ̠̠`, `ao̠̠̠`, `õ̃i`,
+`ẽː̃`, `⁵/ẽː̃`).
 
 Token coverage overstates usability: a form can be used only if every one of its
 segments is recognized, and unrecognized segments cluster by dataset and family.
@@ -242,7 +238,7 @@ a few hundredths. The valued systems are lower on the same pairs as well.
 Every baseline above was recorded at `behavior_version=6` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
-systems are archived in `bench/paper_provenance.tsv` and checked with
+systems are recorded in `bench/system_fingerprints.tsv` and checked with
 `bench/record_provenance.py --check`.
 
 ## References

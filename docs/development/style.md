@@ -1,9 +1,9 @@
 # Conventions of the C sources
 
 The conventions of `include/` and `src/`, for a person or a coding agent
-changing them. They apply [the house standard](house-standard.md) to this
-project; [AGENTS.md](../../AGENTS.md) is the short checklist, and
-[docs/development/adr/](adr/) records where merkmal departs from the standard and why.
+changing them. [CONTRIBUTING.md](../../CONTRIBUTING.md) has the build, the
+checks and the rules for commits, and [adr/](adr/) records the design
+decisions behind them.
 Each rule here is already true of the tree; where a script or a test enforces
 it, that is named.
 

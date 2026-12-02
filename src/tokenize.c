@@ -149,7 +149,7 @@ mk_status mk_segment_ipa(
             /* A stress mark belongs to the syllable, not to a segment: it ends
              * the current token and is dropped, as a leading one is by the
              * normalizer. Without this it is a modifier letter and would attach
-             * to the previous token ("paˈta" gave "aˈ"). */
+             * to the previous token ("paˈta" would give "aˈ"). */
             status = mk_break(&t);
             p += mki_utf8_step(p);
         } else if (mki_is_chao_digit(p)) {

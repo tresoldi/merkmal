@@ -466,8 +466,8 @@ char *merkmal_distance_matrix(const char *system_name, const char *segments_csv)
                 items[count][len] = '\0';
                 count++;
                 /* The matrix is quadratic, so the demonstration takes a
-                 * bounded list; past the bound it says so rather than drop
-                 * the rest, which it used to do silently after 101. */
+                 * bounded list; past the bound it says so rather than
+                 * silently drop the rest. */
                 if (count > MK_MATRIX_MAX) {
                     for (size_t i = 0; i < count; i++)
                         free(items[i]);

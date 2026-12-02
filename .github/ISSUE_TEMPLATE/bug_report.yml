@@ -1,0 +1,61 @@
+name: Bug report
+description: A wrong feature set, distance, segmentation, crash or build failure.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. A result is easiest to check with the exact
+        input, the system, and the semantic fingerprint, which identifies the
+        data and the scoring policy behind it.
+  - type: input
+    id: version
+    attributes:
+      label: merkmal version
+      description: "`merkmal.__version__` in Python, `packageVersion(\"merkmal\")` in R, or `mk_version_string()` in C."
+      placeholder: "0.17.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options:
+        - Python
+        - R
+        - C
+        - Command line
+        - Browser (merkmal.tresoldi.org)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: The feature system used, or "default".
+      placeholder: "descriptive"
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Semantic fingerprint
+      description: "The digest from `merkmal.system_fingerprint(system=...)` (Python) or `mk_system_semantic_fingerprint` (C), if the report is about a result."
+  - type: textarea
+    id: input
+    attributes:
+      label: Input and call
+      description: The exact input and the call or command that produced the result. Paste IPA as text, not as a screenshot.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and observed
+      description: What you expected, what you got, and, for a phonological judgment, the source it rests on.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, compiler or Python/R version, and how merkmal was installed.

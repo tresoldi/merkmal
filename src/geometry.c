@@ -223,9 +223,9 @@ static mk_status mk_resolve_weight_preset(
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = NULL;
-    /* NULL alone is the default, as the header says. "" and "None" were also
-     * read as the default, so a caller that built the name from a missing
-     * value got the default rather than an error. */
+    /* NULL alone is the default. "" and "None" are unknown names, so a caller
+     * that built the name from a missing value gets an error rather than the
+     * default. */
     if (node_weights == NULL) {
         return MK_OK;
     }
@@ -441,9 +441,10 @@ static void mk_accumulate_ordinal_scales(
         }
         /* A default level stands in for an unmarked segment so that `a` and
          * `aː` differ, but two segments that both leave the scale unmarked
-         * have told it nothing. Counted, the agreement made every pair share
-         * a compared dimension, so coverage could not report a pair that
-         * reaches nothing else, and it diluted every other difference. */
+         * have told it nothing. Counted, the agreement would make every pair
+         * share a compared dimension, so coverage could never report a pair
+         * that reaches nothing else, and it would dilute every other
+         * difference. */
         if (!mki_ordinal_marked(a, scale) && !mki_ordinal_marked(b, scale)) {
             continue;
         }

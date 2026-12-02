@@ -18,10 +18,9 @@ is rewritten by one rule:
     .   -> ?    the source does not give a value
 
 `x` and `o` are a contrast, not a midpoint: a vowel has the vocalic node and a
-plain consonant has not. Read as 0, as the hand extraction this replaces read
-them, they were never compared. `n` is P-base's "not applicable" (`lateral` on
+plain consonant has not. Read as 0 they would never be compared. `n` is P-base's "not applicable" (`lateral` on
 a non-coronal, `distributed` on a vowel), the claim PHOIBLE writes `0`, and is
-not compared either; it used to be scored as a value halfway between `+` and
+not compared either, rather than scored as a value halfway between `+` and
 `-`.
 
 A transcription listed more than once is kept once, at its first row; a later

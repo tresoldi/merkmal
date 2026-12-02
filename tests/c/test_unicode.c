@@ -1,7 +1,7 @@
 /* The built-in NFC and NFD.
  *
  * Two halves. Fixed vectors always run: they pin the cases that matter to
- * merkmal (issue #3's `ỹ`, mark reordering, blocking, Hangul, malformed bytes).
+ * merkmal (`ỹ` composed, mark reordering, blocking, Hangul, malformed bytes).
  * When the build found libutf8proc, every code point and a large set of
  * generated mark sequences are also compared against it -- an independent
  * implementation -- provided it carries the same Unicode version as the
@@ -40,7 +40,7 @@ static void check(const char *label, const char *input, int compose, const char 
 
 static void fixed_vectors(void)
 {
-    /* Issue #3: guards against NFC leaving this decomposed. */
+    /* Guards against NFC leaving this decomposed. */
     check("y tilde", "g\x79\xcc\x83nh", 1, "g\xe1\xbb\xb9nh");
     check("y tilde", "g\xe1\xbb\xb9nh", 0, "g\x79\xcc\x83nh");
     /* u + diaeresis (230) + diaeresis below (220): reordered, then the 220

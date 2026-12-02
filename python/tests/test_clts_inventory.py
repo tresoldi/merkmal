@@ -1,5 +1,5 @@
-"""The CLTS-based inventories follow CLTS v2.3.1's spellings, and the older ones
-still read as the same segments (tools/rebuild_clts_inventory.py)."""
+"""The CLTS-based inventories follow CLTS v2.3.1's spellings, and v1.4.1's
+read as the same segments (tools/rebuild_clts_inventory.py)."""
 
 from __future__ import annotations
 
@@ -9,9 +9,8 @@ import merkmal
 import pytest
 
 # The spellings that CLTS v1.4.1 gave rows which v2.3.1 respells (diacritics
-# in canonical order, ʼ for ’, ɹ̪ for ð̞). Recorded when the CLTS-based
-# inventories moved to v2.3.1; a source written with the older spelling must
-# still read as the same segment.
+# in canonical order, ʼ for ’, ɹ̪ for ð̞). A source written with the v1.4.1
+# spelling reads as the same segment.
 RESPELLINGS = [
     ('dz̪ʰˠ', 'dz̪ˠʰ'),
     ('dz̪ʰˤ', 'dz̪ˤʰ'),
@@ -96,7 +95,7 @@ def test_an_older_clts_spelling_reads_as_its_row(system: str, old: str, new: str
 
 def test_upstream_corrections_are_taken() -> None:
     # v2.3.1 places the lateral clicks at the alveolar ridge and makes ts̪ʰ a
-    # sibilant, as its unaspirated counterpart already was.
+    # sibilant, as its unaspirated counterpart is.
     assert "alveolar" in merkmal.get_features("ǁ")
     assert "sibilant" in merkmal.get_features("ts̪ʰ")
     assert merkmal.distance("ǁ", "ǃ") < merkmal.distance("ǁ", "ǀ")

@@ -29,9 +29,14 @@
 #'   segment, nearest first (for display; the order never decides identity).
 #' @export
 #' @examples
+#' # A voiceless stop at an unknown oral place
 #' p <- abstract_segment_from_grapheme("p")
-#' stop <- with_cells(p, labial = "*", coronal = "*", dorsal = "*")
-#' is_compatible(stop, c("t", "k", "b", "a"))
+#' stop <- with_cells(p,
+#'   labial_articulator = "*", coronal_articulator = "*", dorsal_articulator = "*",
+#'   labial_place = "*", coronal_place = "*", dorsal_place = "*",
+#'   anterior = "*", distributed = "*"
+#' )
+#' is_compatible(stop, c("p", "t", "k", "b", "a"))
 #' compare_abstract(stop, abstract_segment_from_grapheme("b"))
 abstract_segment <- function(text = "", system = "descriptive", registry = NULL) {
   ptr <- .registry_ptr(registry)

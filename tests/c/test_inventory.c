@@ -1,6 +1,6 @@
-/* mk_system_inventory and mk_unicode_normalize, the two calls alteruphono 2.0
- * needs: an exact grapheme universe for rendering feature sets back to
- * graphemes, and plain NFD for its rule notation. */
+/* mk_system_inventory and mk_unicode_normalize, the two calls a rule-notation
+ * consumer needs: an exact grapheme universe for rendering feature sets back
+ * to graphemes, and plain NFD for its rule notation. */
 
 #include "merkmal.h"
 

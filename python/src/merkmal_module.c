@@ -72,8 +72,8 @@ static int py_utf8_from_unicode(PyObject *obj, const char *name, py_utf8 *out)
  * Four slots, which is exactly the widest call: distance(a, b, system,
  * node_weights). py_utf8_take checks the bound and raises SystemError rather
  * than overflowing, so adding a fifth string argument to a function is a loud
- * runtime failure rather than a corruption -- and test_native_wrapper.py
- * exercises the four-argument call, so the widest path is covered. Raise this
+ * runtime failure rather than a corruption -- and the Python tests
+ * exercise the four-argument call, so the widest path is covered. Raise this
  * if a function ever needs more. */
 #define PY_UTF8_SLOTS 4
 
@@ -226,8 +226,8 @@ static PyObject *status_error_detail(
         PyErr_Format(PyExc_ValueError, "%s: %s", context, message);
         break;
     case MK_ERR_SOURCE_MARKER:
-        /* A subclass of ValueError, so callers that already catch ValueError
-         * keep working, and callers that want to skip the source's own gaps
+        /* A subclass of ValueError, so a caller catching ValueError also
+         * catches it, and a caller that wants to skip the source's own gaps
          * without swallowing real failures can catch this instead. */
         PyErr_Format(mk_py_source_marker, "%s: %s", context, message);
         break;
@@ -1704,8 +1704,8 @@ PyMODINIT_FUNC PyInit__native(void)
         return NULL;
     }
     /* Normalization is compiled in, so every build carries complete NFC and
-     * NFD at the Unicode version recorded here. That is the value a cache of
-     * merkmal output should key on alongside __version__. */
+     * NFD at the Unicode version recorded here. A cache of merkmal output keys
+     * on it alongside the system's semantic fingerprint. */
     if (PyModule_AddStringConstant(module, "UNICODE_VERSION", mk_unicode_version()) < 0) {
         Py_DECREF(module);
         return NULL;

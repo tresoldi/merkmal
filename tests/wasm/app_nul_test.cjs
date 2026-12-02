@@ -1,8 +1,8 @@
 // web/app.js against the committed web/merkmal.js and web/merkmal.wasm, in
 // Node, with a stub DOM: the demo's own call() wrapper, not a copy of it.
 //
-// ccall passes each JS string to C NUL-terminated, so "p\0junk" used to be
-// answered as "p" and a pasted model registered up to the NUL. call() now
+// ccall passes each JS string to C NUL-terminated, so "p\0junk" would be
+// answered as "p" and a pasted model registered up to the NUL. call()
 // refuses such input before it reaches C. This checks that every operation
 // the demo exposes refuses it, and that ordinary input still goes through.
 //

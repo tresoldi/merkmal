@@ -1,5 +1,0 @@
-@model tiny
-@type categorical
-grapheme pbilabial stop consonant
-grapheme b labial stop consonant
-grapheme   stop consonant

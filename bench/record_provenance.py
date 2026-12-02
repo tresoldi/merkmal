@@ -3,8 +3,8 @@
 
 Usage:
     bench/record_provenance.py             # print table
-    bench/record_provenance.py --record    # write bench/paper_provenance.tsv
-    bench/record_provenance.py --check     # fail if bench/paper_provenance.tsv differs
+    bench/record_provenance.py --record    # write bench/system_fingerprints.tsv
+    bench/record_provenance.py --check     # fail if bench/system_fingerprints.tsv differs
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROVENANCE_TSV = ROOT / "bench" / "paper_provenance.tsv"
+PROVENANCE_TSV = ROOT / "bench" / "system_fingerprints.tsv"
 
 
 def build_table() -> str:
@@ -63,9 +63,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--record", action="store_true", help="write bench/paper_provenance.tsv")
+    parser.add_argument("--record", action="store_true", help="write the fingerprint record")
     parser.add_argument(
-        "--check", action="store_true", help="verify bench/paper_provenance.tsv matches the build"
+        "--check", action="store_true", help="verify the fingerprint record matches the build"
     )
     args = parser.parse_args()
 
@@ -83,7 +83,7 @@ def main() -> int:
                 f"{PROVENANCE_TSV.relative_to(ROOT)} does not match current build; "
                 "re-run bench/record_provenance.py --record if intentional"
             )
-        print("OK: paper_provenance.tsv matches current build")
+        print("OK: system_fingerprints.tsv matches current build")
         return 0
     sys.stdout.write(table)
     return 0

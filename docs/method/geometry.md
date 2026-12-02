@@ -219,7 +219,7 @@ rows of a runtime model. The derivation is:
   describes a glide with consonant labels only, so the vowel scales could not
   see that `j` and `i` agree;
 - for a vowel, `voiced` unless its voicing is marked: CLTS names voicing only
-  for consonants. Since 0.15.0.
+  for consonants.
 
 The leaves added for this purpose, beyond those of the source theory, are:
 
@@ -331,13 +331,14 @@ claim about the sounds. In `distinctive`:
 - A glide differs from its homorganic high vowel in the vowel/consonant class
   and in its articulator (`dorsal`, and `labial` for `w`), which CLTS gives only
   to consonants: `d(j, i) = 0.21` and `d(w, u) = 0.26`, against
-  `d(i, a) = 0.18` and `d(u, a) = 0.39`. Until 0.14.0 they were 0.40 and 0.45,
-  because CLTS gives a glide no vowel values and a vowel no voicing. Making
+  `d(i, a) = 0.18` and `d(u, a) = 0.39`. Without the added leaves they would
+  be 0.40 and 0.45, because CLTS gives a glide no vowel values and a vowel no
+  voicing. Making
   every vowel `dorsal` as well, as classic feature geometry does, would bring
   `d(j, i)` to 0.14 but cost the alignment benchmark 0.21 points
   ([evaluation](evaluation.md)); it is not done.
 - Every vowel shares `voiced`, which counts in the denominator, so
-  vowel-to-vowel distances are about 9% smaller than until 0.14.0, with their
+  vowel-to-vowel distances are about 9% smaller than without it, with their
   order unchanged.
 - On `coronal_place`, `retroflex` sits between `post-alveolar` and
   `alveolo-palatal`, so `s` is farther from `ɕ` (three steps) than from `ʃ`
