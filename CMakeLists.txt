@@ -12,8 +12,8 @@ include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
 option(MERKMAL_BUILD_TESTS "Build merkmal C tests" ON)
-# utf8proc is no longer a dependency of the library: NFC and NFD are compiled
-# in from the Unicode tables, identically in every build. It is used only as
+# utf8proc is not a dependency of the library: NFC and NFD are compiled in
+# from the Unicode tables, identically in every build. It is used only as
 # an independent oracle by the `unicode` test. USE decides whether to look for
 # it; REQUIRE makes its absence fatal, for CI jobs that must run the oracle.
 option(MERKMAL_REQUIRE_UTF8PROC "Fail configuration if utf8proc (the test oracle) is missing" OFF)
@@ -149,13 +149,9 @@ else()
         -Wdouble-promotion   # a float sneaking into the double scorers
         -Wswitch-enum        # an mk_status arm forgotten when the enum grows
         -Wwrite-strings      # a string literal bound to a mutable char *
-        # -Wcast-qual is the one that cost something. It found 28 sites where a
-        # destructor cast const away to free storage it owned, because
-        # mki_builtin_entry declared owned pointers const. Nothing was wrong at
-        # any of the 28 -- the cast was load-bearing and correct -- but a type
-        # that needs a cast to be freed cannot be checked, and the next reader
-        # to free the wrong branch of that union of lifetimes would have found
-        # out at runtime. The type now says which pointers it owns.
+        # -Wcast-qual keeps owned and borrowed pointers apart: a type that
+        # needs a cast to be freed cannot be checked, so owned pointers are
+        # declared non-const and the cast is never needed.
         -Wcast-qual
     )
     if(MERKMAL_WERROR)
@@ -333,9 +329,8 @@ if(MERKMAL_BUILD_TESTS)
     set_tests_properties(unicode PROPERTIES SKIP_RETURN_CODE 77)
 
     # The tests are first-party sources and compile under the library's warning
-    # set too. Previously only test_header and test_resolution did, which meant
-    # the golden and malformed tests -- the ones that handle hostile input and
-    # do the most pointer arithmetic -- were the least checked code in the tree.
+    # set too: the golden and malformed tests handle hostile input and do the
+    # most pointer arithmetic in the tree.
     foreach(target
         test_smoke
         test_inventory

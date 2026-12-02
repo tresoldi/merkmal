@@ -104,9 +104,8 @@ static const mki_decomposition mk_source_conventions[] = {
      * U+025B, as U+01DD is for schwa. */
     {"ε", "ɛ"},
     /* The lowered dental fricative is the usual spelling of the dental
-     * approximant (Spanish "cada"), and CLTS writes that segment "ɹ̪": the
-     * categorical inventories spelled it "ð̞" until they followed CLTS v2.3.1.
-     * Read as a base with a diacritic, "ð̞" would be a lowered fricative, a
+     * approximant (Spanish "cada"), and CLTS writes that segment "ɹ̪". Read
+     * as a base with a diacritic, "ð̞" would be a lowered fricative, a
      * different segment. Inventory-first lookup keeps "ð̞" for any system that
      * lists it as a row of its own. */
     {"ð̞", "ɹ̪"}

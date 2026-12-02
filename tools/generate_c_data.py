@@ -576,10 +576,10 @@ def learn_valued_effects(
     A row spelled as a listed row plus one mark (`tʰ` beside `t`, `ⁿd` beside
     `d`) shows what the source does with that mark. For each feature, the mark
     sets the state that the marked row takes, where it differs from the base,
-    in at least half of the pairs. A single hand-written rule per mark, the
-    approach this replaces, disagreed with PHOIBLE's own rows for 60-100% of
-    the pairs on six common marks; and a mark the system has no feature for
-    was silently ignored, so `pʰ` was `p`. A mark with fewer than
+    in at least half of the pairs. A single hand-written rule per mark would
+    disagree with PHOIBLE's own rows for 60-100% of the pairs on six common
+    marks, and ignoring a mark the system has no feature for would make `pʰ`
+    read as `p`. A mark with fewer than
     MIN_EFFECT_PAIRS pairs, or whose learned effect reproduces fewer than half
     of them, has no entry, and the resolver refuses it.
     """

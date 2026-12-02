@@ -244,7 +244,7 @@ cite the source of the feature data for each system used:
 - List, Johann-Mattis, Cormac Anderson, Tiago Tresoldi, Christoph Rzymski
   and Robert Forkel. 2026. Cross-Linguistic Transcription Systems (CLTS),
   version 2.3.1. Zenodo. https://doi.org/10.5281/zenodo.23693169
-  (`distinctive`, `descriptive`; built from v1.4.1 until merkmal 0.13.0).
+  (`distinctive`, `descriptive`).
 - Moran, Steven and Daniel McCloy (eds.). 2019. PHOIBLE 2.0. Jena: Max Planck
   Institute for the Science of Human History. https://phoible.org/ (`phoible`).
 - Mielke, Jeff. P-base. North Carolina State University. Data files as of

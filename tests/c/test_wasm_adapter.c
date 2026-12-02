@@ -13,8 +13,8 @@ char *merkmal_distance_matrix(const char *system_name, const char *segments_csv)
 char *merkmal_register_model(const char *model_text);
 void merkmal_free(char *text);
 
-/* A list longer than the matrix takes is refused, not cut short: it used to
- * drop every segment after the 101st without a word. */
+/* A list longer than the matrix takes is refused, not cut short, so no
+ * segment is dropped without a word. */
 static int check_matrix_bound(void)
 {
     char csv[512];
