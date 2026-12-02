@@ -150,8 +150,8 @@ static void check_composition(const mk_system *system)
  *
  * The two rules agree on every pair of distinct inventory segments. They differ
  * where one segment is spelled two ways -- the same marks in another order --
- * and that pair is one segment written twice, which is what a geminate is. It
- * is what a revert to byte comparison would fail on. */
+ * and that pair is one segment written twice, which is what a geminate is. A
+ * byte comparison would fail on it. */
 static void check_geminacy_is_featural(const mk_system *system)
 {
     static const struct {

@@ -33,7 +33,7 @@ static int check_matrix_bound(void)
         failed = 1;
     }
     merkmal_free(json);
-    /* 100 is still accepted. */
+    /* The bound itself, 100, is accepted. */
     csv[used - 2] = '\0';
     json = merkmal_distance_matrix("descriptive", csv);
     if (json == NULL || strstr(json, "\"ok\":true") == NULL) {

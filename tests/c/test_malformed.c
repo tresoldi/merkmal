@@ -57,8 +57,8 @@ static const malformed_case cases[] = {
     CASE("long tone run", "a\xC2\xB9\xC2\xB9\xC2\xB9\xC2\xB9\xC2\xB9\xC2\xB9"),
     CASE("boundary only", "+"),
 
-    /* Found by fuzz_resolve; guards against a stack-use-after-return. Two
-     * consonant components merge into one inventory row. Copying the merged
+    /* Guards against a stack-use-after-return. Two consonant components
+     * merge into one inventory row. Copying the merged
      * resolution out of the frame that owns it with a plain struct assignment
      * would leave its `features`, which alias that frame's inline_features
      * array, pointing at a dead stack slot by the time mk_synthesize_cluster
@@ -143,7 +143,7 @@ static int run_case(mk_registry *registry, const malformed_case *test)
  * earlier one: that is quadratic in text the caller supplies, and
  * mk_registry_add_model_text_n exists for exactly the inputs that makes
  * dangerous: a mapped file, a Python bytes, a fuzzer's input. Distinct rows are
- * the worst case, because nothing short-circuits. CHANGELOG.md has the timings.
+ * the worst case, because nothing short-circuits.
  *
  * The size here is a compromise: large enough that a quadratic check would be
  * obvious in the suite's runtime, small enough to stay cheap. */
@@ -288,7 +288,7 @@ static int check_wide_row_fingerprint(void)
     return failed;
 }
 
-/* `@format_version`: absent or 1 reads as today; a newer version is refused
+/* `@format_version`: absent or 1 reads as this format; a newer version is refused
  * with a diagnostic rather than read as if it were this format; anything that
  * is not a positive integer is a parse error. */
 static int check_format_version(void)
