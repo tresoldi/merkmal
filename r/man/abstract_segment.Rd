@@ -12,11 +12,11 @@
 \alias{compatible_graphemes}
 \title{Abstract segments}
 \usage{
-abstract_segment(text = "", system = "distinctive", registry = NULL)
+abstract_segment(text = "", system = "descriptive", registry = NULL)
 
 abstract_segment_from_grapheme(
   grapheme,
-  system = "distinctive",
+  system = "descriptive",
   registry = NULL
 )
 

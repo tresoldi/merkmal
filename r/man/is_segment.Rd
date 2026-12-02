@@ -6,11 +6,11 @@
 \alias{diagnose}
 \title{Reading segments}
 \usage{
-is_segment(x, system = "distinctive", registry = NULL)
+is_segment(x, system = "descriptive", registry = NULL)
 
-get_features(x, system = "distinctive", registry = NULL)
+get_features(x, system = "descriptive", registry = NULL)
 
-diagnose(x, system = "distinctive", registry = NULL)
+diagnose(x, system = "descriptive", registry = NULL)
 }
 \arguments{
 \item{x}{A character vector of graphemes, one segment each.}

@@ -5,10 +5,10 @@
 \alias{operation_fingerprint}
 \title{Identity of results}
 \usage{
-system_fingerprint(system = "distinctive", registry = NULL)
+system_fingerprint(system = "descriptive", registry = NULL)
 
 operation_fingerprint(
-  system = "distinctive",
+  system = "descriptive",
   node_weights = NULL,
   tokenization_policy = "default",
   tone_policy = "default",

@@ -8,9 +8,9 @@
 \usage{
 list_systems(registry = NULL)
 
-system_kind(system = "distinctive", registry = NULL)
+system_kind(system = "descriptive", registry = NULL)
 
-system_inventory(system = "distinctive", registry = NULL)
+system_inventory(system = "descriptive", registry = NULL)
 }
 \arguments{
 \item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in

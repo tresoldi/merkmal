@@ -34,8 +34,8 @@ Every function taking `system` defaults to `merkmal.DEFAULT_SYSTEM`
 
 | System | Kind | Basis | Source |
 | --- | --- | --- | --- |
-| `distinctive` (default) | categorical | 57 scalar dimensions + 10 ordered scales over CLTS articulatory descriptions | CLTS 2.3.1 |
-| `descriptive` | categorical | Direct CLTS articulatory labels scored on geometry leaves, scales and node groups | CLTS 2.3.1 |
+| `distinctive` | categorical | 57 scalar dimensions + 10 ordered scales over CLTS articulatory descriptions | CLTS 2.3.1 |
+| `descriptive` (default) | categorical | Direct CLTS articulatory labels scored on geometry leaves, scales and node groups | CLTS 2.3.1 |
 | `phoible` | valued | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments | PHOIBLE 2.0 |
 | `pbase-spe` | valued | 25 SPE features (Chomsky and Halle 1968) | P-base |
 | `pbase-jfh` | valued | 15 acoustic features (Jakobson, Fant and Halle 1952) | P-base |
@@ -55,9 +55,9 @@ import merkmal
 
 merkmal.list_systems()                            # ['descriptive', 'distinctive', ...]
 merkmal.get_features("pʰ")                        # frozenset({'aspirated', 'bilabial', ...})
-merkmal.distance("p", "b")                        # 0.125
+merkmal.distance("p", "b")                        # 0.14285714285714285
 merkmal.distance("p", "b", system="phoible")      # 0.040540540540540536
-merkmal.distance_with_coverage("ai", "au")        # Comparison(score=0.09189..., coverage=1.0, comparability='ok')
+merkmal.distance_with_coverage("ai", "au")        # Comparison(score=0.10225..., coverage=1.0, comparability='ok')
 merkmal.segment_ipa_merged("tʰoŋ⁵⁵")              # ['tʰ', 'o⁵⁵', 'ŋ']
 ```
 

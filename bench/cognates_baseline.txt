@@ -90,6 +90,15 @@ Difference from SCA: mean over datasets [95% bootstrap interval]; datasets highe
   merkmal:phoible        -0.1159 [-0.1508, -0.0918]  significant; higher in 0 of 52
   merkmal:pbase-spe      -0.0620 [-0.0735, -0.0506]  significant; higher in 2 of 51
 
+Common pairs (read by every scorer): 51 datasets with at least 10 concepts, 273360 of 331982 pairs; mean AUC and difference from SCA
+  identity               0.8394  -0.0301 [-0.0412, -0.0202]  significant
+  consonant/vowel        0.8280  -0.0414 [-0.0516, -0.0313]  significant
+  lingpy-SCA             0.8694
+  merkmal:distinctive    0.8701  +0.0007 [-0.0056, +0.0065]  not significant
+  merkmal:descriptive    0.8768  +0.0074 [+0.0022, +0.0125]  significant
+  merkmal:phoible        0.7653  -0.1041 [-0.1172, -0.0910]  significant
+  merkmal:pbase-spe      0.8038  -0.0656 [-0.0764, -0.0548]  significant
+
 By family (most common family of each dataset): mean AUC, distinctive and SCA
   Sino-Tibetan                  12  0.8142  0.8336
   Austroasiatic                  6  0.8896  0.8864

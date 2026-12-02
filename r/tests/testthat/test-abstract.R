@@ -1,8 +1,9 @@
 test_that("an abstract segment is bounded over its completions", {
-  p <- abstract_segment_from_grapheme("p")
-  b <- abstract_segment_from_grapheme("b")
+  # The column names below are distinctive's.
+  p <- abstract_segment_from_grapheme("p", system = "distinctive")
+  b <- abstract_segment_from_grapheme("b", system = "distinctive")
   exact <- compare_abstract(p, b)
-  expect_equal(exact$distance, distance("p", "b"))
+  expect_equal(exact$distance, distance("p", "b", system = "distinctive"))
   expect_equal(exact$minimum, exact$maximum)
   place <- c("labial", "coronal", "dorsal", "labial_place", "coronal_place", "dorsal_place",
              "anterior", "distributed")

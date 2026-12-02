@@ -73,12 +73,12 @@ list_systems <- function(registry = NULL) {
 
 #' @rdname list_systems
 #' @export
-system_kind <- function(system = "distinctive", registry = NULL) {
+system_kind <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_system_kind, .registry_ptr(registry), system)
 }
 
 #' @rdname list_systems
 #' @export
-system_inventory <- function(system = "distinctive", registry = NULL) {
+system_inventory <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_inventory, .registry_ptr(registry), system)
 }

@@ -17,7 +17,7 @@ unicode_normalize(x, form = c("NFC", "NFD"))
 
 segment_ipa(x)
 
-system_segment_ipa(x, system = "distinctive", registry = NULL)
+system_segment_ipa(x, system = "descriptive", registry = NULL)
 
 segment_ipa_merged(x)
 

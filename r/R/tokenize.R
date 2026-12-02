@@ -52,7 +52,7 @@ segment_ipa <- function(x) {
 
 #' @rdname normalize
 #' @export
-system_segment_ipa <- function(x, system = "distinctive", registry = NULL) {
+system_segment_ipa <- function(x, system = "descriptive", registry = NULL) {
   .Call(r_mk_system_segment_ipa, .registry_ptr(registry), system, .strings(x))
 }
 

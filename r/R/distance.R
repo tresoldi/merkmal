@@ -31,14 +31,14 @@
 #' distance_with_coverage("ai", "au", system = "phoible")
 #' d <- distance_matrix(c("p", "b", "t", "d", "a"))
 #' hclust(as.dist(d))
-distance <- function(a, b, system = "distinctive", node_weights = NULL, registry = NULL) {
+distance <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL) {
   res <- .pairs(a, b, system, node_weights, registry)
   res$distance
 }
 
 #' @rdname distance
 #' @export
-distance_with_coverage <- function(a, b, system = "distinctive", node_weights = NULL, registry = NULL) {
+distance_with_coverage <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL) {
   res <- .pairs(a, b, system, node_weights, registry)
   data.frame(
     a = res$a, b = res$b, distance = res$distance, coverage = res$coverage,
@@ -49,7 +49,7 @@ distance_with_coverage <- function(a, b, system = "distinctive", node_weights = 
 #' @rdname distance
 #' @param x A character vector of graphemes.
 #' @export
-distance_matrix <- function(x, system = "distinctive", node_weights = NULL, registry = NULL) {
+distance_matrix <- function(x, system = "descriptive", node_weights = NULL, registry = NULL) {
   x <- .strings(x)
   res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights)
   .warn_refused(x, res[[2]])
