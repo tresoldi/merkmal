@@ -403,6 +403,18 @@ ARTICULATORS = {
 # change.
 GLIDE_PLACES = frozenset({"palatal", "labio-palatal", "labio-velar", "velar"})
 
+# The vowel of each glide: its height, backness and rounding. CLTS describes a
+# glide as an approximant consonant with no vowel values, so the vowel scales
+# could not see that j and i agree, and j was further from i (and from i̯) than
+# i is from a. A lateral approximant (ʎ, ʟ) is not a glide and takes none.
+GLIDE_VOWELS = {
+    "palatal": ("close", "front", "unrounded"),
+    "labio-palatal": ("close", "front", "rounded"),
+    "labio-velar": ("close", "back", "rounded"),
+    "velar": ("close", "back", "unrounded"),
+}
+VOICING = frozenset({"voiced", "voiceless", "devoiced", "revoiced"})
+
 
 def normalize_voice_shift(features: frozenset[str]) -> frozenset[str]:
     """Resolve conflicting baseline voicing when a voice-shift mark is present.
@@ -431,6 +443,17 @@ def derive_class_features(features: frozenset[str]) -> frozenset[str]:
         added.add("vocoid")
     else:
         added.add("consonantal")
+
+    # A glide takes the values of its vowel (GLIDE_VOWELS), and a vowel is
+    # voiced unless its voicing is marked: CLTS names voicing only for
+    # consonants, so a vowel had no value against a glide's "voiced".
+    if "approximant" in features and "lateral" not in features:
+        for place, values in GLIDE_VOWELS.items():
+            if place in features:
+                added.update(values)
+                break
+    if "vowel" in features and not features & VOICING:
+        added.add("voiced")
 
     # A lateral fricative, affricate or click is an obstruent (ɬ, ɮ, tɬ, ǁ), so
     # the obstruent manners are tested first; a nasal makes a segment sonorant.

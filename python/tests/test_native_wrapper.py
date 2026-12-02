@@ -60,7 +60,7 @@ def test_semantic_fingerprint_is_auditable_and_stable() -> None:
     assert "system=descriptive\n" in payload
     # The code's own version: a change that moves results without touching
     # the data still moves the fingerprint.
-    assert payload.splitlines()[-1] == "behavior_version=5"
+    assert payload.splitlines()[-1] == "behavior_version=6"
     assert len(digest) == 64
     assert set(digest) <= set("0123456789abcdef")
     assert digest == hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -2206,3 +2206,34 @@ def test_is_segment_stays_total_on_valued_unsupported_marks() -> None:
     assert not merkmal.is_segment("a⁵⁵", system="phoible")
     assert not merkmal.is_segment("³¹", system="phoible")
     assert merkmal.is_segment("tʰ", system="phoible")
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_a_glide_is_near_its_vowel(system: str) -> None:
+    """A glide takes the height, backness and rounding of its vowel.
+
+    CLTS describes j, w, ɥ and ɰ as approximant consonants with no vowel
+    values, so the vowel scales could not see that j and i agree: j was
+    further from i (and from the non-syllabic i̯, often another spelling of
+    the same sound) than i is from a. A glide still differs from its vowel in
+    the vowel/consonant class and its articulator, which CLTS gives only to
+    consonants.
+    """
+    d = lambda a, b: merkmal.distance(a, b, system=system)  # noqa: E731
+    assert d("j", "i") < d("i", "o") and d("j", "i̯") < d("i", "o")
+    assert d("w", "u") < d("u", "a") and d("w", "u̯") < d("u", "a")
+    assert d("ɰ", "ɯ") < d("ɯ", "a")
+    # Still nearer its vowel than its stop, and still apart from its fricative.
+    assert d("w", "u") < d("w", "b")
+    assert d("j", "i") < d("j", "ɟ")
+    assert d("j", "ʝ") > 0.0 and d("w", "β") > 0.0
+    # A glide is still a consonant to the class dimension.
+    assert d("j", "i") > d("i̯", "i")
+
+
+@pytest.mark.parametrize("system", ["distinctive", "descriptive"])
+def test_vowels_are_voiced_unless_devoiced(system: str) -> None:
+    features = set(merkmal.get_features("a", system=system))
+    assert "voiced" in features
+    devoiced = set(merkmal.get_features("ḁ", system=system))
+    assert "voiced" not in devoiced

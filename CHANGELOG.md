@@ -6,32 +6,50 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
-## Unreleased
+## 0.15.0 (2026-12-02)
 
-### Fixed
+### Changed (behavior version 6)
 
-- Resolver: guard empty and single-character normalized inputs in
-  `mk_decompose_from_listed_prefix` before stepping to the second code point,
-  fixing an AddressSanitizer 1-byte out-of-bounds read on inputs that normalize
-  to `""` (such as a standalone stress mark `"ˈ"`).
-- API: keep `mk_system_is_segment` (and `is_segment` in Python/R) a total
-  predicate by returning `false` on `MK_ERR_UNSUPPORTED_MODEL` (tone marks and
-  unlearnable diacritics in valued systems, such as `pˀ` in `pbase-spe`)
-  rather than propagating an error.
-- Scoring: dispatch placeholder consonants (`Ø`, `Ø̥`, ...) to bundle scoring
-  inside `mk_score_resolved` rather than only on entry, so a doubled placeholder
-  rewritten to its long counterpart (`ØØ` -> `Øː`) keeps its unspecified columns
-  open (`d(ØØ, p) = d(Øː, p)`).
+- **Breaking:** a glide is nearer its vowel. `distinctive` 6.0.0 and
+  `descriptive` 5.0.0 derive two further kinds of label, in
+  `tools/generate_c_data.py` for listed rows and in `src/classes.c` for
+  synthesized and runtime rows:
+  - a glide (a non-lateral approximant at a palatal, labio-palatal, velar or
+    labio-velar place) takes the height, backness and rounding of its vowel
+    (`j` close front unrounded, `ɥ` close front rounded, `ɰ` close back
+    unrounded, `w` close back rounded);
+  - a vowel is `voiced` unless its voicing is marked.
 
-### Changed (behavior version 5)
+  CLTS gives a glide no vowel values and a vowel no voicing, so `d(j, i)` was
+  0.4008 and `d(w, u)` 0.4549 in `distinctive`, more than `d(i, a)` (0.2027).
+  They are now 0.2057 and 0.2567, against `d(i, a)` 0.1840 and `d(u, a)`
+  0.3926: a glide still differs from its vowel in the vowel/consonant class
+  and its articulator. Vowel-to-vowel distances are about 9% smaller, with
+  their order unchanged, because every vowel now shares `voice`. Also making
+  every vowel `dorsal`, which brings `d(j, i)` to 0.1371, was measured and
+  not adopted: it cost the BDPA alignment benchmark 0.21 points for
+  `distinctive`, while this change leaves it at 95.73% (95.71% in 0.14.0). On
+  the new cognate benchmark the two are indistinguishable.
 
-- `MKI_BEHAVIOR_VERSION` is 5, because the placeholder fix above changes a
-  returned distance (`d(ØØ, p)` in `distinctive`: 0.1087, against 0.3333
-  in 0.14.0, which scored the rewritten `Øː` as fully specified). The golden fixtures of both categorical
-  systems now cover placeholders (`Ø̥` against `p`, `b` and `a`; `ØØ` against
-  `p` and `Øː`; the features of `Ø̥`), so a later change to their scoring
-  needs a further bump. Every fingerprint changes; the benchmark results do
-  not, and only the fingerprints recorded with them are refreshed.
+### Added
+
+- `bench/bench_cognates.py`: expert cognate judgments across families. On the
+  Lexibank datasets with expert cognates (`bench/corpus/cogcore.tsv`; those
+  sharing a source with BDPA excluded), it measures whether cognate pairs of a
+  concept are closer than non-cognate pairs, with gap costs taken from the
+  alignment benchmark so that nothing is fitted on these data. Recorded in
+  `bench/cognates_baseline.txt`. Over 56 datasets from 23 families,
+  `distinctive` (0.8602) and `descriptive` (0.8691) are not distinguishable
+  from SCA (0.8639) in the probability that a cognate pair is closer than a
+  non-cognate one.
+
+### Changed (benchmarks)
+
+- Every baseline, `bench/paper_provenance.tsv` and the R fingerprint test are
+  re-recorded at behavior version 6. BDPA alignment: `distinctive` 95.73%
+  (−0.51 points from SCA, not significant), `descriptive` 95.42% (−0.82,
+  now just significant). Cross-theory orderings: 34.1% of 29,037 split.
+  Fitted costs: −0.12 points [−1.14, +0.90], no detectable difference.
 
 ## 0.14.0 (2026-12-01)
 

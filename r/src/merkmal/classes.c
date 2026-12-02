@@ -81,6 +81,18 @@ static const char *const mk_glide_places[] = {
     "velar",
 };
 static const char *const mk_non_pulmonic[] = {"click", "nasal-click", "implosive"};
+/* The vowel of each glide (GLIDE_VOWELS in tools/generate_c_data.py): its
+ * height, backness and rounding. A lateral approximant takes none. */
+static const struct {
+    const char *place;
+    const char *values[3];
+} mk_glide_vowels[] = {
+    {"palatal", {"close", "front", "unrounded"}},
+    {"labio-palatal", {"close", "front", "rounded"}},
+    {"labio-velar", {"close", "back", "rounded"}},
+    {"velar", {"close", "back", "unrounded"}},
+};
+static const char *const mk_voicing[] = {"voiced", "voiceless", "devoiced", "revoiced"};
 
 #define MK_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
@@ -143,6 +155,26 @@ size_t mki_class_features(const char *const *features, size_t count, const char 
         mk_offer(features, count, added, &n, "vocoid");
     } else {
         mk_offer(features, count, added, &n, "consonantal");
+    }
+
+    /* A glide takes the values of its vowel, and a vowel is voiced unless its
+     * voicing is marked: CLTS names voicing only for consonants. */
+    if (mki_features_contain(features, count, "approximant") &&
+        !mki_features_contain(features, count, "lateral")) {
+        size_t g;
+        size_t v;
+
+        for (g = 0; g < MK_COUNT(mk_glide_vowels); g++) {
+            if (mki_features_contain(features, count, mk_glide_vowels[g].place)) {
+                for (v = 0; v < 3; v++) {
+                    mk_offer(features, count, added, &n, mk_glide_vowels[g].values[v]);
+                }
+                break;
+            }
+        }
+    }
+    if (mki_features_contain(features, count, "vowel") && !MK_HAS(mk_voicing)) {
+        mk_offer(features, count, added, &n, "voiced");
     }
 
     if (MK_HAS(mk_obstruent_manners) && !mki_features_contain(features, count, "nasal")) {

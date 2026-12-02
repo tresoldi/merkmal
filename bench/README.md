@@ -19,6 +19,7 @@ Benchmark Database of Phonetic Alignments (BDPA) need a local checkout of
 | `bench_lookup.sh` | Time for lookup, tokenization and distance | `baseline.txt` | no |
 | `bench_coverage.py` | Coverage of published CLDF transcriptions | `coverage_baseline.txt`, `corpus/coverage-floors.json` | `--check` |
 | `bench_alignment.py` | Quality as a substitution cost in alignment | `alignment_baseline.txt` | no |
+| `bench_cognates.py` | Separation of expert cognates from non-cognates, across families | `cognates_baseline.txt` | no |
 | `cross_theory.py` | Dependence of segment orderings on the feature system | `cross_theory_baseline.txt` | no |
 | `fit_pair_costs.py` | Effect of substitution costs fitted to alignments | `fit_pair_costs_baseline.txt` | no |
 | `bench_abstract_bounds.py` | Exact `[min, max]` distance intervals vs. stand-in imputation | `abstract_bounds_baseline.txt` | no |
@@ -84,6 +85,35 @@ dataset, for `distinctive`).
 bench/bench_coverage.py                         # report
 bench/bench_coverage.py --check                 # fail below the recorded floors (run in CI)
 bench/bench_coverage.py --regenerate <dir>      # rebuild from a directory of CLDF dataset clones
+```
+
+### `bench_cognates.py`: expert cognate judgments across families
+
+**Question.** Within one concept, are words that experts judge cognate closer
+under a merkmal distance than words that are not, and is the answer the same
+outside BDPA, on which several of merkmal's choices were made?
+
+**Data.** The CogCore datasets of Lexibank (wordlists with expert cognate
+judgments), at the versions pinned in
+[`corpus/cogcore.tsv`](corpus/cogcore.tsv); those sharing a source with BDPA
+are listed there as excluded, with the reason.
+
+**Procedure.** For each concept, at most 40 seeded pairs of forms from
+different languages are aligned with each scorer as substitution cost, with
+the gap cost the scorer has in the alignment benchmark, so nothing is fitted on
+these data. A pair's distance is its alignment cost over the length of the
+longer form. The score of a concept is the probability that a cognate pair is
+closer than a non-cognate one (AUC), and a dataset's score is the mean over its
+concepts with both kinds of pair; datasets with fewer than 10 such concepts are
+listed as excluded. Results are summarized over datasets with bootstrap
+intervals, compared with SCA dataset by dataset, and broken down by family. A
+pair a scorer cannot read in full is left out for that scorer, and the share is
+reported. The script requires LingPy; `--fetch` clones the datasets.
+
+**Recorded in.** [`cognates_baseline.txt`](cognates_baseline.txt).
+
+```sh
+bench/bench_cognates.py --data <dir> --fetch --record
 ```
 
 ### `bench_alignment.py`: substitution cost in pairwise alignment

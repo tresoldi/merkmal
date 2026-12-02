@@ -127,9 +127,11 @@ an unspecified guttural place.
   continuant) or /k/.
 - Against /ʕ/, the point distance is 0 at coverage 0.75, with bounds
   [0, 0.25].
-- Against /a/, the point distance is 0.780, with bounds [0.741, 0.741]: every
-  completion is at the same distance, and the point score, computed on fewer
-  dimensions, lies outside it.
+- Against /a/, the point distance is 0.780, with bounds [0.670, 0.811]: the
+  open voice cell matters, since a vowel is voiced, so a voiced completion
+  (/ʕ/, /ɦ/) is nearer /a/ than a voiceless one. The point score is computed on
+  fewer dimensions than any completion and need not lie inside the bounds;
+  here it does.
 
 These values are computed by `AbstractSegment.compare` with the data of this
 release; `test_abstract_segment_laryngeal` in `python/tests` checks the

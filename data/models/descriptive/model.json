@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "descriptive",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "categorical",
   "description": "Articulatory feature system based on IPA descriptions",
   "author": "Tiago Tresoldi",

@@ -4,18 +4,18 @@
 test_that("the system fingerprint is the library's", {
   fp <- system_fingerprint()
   expect_match(fp$payload, "^schema=merkmal-system-fingerprint-v2\n")
-  expect_identical(fp$digest, "9df88b0333cab9458fcc5d14e044012d8139e888eab0682eac222ecd391a57cc")
+  expect_identical(fp$digest, "068de6221fb7789eecdf917b86031a6fc5e421816114114a11515ce982a0d208")
   expect_false(identical(system_fingerprint("phoible")$digest, fp$digest))
 })
 
 test_that("operation fingerprints agree with the Python package", {
   expect_identical(operation_fingerprint()$digest,
-                   "0572e65e33bbcd088bf1484a9f2c94dd12c0c8c572e09b801c096f921c5643f4")
+                   "d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba")
   fp <- operation_fingerprint(
     system = "phoible", node_weights = "ignore-tone", tokenization_policy = "system",
     project = "bantu", version = 3L, flags = c("a", "ü"), nested = list(z = TRUE, a = NULL)
   )
-  expect_identical(fp$digest, "9915d56363bfb4a29021de167ffe5c3df89003ac6fc5957d2ce359c26a1a8322")
+  expect_identical(fp$digest, "bb3bec793d3a662111737d6665231011d21287883cf82cdb5e5874180068a1f4")
   expect_match(fp$payload, "^schema=merkmal-operation-fingerprint-v1\n")
 })
 

@@ -1,0 +1,66 @@
+ID	ORGANIZATION	VERSION	ZENODO	SOURCE	STATUS	REASON
+abvdoceanic	lexibank	v0.3	10.5281/zenodo.13149095	Greenhill2008	use	
+abvdphilippines	lexibank	v1.0	10.5281/zenodo.13304336	Greenhill2008	use	
+blumpanotacana	pano-tacanan-history	v1.2	10.5281/zenodo.13149588	Blum2024	use	
+blustaustronesian	sequencecomparison	v1.1	10.5281/zenodo.13150156	Greenhill2008	use	
+bodtkhobwa	lexibank	v3.3	10.5281/zenodo.13149621	Bodt2022	use	
+bowernpny	lexibank	v4.1	10.5281/zenodo.13143103	Bowern2012	use	
+cals	lexibank	v1.1	10.5281/zenodo.13149281	Mennecier2016	use	
+carvalhopurus	lexibank	v1.1	10.5281/zenodo.13149291	Carvalho2021	use	
+chaconarawakan	lexibank	v2.1	10.5281/zenodo.13149373	Chacon2017	use	
+chaconbaniwa	lexibank	v2.1	10.5281/zenodo.13149386	Chacon2019	use	
+chaconcolumbian	lexibank	v2.1	10.5281/zenodo.13149391	Chacon2017	use	
+chaconnorthwestarawakan	lexibank	v1.0	10.5281/zenodo.13150036	Chacon2022	use	
+chacontukanoan	lexibank	v1.1	10.5281/zenodo.13149485	Chacon2014	use	
+constenlachibchan	lexibank	v1.1	10.5281/zenodo.13149729	Constenla2005	use	
+crossandean	lexibank	v1.3	10.5281/zenodo.19184362	Blum2023	use	
+davletshinaztecan	lexibank	v1.1	10.5281/zenodo.13149808	Davletshin2012	use	
+deepadungpalaung	lexibank	v1.3	10.5281/zenodo.15094175	Deepadung2015	use	
+dhakalsouthwesttibetic	lexibank	v1.0	10.5281/zenodo.13868534	Dhakal2024	use	
+dravlex	lexibank	v1.1	10.5281/zenodo.13149853	Kolipakam2018	use	
+dunnaslian	lexibank	v1.1	10.5281/zenodo.13149878	Dunn2013	use	
+dunnielex	sequencecomparison	v1.1	10.5281/zenodo.13150141	Dunn2012	use	
+felekesemitic	lexibank	v1.1	10.5281/zenodo.13253766	Feleke2021	use	
+galuciotupi	lexibank	v1.1	10.5281/zenodo.13253797	Galucio2015	use	
+gaotb	digling	v1.1	10.5281/zenodo.13254735	Gao2020	use	
+gerarditupi	lexibank	v2.1	10.5281/zenodo.13841415	Gerardi2021	use	
+gravinachadic	lexibank	v1.0	10.5281/zenodo.13254095	Gravina2014	use	
+grollemundbantu	lexibank	v1.1	10.5281/zenodo.15076306	Grollemund2015	use	
+hattorijaponic	sequencecomparison	v1.1	10.5281/zenodo.13169462	Hattori1973	excluded	same source as BDPA (Hattori 1973)
+houchinese	sequencecomparison	v1.1	10.5281/zenodo.13254732	Hou2004	excluded	same source as BDPA (Hou 2004)
+iecor	lexibank	v1.2	10.5281/zenodo.13304537	Heggarty2024	use	
+kesslersignificance	sequencecomparison	v1.1	10.5281/zenodo.13235043	Kessler2001	use	
+lairgyalrong	lexibank	v0.4	10.5281/zenodo.14001762	Lai2023	use	
+leekoreanic	lexibank	v1.1	10.5281/zenodo.13254649	Lee2015	use	
+lieberherrkhobwa	lexibank	v2.1	10.5281/zenodo.13319047	Lieberherr2017	use	
+lionnetyotonahua	lexibank	v1.0	10.5281/zenodo.13169353	Lionnet1985	use	
+listsamplesize	sequencecomparison	v1.1	10.5281/zenodo.13169429	List2014c	excluded	List (2014), from the project and period of BDPA; may reuse its data
+liusinitic	lexibank	v1.4	10.5281/zenodo.13254682	Liu2007	use	
+luangthongkumkaren	lexibank	v1.1	10.5281/zenodo.13254728	Luangthongkum2019	use	
+mannburmish	lexibank	v1.3	10.5281/zenodo.13235497	Mann1998	use	
+mcelhanonhuon	lexibank	v1.1	10.5281/zenodo.13269405	McElhanon1967	use	
+mixtecansubgrouping	lexibank	v0.4	10.5281/zenodo.14001610	Auderset2023	use	
+nagarajakhasian	lexibank	v1.1	10.5281/zenodo.13269522	Nagaraja2013	use	
+oskolskayatungusic	lexibank	v1.1	10.5281/zenodo.13163376	Oskolskaya2022	use	
+peirosaustroasiatic	lexibank	v1.1	10.5281/zenodo.13168443	Peiros1998	use	
+pharaocoracholaztecan	lexibank	v1.1.1	10.5281/zenodo.13304640	Pharao2020	use	
+ratcliffearabic	lexibank	v1.1	10.5281/zenodo.13162864	Ratcliffe2021	use	
+robbeetstriangulation	lexibank	v0.3	10.5281/zenodo.14614177	Robbeets2021	use	
+robinsonap	lexibank	v4.1	10.5281/zenodo.13163515	Robinson2012	use	
+saenkoromance	lexibank	v1.1	10.5281/zenodo.13163492	Saenko2015	use	
+sagartst	lexibank	v2.1	10.5281/zenodo.13162889	Sagart2019	use	
+savelyevturkic	lexibank	v2.1	10.5281/zenodo.13163242	Savelyev2020	use	
+seifartecheverriboran	lexibank	v1.0	10.5281/zenodo.13164427	Seifart2015	use	
+sidwellbahnaric	lexibank	v1.1	10.5281/zenodo.13162996	Sidwell2015	use	
+sidwellvietic	lexibank	v1.1	10.5281/zenodo.13164573	Sidwell2021	use	
+simsrma	lexibank	v1.3	10.5281/zenodo.13168246	Sims2020	use	
+starostinkaren	lexibank	v1.0	10.5281/zenodo.13168287	Starostin2011	use	
+starostinpie	sequencecomparison	v1.1	10.5281/zenodo.13167172	Starostin2005b	use	
+starostintujia	lexibank	v1.0	10.5281/zenodo.13163694	Starostin2013b	use	
+syrjaenenuralic	lexibank	v1.1	10.5281/zenodo.13164684	Syrjaenen2013	use	
+tuled	lexibank	v1.0	10.5281/zenodo.14777803	Gerardi2022a	use	
+utoaztecan	lexibank	v1.4	10.5281/zenodo.14619055	Greenhill2023	use	
+walworthpolynesian	lexibank	v1.1	10.5281/zenodo.13218906	Walworth2018	use	
+wichmannmixezoquean	lexibank	v1.1	10.5281/zenodo.13163225	Wichmann2011	use	
+yanglalo	lexibank	v4.0	10.5281/zenodo.13306849	Yang2011	use	
+zhivlovobugrian	sequencecomparison	v1.1	10.5281/zenodo.13220897	Zhivlov2011	excluded	same source as BDPA (Zhivlov 2011)

@@ -1,7 +1,7 @@
 # Fitted pair-cost benchmark, recorded from a deliberate run.
 #
 # Operation fingerprint (distinctive, default weights):
-#   0572e65e33bbcd088bf1484a9f2c94dd12c0c8c572e09b801c096f921c5643f4
+#   d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba
 #
 # Regenerate with: bench/fit_pair_costs.py --bdpa <bdpa-checkout> > bench/fit_pair_costs_baseline.txt
 # (then restore this header). BDPA commit e1e3aea.
@@ -16,15 +16,15 @@ BDPA gold alignments: 2250 pairs over 5 families
 Leave-one-family-out. Training never sees the family it is tested on.
 
   held out           geometry     fitted    delta  cal geo  cal fit
-  Indo-European        96.93%     97.10%   +0.17%    0.235    0.257
-  Japonic              87.14%     89.08%   +1.94%    0.100    0.039
-  Quechuan             99.52%     99.33%   -0.19%    0.150    0.150
-  Sino-Tibetan         91.26%     90.22%   -1.04%    0.135    0.189
-  Uralic               93.73%     94.19%   +0.46%    0.157    0.166
+  Indo-European        96.87%     96.86%   -0.02%    0.242    0.260
+  Japonic              87.38%     89.08%   +1.70%    0.095    0.039
+  Quechuan            100.00%     99.33%   -0.67%    0.150    0.143
+  Sino-Tibetan         91.14%     89.67%   -1.47%    0.115    0.181
+  Uralic               94.65%     94.50%   -0.15%    0.136    0.134
 
-  mean change across folds: +0.27 points
-  spread (sd): 1.09 over 5 folds; 95% interval [-0.69, +1.22]
-  folds improved: 3 of 5
+  mean change across folds: -0.12 points
+  spread (sd): 1.17 over 5 folds; 95% interval [-1.14, +0.90]
+  folds improved: 1 of 5
   verdict: no detectable difference
 
   With one fold per family, the interval can detect a large effect but
