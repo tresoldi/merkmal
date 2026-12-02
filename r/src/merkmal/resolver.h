@@ -152,4 +152,22 @@ const char *mki_resolution_path_name(mki_resolution_path path);
 mk_feature_view mki_view_of(const mki_resolution *resolution);
 mk_feature_view mki_view_of_component(const mki_cluster_component *component);
 
+/* Accessors for mki_resolution. The struct layout stays in this header so
+ * callers can stack-allocate without heap allocation on inventory paths, but
+ * consumers should read through these accessors rather than touching storage
+ * fields directly. */
+mki_resolution_path mki_resolution_path_of(const mki_resolution *resolution);
+mki_resolution_path mki_resolution_base_path_of(const mki_resolution *resolution);
+const char *mki_resolution_grapheme(const mki_resolution *resolution);
+size_t mki_resolution_component_count(const mki_resolution *resolution);
+const mki_cluster_component *mki_resolution_component_at(
+    const mki_resolution *resolution,
+    size_t index
+);
+mk_feature_view mki_resolution_component_view(
+    const mki_resolution *resolution,
+    size_t index
+);
+const char *mki_component_grapheme(const mki_cluster_component *component);
+
 #endif

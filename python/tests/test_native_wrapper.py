@@ -2234,6 +2234,39 @@ def test_a_glide_is_near_its_vowel(system: str) -> None:
     assert d("j", "i") > d("i̯", "i")
 
 
+@requires_checkout_data
+def test_golden_phonology_relations() -> None:
+    """Shared phonological ordering claims checked across C, Python and R."""
+    path = _CHECKOUT / "tests" / "golden" / "relations.tsv"
+    systems = set(merkmal.list_systems())
+    checked = 0
+    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line or line.startswith("#"):
+            continue
+        system, weights_text, a, b, op, c, d, note = line.split("\t")
+        if system not in systems:
+            continue
+        weights = None if weights_text == "-" else weights_text
+        lhs = merkmal.distance(a, b, system=system, node_weights=weights)
+        rhs = (
+            0.0
+            if c == "0" and d == "-"
+            else merkmal.distance(c, d, system=system, node_weights=weights)
+        )
+        if op == "<":
+            assert lhs < rhs, (system, a, b, op, c, d, note)
+        elif op == ">":
+            assert lhs > rhs, (system, a, b, op, c, d, note)
+        elif op == "=":
+            assert abs(lhs - rhs) <= 1e-12, (system, a, b, op, c, d, note)
+        elif op == "!=":
+            assert abs(lhs - rhs) > 1e-12, (system, a, b, op, c, d, note)
+        else:
+            raise AssertionError(f"unknown operator: {op}")
+        checked += 1
+    assert checked > 0
+
+
 @pytest.mark.parametrize("system", ["distinctive", "descriptive"])
 def test_vowels_are_voiced_unless_devoiced(system: str) -> None:
     features = set(merkmal.get_features("a", system=system))

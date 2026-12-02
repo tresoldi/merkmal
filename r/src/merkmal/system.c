@@ -105,7 +105,11 @@ mk_status mk_system_grapheme_features(
     if (status != MK_OK) {
         return status;
     }
-    status = mki_string_list_from_borrowed(entry.features, entry.feature_count, out);
+    {
+        mk_feature_view view = mki_view_of(&entry);
+
+        status = mki_string_list_from_borrowed(view.features, view.count, out);
+    }
     mki_resolution_clear(&entry);
     return status;
 }
@@ -143,13 +147,14 @@ static mk_status mk_score_resolved(
  * itself marked for length. */
 static bool mk_is_plain_geminate(const mki_resolution *r)
 {
+    mk_feature_view view = mki_view_of(r);
     mk_feature_view part;
 
-    if (r->cluster_component_count != 2 ||
-        !mki_features_contain(r->features, r->feature_count, "geminate")) {
+    if (mki_resolution_component_count(r) != 2 ||
+        !mki_features_contain(view.features, view.count, "geminate")) {
         return false;
     }
-    part = mki_view_of_component(&r->cluster_components[0]);
+    part = mki_resolution_component_view(r, 0);
     return !mki_features_contain(part.features, part.count, "long") &&
         !mki_features_contain(part.features, part.count, "mid-long") &&
         !mki_features_contain(part.features, part.count, "ultra-long") &&
@@ -184,16 +189,16 @@ static mk_status mk_score_geminate_as_long(
     mk_status status;
 
     *handled = false;
-    if (mk_is_plain_geminate(a) && b->cluster_component_count == 0) {
+    if (mk_is_plain_geminate(a) && mki_resolution_component_count(b) == 0) {
         doubled = a;
         single = b;
-    } else if (mk_is_plain_geminate(b) && a->cluster_component_count == 0) {
+    } else if (mk_is_plain_geminate(b) && mki_resolution_component_count(a) == 0) {
         doubled = b;
         single = a;
     } else {
         return MK_OK;
     }
-    part = doubled->cluster_components[0].grapheme;
+    part = mki_component_grapheme(mki_resolution_component_at(doubled, 0));
     if (part == NULL) {
         return MK_OK;
     }
@@ -210,7 +215,7 @@ static mk_status mk_score_geminate_as_long(
     if (status == MK_ERR_OOM) {
         return status;
     }
-    if (status != MK_OK || long_form.cluster_component_count != 0) {
+    if (status != MK_OK || mki_resolution_component_count(&long_form) != 0) {
         /* No long counterpart this system can read: score the spelling. */
         mki_resolution_clear(&long_form);
         return MK_OK;
@@ -265,7 +270,8 @@ static mk_status mk_score_resolved(
      * which is the reason a valued system refuses a tone mark. A tone against
      * a segment stays cross-tier, above. */
     if (system->builtin->kind == MKI_SYSTEM_VALUED && mki_view_is_tone(mki_view_of(a)) &&
-        mki_view_is_tone(mki_view_of(b)) && !mki_streq(a->grapheme, b->grapheme)) {
+        mki_view_is_tone(mki_view_of(b)) &&
+        !mki_streq(mki_resolution_grapheme(a), mki_resolution_grapheme(b))) {
         return MK_ERR_UNSUPPORTED_MODEL;
     }
 
@@ -273,7 +279,7 @@ static mk_status mk_score_resolved(
     if (scorer == NULL) {
         return MK_ERR_UNSUPPORTED_MODEL;
     }
-    if (a->cluster_component_count > 0 || b->cluster_component_count > 0) {
+    if (mki_resolution_component_count(a) > 0 || mki_resolution_component_count(b) > 0) {
         bool handled;
 
         status = mk_score_geminate_as_long(
@@ -459,7 +465,9 @@ static mk_status mk_merges_as_one_segment(
         /* A segment with diacritics (`tʃʰ`, `kpʷ`) merges when the segment
          * without them would. */
         mki_resolution_path path =
-            res.path == MKI_RESOLVED_DIACRITICS ? res.base_path : res.path;
+            mki_resolution_path_of(&res) == MKI_RESOLVED_DIACRITICS
+                ? mki_resolution_base_path_of(&res)
+                : mki_resolution_path_of(&res);
 
         *merge = path == MKI_RESOLVED_INVENTORY ||
             path == MKI_RESOLVED_TIE_STRIPPED ||

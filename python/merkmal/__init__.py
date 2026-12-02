@@ -278,10 +278,9 @@ class Registry:
             serialized_manifest = json.loads(
                 json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True)
             )
-        _native.add_model_text(model_text, registry=self._handle)
+        registered_name = _native.add_model_text(model_text, registry=self._handle)
         if serialized_manifest is not None:
-            match = re.search(r"(?m)^\s*@model\s+(\S+)", model_text)
-            if match is None or serialized_manifest["name"] != match.group(1):
+            if serialized_manifest["name"] != registered_name:
                 raise ValueError("manifest name must match @model")
             self._manifests[str(serialized_manifest["name"])] = serialized_manifest
 

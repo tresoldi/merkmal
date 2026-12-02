@@ -1,5 +1,6 @@
 #include "cluster.h"
 
+#include "basis.h"
 #include "geometry.h"
 #include "strings.h"
 
@@ -10,18 +11,13 @@ static double mk_min_double(double a, double b)
     return a < b ? a : b;
 }
 
-static bool mk_view_has(mk_feature_view view, const char *feature)
-{
-    return mki_features_contain(view.features, view.count, feature);
-}
-
 /* Whether a segment is explicitly marked for length, in any of the degrees the
  * geometry's duration scale carries. */
 static bool mk_segment_carries_length(mk_feature_view view)
 {
-    return mk_view_has(view, "long") ||
-        mk_view_has(view, "mid-long") ||
-        mk_view_has(view, "ultra-long");
+    return mki_view_has(view, "long") ||
+        mki_view_has(view, "mid-long") ||
+        mki_view_has(view, "ultra-long");
 }
 
 /* How sonorous a part is, for choosing the nucleus: a vowel above everything
@@ -41,27 +37,27 @@ static int mk_sonority(mk_feature_view view)
     };
     size_t i;
 
-    if (mk_view_has(view, "vowel") && !mk_view_has(view, "non-syllabic")) {
+    if (mki_view_has(view, "vowel") && !mki_view_has(view, "non-syllabic")) {
         for (i = sizeof(heights) / sizeof(heights[0]); i > 0; i--) {
-            if (mk_view_has(view, heights[i - 1])) {
+            if (mki_view_has(view, heights[i - 1])) {
                 return 100 + (int)i;
             }
         }
         return 100;
     }
-    if (mk_view_has(view, "vowel") || mk_view_has(view, "approximant")) {
+    if (mki_view_has(view, "vowel") || mki_view_has(view, "approximant")) {
         return 80;
     }
-    if (mk_view_has(view, "trill") || mk_view_has(view, "tap") || mk_view_has(view, "lateral")) {
+    if (mki_view_has(view, "trill") || mki_view_has(view, "tap") || mki_view_has(view, "lateral")) {
         return 70;
     }
-    if (mk_view_has(view, "nasal")) {
+    if (mki_view_has(view, "nasal")) {
         return 60;
     }
-    if (mk_view_has(view, "fricative")) {
+    if (mki_view_has(view, "fricative")) {
         return 40;
     }
-    if (mk_view_has(view, "affricate")) {
+    if (mki_view_has(view, "affricate")) {
         return 30;
     }
     return 20;
@@ -74,10 +70,11 @@ static size_t mk_nucleus_index(const mki_resolution *cluster)
 {
     size_t best = 0;
     int best_sonority = -1;
+    size_t count = mki_resolution_component_count(cluster);
     size_t i;
 
-    for (i = 0; i < cluster->cluster_component_count; i++) {
-        int sonority = mk_sonority(mki_view_of_component(&cluster->cluster_components[i]));
+    for (i = 0; i < count; i++) {
+        int sonority = mk_sonority(mki_resolution_component_view(cluster, i));
 
         if (sonority > best_sonority) {
             best = i;
@@ -182,11 +179,12 @@ static mk_status mk_cluster_to_segment(
     double part;
     double part_coverage = 0.0;
     double nucleus_coverage = 0.0;
+    size_t count = mki_resolution_component_count(cluster);
     size_t nucleus;
     size_t i;
     mk_status status;
 
-    if (cluster->cluster_component_count == 0) {
+    if (count == 0) {
         *out = 1.0;
         if (coverage != NULL) {
             *coverage = 0.0;
@@ -195,7 +193,7 @@ static mk_status mk_cluster_to_segment(
     }
     nucleus = mk_nucleus_index(cluster);
     status = mk_part_to_segment(
-        system, &cluster->cluster_components[nucleus], segment, node_weights, &part,
+        system, mki_resolution_component_at(cluster, nucleus), segment, node_weights, &part,
         coverage == NULL ? NULL : &nucleus_coverage
     );
     if (status != MK_OK) {
@@ -205,15 +203,15 @@ static mk_status mk_cluster_to_segment(
     if (coverage != NULL) {
         *coverage = nucleus_coverage;
     }
-    if (cluster->cluster_component_count > 1) {
+    if (count > 1) {
         double rest = 0.0;
         double rest_coverage = 0.0;
-        for (i = 0; i < cluster->cluster_component_count; i++) {
+        for (i = 0; i < count; i++) {
             if (i == nucleus) {
                 continue;
             }
             status = mk_part_to_segment(
-                system, &cluster->cluster_components[i], segment, node_weights, &part,
+                system, mki_resolution_component_at(cluster, i), segment, node_weights, &part,
                 coverage == NULL ? NULL : &part_coverage
             );
             if (status != MK_OK) {
@@ -222,8 +220,8 @@ static mk_status mk_cluster_to_segment(
             rest += part;
             rest_coverage += part_coverage;
         }
-        rest /= (double)(cluster->cluster_component_count - 1);
-        rest_coverage /= (double)(cluster->cluster_component_count - 1);
+        rest /= (double)(count - 1);
+        rest_coverage /= (double)(count - 1);
         score += mki_clements_hume_cluster_offglide_share * rest;
         if (coverage != NULL) {
             *coverage = mk_weighted(
@@ -243,10 +241,10 @@ static mk_status mk_cluster_to_segment(
      *
      * The waiver is a rule and stays here; the penalty it waives is data
      * (`cluster_policy` in the geometry file). */
-    if (!(mk_view_has(mki_view_of(cluster), "geminate") &&
+    if (!(mki_view_has(mki_view_of(cluster), "geminate") &&
           mk_segment_carries_length(mki_view_of(segment)))) {
         score += mki_clements_hume_cluster_length_penalty *
-            (double)(cluster->cluster_component_count - 1);
+            (double)(count - 1);
     }
     *out = mk_min_double(score, 1.0);
     return MK_OK;
@@ -275,81 +273,86 @@ mk_status mki_cluster_distance(
     }
     /* Equal spellings score 0.0 either way; the scorer still has to run when
      * coverage is asked for, because only it can say what was covered. */
-    if (coverage == NULL && mki_streq(a->grapheme, b->grapheme)) {
+    if (coverage == NULL && mki_streq(mki_resolution_grapheme(a), mki_resolution_grapheme(b))) {
         *out = 0.0;
         return MK_OK;
     }
-    if (a->cluster_component_count == 0 && b->cluster_component_count == 0) {
-        *out = 1.0;
-        if (coverage != NULL) {
-            *coverage = 0.0;
+    {
+        size_t count_a = mki_resolution_component_count(a);
+        size_t count_b = mki_resolution_component_count(b);
+
+        if (count_a == 0 && count_b == 0) {
+            *out = 1.0;
+            if (coverage != NULL) {
+                *coverage = 0.0;
+            }
+            return MK_OK;
         }
-        return MK_OK;
-    }
-    if (a->cluster_component_count > 0 && b->cluster_component_count == 0) {
-        status = mk_cluster_to_segment(
-            system, a, b, node_weights, &component_score, want_component
-        );
-        if (status != MK_OK) {
-            return status;
-        }
-    } else if (a->cluster_component_count == 0 && b->cluster_component_count > 0) {
-        status = mk_cluster_to_segment(
-            system, b, a, node_weights, &component_score, want_component
-        );
-        if (status != MK_OK) {
-            return status;
-        }
-    } else {
-        size_t common = a->cluster_component_count < b->cluster_component_count ? a->cluster_component_count : b->cluster_component_count;
-        for (i = 0; i < common; i++) {
-            double part;
-            double part_coverage = 0.0;
-            status = mk_part_to_part(
-                system,
-                &a->cluster_components[i],
-                &b->cluster_components[i],
-                node_weights,
-                &part,
-                want_component == NULL ? NULL : &part_coverage
+        if (count_a > 0 && count_b == 0) {
+            status = mk_cluster_to_segment(
+                system, a, b, node_weights, &component_score, want_component
             );
             if (status != MK_OK) {
                 return status;
             }
-            component_score += part;
-            component_coverage += part_coverage;
-        }
-        component_score = common > 0 ? component_score / (double)common : 1.0;
-        component_coverage = common > 0 ? component_coverage / (double)common : 0.0;
-        if (a->cluster_component_count > common) {
-            component_score += mki_clements_hume_cluster_length_penalty *
-                (double)(a->cluster_component_count - common);
-        }
-        if (b->cluster_component_count > common) {
-            component_score += mki_clements_hume_cluster_length_penalty *
-                (double)(b->cluster_component_count - common);
-        }
-        component_score = mk_min_double(component_score, 1.0);
-    }
-
-    /* A doubled segment whose parts are marked for length, against a single
-     * long segment: the case the waiver in mk_cluster_to_segment exists for,
-     * which the whole-segment term would undo (the doubled spelling carries
-     * `diphthong`, `geminate` and position labels the single one lacks). The
-     * parts alone are scored. A plain doubled segment is scored as its long
-     * counterpart before this (mk_score_geminate_as_long in system.c). */
-    {
-        const mki_resolution *single =
-            a->cluster_component_count == 0 ? a : (b->cluster_component_count == 0 ? b : NULL);
-        const mki_resolution *doubled = single == a ? b : a;
-
-        if (single != NULL && mk_view_has(mki_view_of(doubled), "geminate") &&
-            mk_segment_carries_length(mki_view_of(single))) {
-            *out = component_score;
-            if (coverage != NULL) {
-                *coverage = component_coverage;
+        } else if (count_a == 0 && count_b > 0) {
+            status = mk_cluster_to_segment(
+                system, b, a, node_weights, &component_score, want_component
+            );
+            if (status != MK_OK) {
+                return status;
             }
-            return MK_OK;
+        } else {
+            size_t common = count_a < count_b ? count_a : count_b;
+            for (i = 0; i < common; i++) {
+                double part;
+                double part_coverage = 0.0;
+                status = mk_part_to_part(
+                    system,
+                    mki_resolution_component_at(a, i),
+                    mki_resolution_component_at(b, i),
+                    node_weights,
+                    &part,
+                    want_component == NULL ? NULL : &part_coverage
+                );
+                if (status != MK_OK) {
+                    return status;
+                }
+                component_score += part;
+                component_coverage += part_coverage;
+            }
+            component_score = common > 0 ? component_score / (double)common : 1.0;
+            component_coverage = common > 0 ? component_coverage / (double)common : 0.0;
+            if (count_a > common) {
+                component_score += mki_clements_hume_cluster_length_penalty *
+                    (double)(count_a - common);
+            }
+            if (count_b > common) {
+                component_score += mki_clements_hume_cluster_length_penalty *
+                    (double)(count_b - common);
+            }
+            component_score = mk_min_double(component_score, 1.0);
+        }
+
+        /* A doubled segment whose parts are marked for length, against a single
+         * long segment: the case the waiver in mk_cluster_to_segment exists for,
+         * which the whole-segment term would undo (the doubled spelling carries
+         * `diphthong`, `geminate` and position labels the single one lacks). The
+         * parts alone are scored. A plain doubled segment is scored as its long
+         * counterpart before this (mk_score_geminate_as_long in system.c). */
+        {
+            const mki_resolution *single =
+                count_a == 0 ? a : (count_b == 0 ? b : NULL);
+            const mki_resolution *doubled = single == a ? b : a;
+
+            if (single != NULL && mki_view_has(mki_view_of(doubled), "geminate") &&
+                mk_segment_carries_length(mki_view_of(single))) {
+                *out = component_score;
+                if (coverage != NULL) {
+                    *coverage = component_coverage;
+                }
+                return MK_OK;
+            }
         }
     }
 

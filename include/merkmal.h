@@ -91,6 +91,9 @@ MK_API const char *mk_version_string(void);
 MK_API const char *mk_data_profile(void);
 /** The Unicode version of the compiled-in normalization tables, e.g. "16.0.0". */
 MK_API const char *mk_unicode_version(void);
+/** The default system name used by bindings when a caller names none. Static
+ * storage; never freed. */
+MK_API const char *mk_default_system(void);
 
 /** Creates a registry containing the compiled-in systems. On MK_OK *out is
  * owned by the caller and freed with mk_registry_free; on failure it is NULL. */
@@ -156,6 +159,17 @@ MK_API mk_status mk_registry_add_model_text_n(
     char **diagnostic_out
 );
 
+/** As mk_registry_add_model_text_n, and on MK_OK writes the registered system
+ * name into *name_out (borrowed from the registry, valid until
+ * mk_registry_free). `name_out` and `diagnostic_out` may each be NULL. */
+MK_API mk_status mk_registry_add_model_text_named(
+    mk_registry *registry,
+    const char *model_text,
+    size_t model_text_length,
+    const char **name_out,
+    char **diagnostic_out
+);
+
 /** The system's registered name. *out is borrowed from the registry and
  * valid until mk_registry_free; mk_system_kind's string, behind the same
  * signature, is static instead. See docs/guide/c-api.md, Systems. */
@@ -177,6 +191,15 @@ MK_API mk_status mk_system_kind(const mk_system *system, const char **out);
 MK_API mk_status mk_system_semantic_fingerprint(
     const mk_system *system,
     char **payload_out,
+    char **digest_out
+);
+
+/** Lowercase hexadecimal SHA-256 digest of `length` bytes at `data`.
+ * `data` may be NULL only when `length` is 0. *digest_out is caller-owned
+ * (64 hex chars + NUL) and freed with mk_string_free. */
+MK_API mk_status mk_sha256_hex(
+    const char *data,
+    size_t length,
     char **digest_out
 );
 
@@ -257,6 +280,14 @@ MK_API mk_status mk_sound_distance(
     const char *node_weights,
     double *out
 );
+
+/** Lists the compiled-in weight preset names in table order. Free with
+ * mk_string_list_free. */
+MK_API mk_status mk_weight_presets(mk_string_list **out);
+
+/** Whether `node_weights` names a valid weight preset, or none (NULL, empty,
+ * or "None"). Total. */
+MK_API bool mk_weight_preset_valid(const char *node_weights);
 
 /** Normalizes one UTF-8 grapheme to merkmal's NFC form, with its IPA
  * rewrites (U+0067 g to U+0261 ɡ, ɫ to lˠ, ...). *utf8_out is owned; free with
@@ -399,6 +430,10 @@ typedef enum mk_comparability {
      *  system's 0.0 here means "nothing to compare", not "identical". */
     MK_CMP_NO_SHARED_DIMENSION
 } mk_comparability;
+
+/** The stable lowercase label for a comparability code ("ok", "cross-tier",
+ * "no-shared-dimension"), in static storage that must not be freed. Total. */
+MK_API const char *mk_comparability_string(mk_comparability why);
 
 /** Distance, with the share of dimensions the comparison actually used.
  *

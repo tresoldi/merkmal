@@ -207,7 +207,8 @@ def _run(args: argparse.Namespace) -> tuple[list[str], dict[str, Any], list[dict
             payload, digest = merkmal.system_fingerprint(system=system)
             record = {"system": system, "sha256": digest, "payload": payload}
         else:
-            merkmal.sound_distance([], [], node_weights=args.node_weights)
+            if not merkmal._native.weight_preset_valid(args.node_weights):
+                raise ValueError(f"unknown weight preset: {args.node_weights}")
             payload, digest = merkmal.operation_fingerprint(
                 system=system, node_weights=args.node_weights
             )

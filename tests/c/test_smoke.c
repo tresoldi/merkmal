@@ -99,6 +99,44 @@ int main(void)
     failed |= expect_string(mk_data_profile(), "full", "data profile");
 #endif
     failed |= mk_unicode_version()[0] == '\0';
+    failed |= expect_string(mk_default_system(), "descriptive", "default system");
+    failed |= expect_string(mk_comparability_string(MK_CMP_OK), "ok", "cmp ok");
+    failed |= expect_string(mk_comparability_string(MK_CMP_CROSS_TIER), "cross-tier", "cmp cross-tier");
+    failed |= expect_string(
+        mk_comparability_string(MK_CMP_NO_SHARED_DIMENSION),
+        "no-shared-dimension",
+        "cmp no-shared-dimension"
+    );
+    failed |= expect_string(
+        mk_comparability_string((mk_comparability)99),
+        "unknown comparability",
+        "cmp unknown"
+    );
+    {
+        mk_string_list *presets = NULL;
+        char *digest = NULL;
+
+        failed |= expect_status(mk_weight_presets(NULL), MK_ERR_INVALID_ARGUMENT, "presets null");
+        failed |= expect_status(mk_weight_presets(&presets), MK_OK, "presets");
+        if (mk_string_list_size(presets) == 0 || !list_contains(presets, "segmental")) {
+            fprintf(stderr, "presets: missing segmental\n");
+            failed = 1;
+        }
+        mk_string_list_free(presets);
+        if (!mk_weight_preset_valid(NULL) || !mk_weight_preset_valid("segmental") ||
+            mk_weight_preset_valid("no-such-preset")) {
+            fprintf(stderr, "weight_preset_valid: unexpected answer\n");
+            failed = 1;
+        }
+        failed |= expect_status(mk_sha256_hex("abc", 3, &digest), MK_OK, "sha256 abc");
+        failed |= expect_string(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "sha256 abc digest"
+        );
+        mk_string_free(digest);
+        failed |= expect_status(mk_sha256_hex(NULL, 1, &digest), MK_ERR_INVALID_ARGUMENT, "sha256 null");
+    }
     failed |= expect_string(
         mk_status_string(MK_ERR_UNKNOWN_GRAPHEME),
         "unknown grapheme",
@@ -127,6 +165,25 @@ int main(void)
     systems = NULL;
 
     failed |= expect_status(mk_registry_new_builtin(&registry), MK_OK, "registry");
+    {
+        mk_registry *named_reg = NULL;
+        const char *added_name = NULL;
+        const char *tiny_model =
+            "@model named_check\n"
+            "@type categorical\n"
+            "grapheme p consonant voiceless bilabial stop\n";
+
+        failed |= expect_status(mk_registry_new_builtin(&named_reg), MK_OK, "named reg");
+        failed |= expect_status(
+            mk_registry_add_model_text_named(
+                named_reg, tiny_model, strlen(tiny_model), &added_name, NULL
+            ),
+            MK_OK,
+            "add_model_text_named"
+        );
+        failed |= expect_string(added_name, "named_check", "added model name");
+        mk_registry_free(named_reg);
+    }
     failed |= expect_status(mk_registry_list_systems(registry, &systems), MK_OK, "list systems");
 #ifdef MERKMAL_TEST_DATA_PROFILE_CC_BY
     /* The cc-by profile carries only the CC-BY-4.0 tables. */

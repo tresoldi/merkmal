@@ -19,19 +19,6 @@ static PyObject *mk_py_source_marker = NULL;
 static PyObject *mk_py_parse_error = NULL;
 static const char *registry_capsule_name = "merkmal.registry";
 
-/* The system used when a call names none, exported as DEFAULT_SYSTEM so
- * that __init__.py and the CLI read it rather than repeating it.
- *
- * `descriptive` rather than `distinctive` since 0.16.0. Both recognize the
- * same graphemes, so the choice is about which scores better. On BDPA gold
- * alignments the two are not distinguishable from each other (and several of
- * `distinctive`'s choices were made on BDPA); on the expert cognate
- * judgments of 56 Lexibank wordlists, on which nothing was tuned,
- * `descriptive` is higher in 51 of 56 (bench/cognates_baseline.txt).
- * Changing it changes the numbers any caller gets who does not name a
- * system. */
-static const char *const default_system_name = "descriptive";
-
 typedef struct py_utf8 {
     PyObject *bytes;
     const char *value;
@@ -403,7 +390,7 @@ static PyObject *py_inventory(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *system_obj = Py_None;
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     mk_string_list *graphemes = NULL;
@@ -449,7 +436,7 @@ static PyObject *py_get_features(PyObject *self, PyObject *args, PyObject *kwarg
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *grapheme = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     mk_string_list *features = NULL;
@@ -500,7 +487,7 @@ static PyObject *py_distance_with_coverage(PyObject *self, PyObject *args, PyObj
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     const char *node_weights = NULL;
     mk_registry *registry;
     const mk_system *system;
@@ -543,9 +530,7 @@ static PyObject *py_distance_with_coverage(PyObject *self, PyObject *args, PyObj
         /* Three values, because two of them are only interpretable together:
          * a 0.0 with coverage 0.0 is "nothing to compare", and a cross-tier
          * score is a declared policy value rather than a measurement. */
-        const char *label = why == MK_CMP_CROSS_TIER ? "cross-tier"
-                                                     : (why == MK_CMP_NO_SHARED_DIMENSION ? "no-shared-dimension" : "ok");
-        result = Py_BuildValue("(dds)", score, coverage, label);
+        result = Py_BuildValue("(dds)", score, coverage, mk_comparability_string(why));
     }
 
 done:
@@ -559,7 +544,7 @@ static PyObject *py_system_fingerprint(PyObject *self, PyObject *args, PyObject 
     PyObject *system_obj = Py_None;
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     char *payload = NULL;
@@ -606,7 +591,7 @@ static PyObject *py_diagnose(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *grapheme = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     mk_diagnosis diagnosis;
@@ -660,7 +645,7 @@ static PyObject *py_vector_labels(PyObject *self, PyObject *args, PyObject *kwar
     PyObject *system_obj = Py_None;
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     mk_string_list *labels = NULL;
@@ -715,7 +700,7 @@ static PyObject *py_feature_vector(PyObject *self, PyObject *args, PyObject *kwa
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *grapheme = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     double *values = NULL;
@@ -793,7 +778,7 @@ static PyObject *py_is_segment(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *grapheme = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     bool is_segment = false;
@@ -843,7 +828,7 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     const char *node_weights = NULL;
     mk_registry *registry;
     const mk_system *system;
@@ -1091,7 +1076,7 @@ static PyObject *py_system_segment_ipa(PyObject *self, PyObject *args, PyObject 
     PyObject *registry_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *ipa = NULL;
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
     const mk_system *system;
     mk_string_list *segments = NULL;
@@ -1253,7 +1238,10 @@ static PyObject *py_add_model_text(PyObject *self, PyObject *args, PyObject *kwa
     if (registry == NULL) {
         goto done;
     }
-    status = mk_registry_add_model_text_ex(registry, text, &diagnostic);
+    const char *registered_name = NULL;
+    status = mk_registry_add_model_text_named(
+        registry, text, strlen(text), &registered_name, &diagnostic
+    );
     if (status != MK_OK) {
         /* The diagnostic names the offending line and token; without it the
          * caller only learns that something in the model was wrong. Either way
@@ -1263,7 +1251,7 @@ static PyObject *py_add_model_text(PyObject *self, PyObject *args, PyObject *kwa
         goto done;
     }
     mk_string_free(diagnostic);
-    result = Py_NewRef(Py_None);
+    result = PyUnicode_FromString(registered_name);
 
 done:
     py_utf8_args_clear(&bag);
@@ -1280,7 +1268,7 @@ static const mk_system *py_bundle_system(
     const char *context
 )
 {
-    const char *system_name = default_system_name;
+    const char *system_name = mk_default_system();
     mk_registry *registry;
 
     if (py_utf8_take_optional(bag, system_obj, "system", &system_name) < 0) {
@@ -1414,18 +1402,24 @@ done:
     return result;
 }
 
-static const char *py_comparability_name(mk_comparability why)
+static PyObject *py_weight_preset_valid(PyObject *self, PyObject *args)
 {
-    switch (why) {
-    case MK_CMP_OK:
-        return "ok";
-    case MK_CMP_CROSS_TIER:
-        return "cross-tier";
-    case MK_CMP_NO_SHARED_DIMENSION:
-        return "no-shared-dimension";
-    default:
-        return "unknown";
+    PyObject *preset_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *preset = NULL;
+    PyObject *result = NULL;
+
+    (void)self;
+    if (!PyArg_ParseTuple(args, "|O:weight_preset_valid", &preset_obj)) {
+        return NULL;
     }
+    if (preset_obj != Py_None && py_utf8_take(&bag, preset_obj, "node_weights", &preset) < 0) {
+        goto done;
+    }
+    result = PyBool_FromLong(mk_weight_preset_valid(preset) ? 1 : 0);
+done:
+    py_utf8_args_clear(&bag);
+    return result;
 }
 
 static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -1471,7 +1465,7 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
         status_error(status, "bundle_compare");
         goto done;
     }
-    result = Py_BuildValue("(ddddz)", cmp.distance, cmp.coverage, cmp.minimum, cmp.maximum, py_comparability_name(cmp.why));
+    result = Py_BuildValue("(ddddz)", cmp.distance, cmp.coverage, cmp.minimum, cmp.maximum, mk_comparability_string(cmp.why));
 done:
     mk_bundle_free(a);
     mk_bundle_free(b);
@@ -1618,7 +1612,9 @@ static PyMethodDef methods[] = {
      "Segment IPA and attach Chao tone digits to nuclei."},
     {"registry_new", py_registry_new, METH_NOARGS, "Create a native registry capsule."},
     {"add_model_text", (PyCFunction)py_add_model_text, METH_VARARGS | METH_KEYWORDS,
-     "Add runtime model text to a registry."},
+     "Add runtime model text to a registry and return its registered name."},
+    {"weight_preset_valid", py_weight_preset_valid, METH_VARARGS,
+     "Return whether a weight preset name is valid."},
     {NULL, NULL, 0, NULL}
 };
 
@@ -1693,7 +1689,7 @@ PyMODINIT_FUNC PyInit__native(void)
         Py_DECREF(module);
         return NULL;
     }
-    if (PyModule_AddStringConstant(module, "DEFAULT_SYSTEM", default_system_name) < 0) {
+    if (PyModule_AddStringConstant(module, "DEFAULT_SYSTEM", mk_default_system()) < 0) {
         Py_DECREF(module);
         return NULL;
     }

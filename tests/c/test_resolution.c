@@ -9,9 +9,11 @@
 
 #include "inventory.h"
 #include "resolver.h"
+#include "strings.h"
 #include "profile.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct resolution_case {
@@ -290,6 +292,113 @@ static int check_feature_name_table(void)
     return failed;
 }
 
+/* Checks that C's runtime valued-effect learner (model_text.c) agrees
+ * identically with the Python generator's table emitted into builtin_data.c. */
+static int check_valued_effects_parity(mk_registry *registry)
+{
+    const mk_system *builtin_sys = NULL;
+    const mk_system *runtime_sys = NULL;
+    const mki_builtin_system *b;
+    const mki_builtin_system *r;
+    const char *scratch[MKI_MAX_ENTRY_FEATURES];
+    mki_entry_view row;
+    char *text = NULL;
+    size_t len = 0;
+    size_t cap = 0;
+    size_t i;
+    size_t j;
+    int failed = 0;
+
+    if (profile_lacks_system(registry, "pbase-jfh")) {
+        return 0;
+    }
+    if (mk_registry_get_system(registry, "pbase-jfh", &builtin_sys) != MK_OK) {
+        fprintf(stderr, "valued parity: could not get pbase-jfh\n");
+        return 1;
+    }
+    b = builtin_sys->builtin;
+
+    if (mki_append_text(&text, &len, &cap, "@model parity_pbase_jfh\n@type valued\n") != MK_OK) {
+        free(text);
+        return 1;
+    }
+    for (i = 0; i < b->geometry_map_count; i++) {
+        if (mki_append_text(&text, &len, &cap, "@feature ") != MK_OK ||
+            mki_append_text(&text, &len, &cap, b->geometry_map[i].feature) != MK_OK ||
+            mki_append_text(&text, &len, &cap, " ") != MK_OK ||
+            mki_append_text(&text, &len, &cap, b->geometry_map[i].node) != MK_OK ||
+            mki_append_text(&text, &len, &cap, "\n") != MK_OK) {
+            free(text);
+            return 1;
+        }
+    }
+    for (i = 0; i < b->entry_count; i++) {
+        mki_inventory_row(b, i, scratch, &row);
+        if (mki_append_text(&text, &len, &cap, "grapheme ") != MK_OK ||
+            mki_append_text(&text, &len, &cap, row.grapheme) != MK_OK ||
+            mki_append_text(&text, &len, &cap, " ") != MK_OK) {
+            free(text);
+            return 1;
+        }
+        for (j = 0; j < row.feature_count; j++) {
+            if ((j > 0 && mki_append_text(&text, &len, &cap, " ") != MK_OK) ||
+                mki_append_text(&text, &len, &cap, row.features[j]) != MK_OK) {
+                free(text);
+                return 1;
+            }
+        }
+        if (mki_append_text(&text, &len, &cap, "\n") != MK_OK) {
+            free(text);
+            return 1;
+        }
+    }
+
+    if (mk_registry_add_model_text(registry, text) != MK_OK ||
+        mk_registry_get_system(registry, "parity_pbase_jfh", &runtime_sys) != MK_OK) {
+        fprintf(stderr, "valued parity: failed to register runtime copy of pbase-jfh\n");
+        free(text);
+        return 1;
+    }
+    free(text);
+
+    r = runtime_sys->builtin;
+    if (r->valued_effect_count != b->valued_effect_count) {
+        fprintf(
+            stderr,
+            "valued parity: runtime learned %zu effects, builtin has %zu\n",
+            r->valued_effect_count,
+            b->valued_effect_count
+        );
+        return 1;
+    }
+    for (i = 0; i < b->valued_effect_count; i++) {
+        const mki_valued_effect *be = &b->valued_effects[i];
+        const mki_valued_effect *re = &r->valued_effects[i];
+
+        if (strcmp(be->modifier, re->modifier) != 0 ||
+            be->feature_count != re->feature_count ||
+            strncmp(be->states, re->states, be->feature_count) != 0) {
+            fprintf(stderr, "valued parity: mismatch at effect %zu (%s vs %s)\n", i, be->modifier, re->modifier);
+            failed = 1;
+            continue;
+        }
+        for (j = 0; j < be->feature_count; j++) {
+            if (strcmp(be->features[j], re->features[j]) != 0) {
+                fprintf(
+                    stderr,
+                    "valued parity: modifier %s feature %zu (%s vs %s)\n",
+                    be->modifier,
+                    j,
+                    be->features[j],
+                    re->features[j]
+                );
+                failed = 1;
+            }
+        }
+    }
+    return failed;
+}
+
 int main(void)
 {
     mk_registry *registry = NULL;
@@ -308,6 +417,7 @@ int main(void)
         failed |= run_case(registry, &cases[i]);
     }
     failed |= check_clear_is_total();
+    failed |= check_valued_effects_parity(registry);
     failed |= check_invalid_arguments();
     failed |= check_every_compiled_row();
     failed |= check_feature_name_table();

@@ -210,7 +210,9 @@ char *merkmal_list_systems(void)
         return error_json(MK_ERR_OOM, NULL);
 
     jb_init(&b);
-    jb_cat(&b, "{\"ok\":true,\"systems\":[");
+    jb_cat(&b, "{\"ok\":true,\"default\":");
+    jb_str(&b, mk_default_system());
+    jb_cat(&b, ",\"systems\":[");
     for (size_t i = 0; i < mk_string_list_size(names); i++) {
         const char *sname = mk_string_list_get(names, i);
         const mk_system *sys = NULL;
@@ -355,17 +357,7 @@ char *merkmal_segment_distance(const char *system_name, const char *a, const cha
     jb_cat(&buf, ",\"coverage\":");
     jb_num(&buf, cov);
     jb_cat(&buf, ",\"comparability\":");
-    switch (cmp) {
-    case MK_CMP_OK:
-        jb_str(&buf, "ok");
-        break;
-    case MK_CMP_CROSS_TIER:
-        jb_str(&buf, "cross-tier");
-        break;
-    case MK_CMP_NO_SHARED_DIMENSION:
-        jb_str(&buf, "no-shared-dimension");
-        break;
-    }
+    jb_str(&buf, mk_comparability_string(cmp));
     jb_cat(&buf, "}");
     return jb_finish(&buf);
 }
@@ -602,47 +594,18 @@ char *merkmal_register_model(const char *model_text)
     if (!model_text || !*model_text)
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty model text");
 
-    status = mk_registry_add_model_text_ex(reg, model_text, &diagnostic);
+    const char *name = NULL;
+    status = mk_registry_add_model_text_named(reg, model_text, strlen(model_text), &name, &diagnostic);
     if (status != MK_OK) {
         char *result = error_json(status, diagnostic);
         mk_string_free(diagnostic);
         return result;
     }
 
-    /* Extract the model name from the @model line. */
-    {
-        char name[128] = "unknown";
-        const char *line = model_text;
-        while (*line) {
-            while (*line == ' ' || *line == '\t')
-                line++;
-            if (strncmp(line, "@model", 6) == 0 && (line[6] == ' ' || line[6] == '\t')) {
-                const char *p = line + 6;
-                while (*p == ' ' || *p == '\t')
-                    p++;
-                const char *end = p;
-                while (*end && *end != ' ' && *end != '\t' && *end != '\n' &&
-                       *end != '\r')
-                    end++;
-                size_t len =
-                    (size_t)(end - p) < sizeof(name) - 1
-                    ? (size_t)(end - p)
-                    : sizeof(name) - 1;
-                memcpy(name, p, len);
-                name[len] = '\0';
-                break;
-            }
-            while (*line && *line != '\n')
-                line++;
-            if (*line == '\n')
-                line++;
-        }
-
-        jb_init(&b);
-        jb_cat(&b, "{\"ok\":true,\"name\":");
-        jb_str(&b, name);
-        jb_cat(&b, "}");
-    }
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"name\":");
+    jb_str(&b, name ? name : "unknown");
+    jb_cat(&b, "}");
     return jb_finish(&b);
 }
 

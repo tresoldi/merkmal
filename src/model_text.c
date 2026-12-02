@@ -1101,15 +1101,20 @@ static mk_status mk_finalize_categorical_entries(
         }
         if (mki_features_contain((const char *const *)dedup, dedup_count, "devoiced") ||
             mki_features_contain((const char *const *)dedup, dedup_count, "revoiced")) {
-            bool has_revoiced =
-                mki_features_contain((const char *const *)dedup, dedup_count, "revoiced");
             size_t write_at = 0;
 
             for (j = 0; j < dedup_count; j++) {
-                if (mki_streq(dedup[j], "voiced") ||
-                    (has_revoiced && mki_streq(dedup[j], "voiceless"))) {
+                if (mki_voice_shift_overrides(
+                        (const char *const *)dedup,
+                        dedup_count,
+                        dedup[j]
+                    )) {
                     free(dedup[j]);
-                } else {
+                    dedup[j] = NULL;
+                }
+            }
+            for (j = 0; j < dedup_count; j++) {
+                if (dedup[j] != NULL) {
                     dedup[write_at++] = dedup[j];
                 }
             }

@@ -298,13 +298,6 @@ def check_categorical_coverage(mj: dict, rows: list[list[str]]) -> None:
             value = FEATURE_ALIASES.get(value, value)
             labels.update(FEATURE_EXPANSIONS.get(value, (value,)))
 
-    # Derived features are added by the generator, so a label that only feeds a
-    # derivation is scored through the feature it produces.
-    from generate_c_data import derive_class_features  # noqa: PLC0415
-
-    for label in list(labels):
-        scored |= set(derive_class_features(frozenset({label}))) & GEOMETRY_FEATURES
-
     unscored = sorted(labels - scored)
     if unscored:
         error(

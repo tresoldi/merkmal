@@ -1,5 +1,7 @@
 #include "geometry.h"
 
+#include "basis.h"
+#include "string_list.h"
 #include "strings.h"
 
 #include <math.h>
@@ -11,11 +13,6 @@ typedef struct mk_node_group {
     int touched;
     int differs;
 } mk_node_group;
-
-static bool mk_view_contains(mk_feature_view view, const char *feature)
-{
-    return mki_features_contain(view.features, view.count, feature);
-}
 
 static bool mk_is_leaf_feature(const char *feature)
 {
@@ -243,6 +240,29 @@ bool mki_weight_preset_valid(const char *node_weights)
     return mk_resolve_weight_preset(node_weights, &preset) == MK_OK;
 }
 
+bool mk_weight_preset_valid(const char *node_weights)
+{
+    return mki_weight_preset_valid(node_weights);
+}
+
+mk_status mk_weight_presets(mk_string_list **out)
+{
+    const char *names[64];
+    size_t i;
+
+    if (out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *out = NULL;
+    if (mki_clements_hume_weight_preset_count > sizeof(names) / sizeof(names[0])) {
+        return MK_ERR_OOM;
+    }
+    for (i = 0; i < mki_clements_hume_weight_preset_count; i++) {
+        names[i] = mki_clements_hume_weight_presets[i].name;
+    }
+    return mki_string_list_from_borrowed(names, mki_clements_hume_weight_preset_count, out);
+}
+
 static double mk_direct_node_weight(
     const mki_node_weight_preset *preset,
     const char *node
@@ -339,8 +359,8 @@ static void mk_process_node_feature(
         return;
     }
 
-    in_a = mk_view_contains(a, feature);
-    in_b = mk_view_contains(b, feature);
+    in_a = mki_view_has(a, feature);
+    in_b = mki_view_has(b, feature);
     group = mk_get_group(groups, group_count, node);
     if (in_a != in_b) {
         group->differs = 1;
@@ -368,7 +388,7 @@ static int mk_ordinal_level(
     size_t i;
 
     for (i = 0; i < scale->level_count; i++) {
-        if (mk_view_contains(view, scale->levels[i])) {
+        if (mki_view_has(view, scale->levels[i])) {
             return (int)i;
         }
     }
@@ -385,7 +405,7 @@ bool mki_ordinal_marked(mk_feature_view view, const mki_ordinal_scale *scale)
     size_t i;
 
     for (i = 0; i < scale->level_count; i++) {
-        if (mk_view_contains(view, scale->levels[i])) {
+        if (mki_view_has(view, scale->levels[i])) {
             return true;
         }
     }
@@ -444,12 +464,12 @@ static double mk_dimension_value(
     size_t i;
 
     for (i = 0; i < dimension->positive_count; i++) {
-        if (mk_view_contains(view, dimension->positive[i])) {
+        if (mki_view_has(view, dimension->positive[i])) {
             return 1.0;
         }
     }
     for (i = 0; i < dimension->negative_count; i++) {
-        if (mk_view_contains(view, dimension->negative[i])) {
+        if (mki_view_has(view, dimension->negative[i])) {
             return -1.0;
         }
     }
@@ -561,10 +581,10 @@ static mk_status mk_score_leaf(
     for (i = 0; i < mki_clements_hume_leaf_count; i++) {
         const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
         double weight = mk_dimension_weight(preset, leaf->parent, leaf->weight);
-        int a_pos = leaf->positive[0] != '\0' && mk_view_contains(a, leaf->positive);
-        int a_neg = leaf->negative[0] != '\0' && mk_view_contains(a, leaf->negative);
-        int b_pos = leaf->positive[0] != '\0' && mk_view_contains(b, leaf->positive);
-        int b_neg = leaf->negative[0] != '\0' && mk_view_contains(b, leaf->negative);
+        int a_pos = leaf->positive[0] != '\0' && mki_view_has(a, leaf->positive);
+        int a_neg = leaf->negative[0] != '\0' && mki_view_has(a, leaf->negative);
+        int b_pos = leaf->positive[0] != '\0' && mki_view_has(b, leaf->positive);
+        int b_neg = leaf->negative[0] != '\0' && mki_view_has(b, leaf->negative);
         double a_val;
         double b_val;
         double divisor;
@@ -587,7 +607,7 @@ static mk_status mk_score_leaf(
         mk_process_node_feature(a, b, a.features[i], groups, &group_count);
     }
     for (i = 0; i < b.count; i++) {
-        if (!mk_view_contains(a, b.features[i])) {
+        if (!mki_view_has(a, b.features[i])) {
             mk_process_node_feature(a, b, b.features[i], groups, &group_count);
         }
     }
@@ -619,29 +639,24 @@ static bool mk_label_value(
     double *out
 )
 {
-    size_t i;
-    size_t feature_len = strlen(feature);
+    char state = mki_view_valued_state(view, feature);
 
-    for (i = 0; i < view.count; i++) {
-        const char *label = view.features[i];
-        if (strncmp(label, feature, feature_len) == 0 && label[feature_len] == '=') {
-            char state = label[feature_len + 1];
-            /* Not compared: '0' the feature does not apply, '?' its value is
-             * unknown here, '.' a table that does not say which of the two. */
-            if (state == '.' || state == '0' || state == '?') {
-                return false;
-            }
-            if (state == '+') {
-                *out = 1.0;
-            } else if (state == '-') {
-                *out = -1.0;
-            } else {
-                *out = 0.0;
-            }
-            return true;
-        }
+    if (state == '\0') {
+        return false;
     }
-    return false;
+    /* Not compared: '0' the feature does not apply, '?' its value is
+     * unknown here, '.' a table that does not say which of the two. */
+    if (state == '.' || state == '0' || state == '?') {
+        return false;
+    }
+    if (state == '+') {
+        *out = 1.0;
+    } else if (state == '-') {
+        *out = -1.0;
+    } else {
+        *out = 0.0;
+    }
+    return true;
 }
 
 static mk_status mk_score_valued(
@@ -706,23 +721,17 @@ static mk_status mk_score_valued(
 
 mki_scorer mki_scorer_for(const mki_builtin_system *system)
 {
-    /* No system is the compiled geometry alone, which is what leaf scores. */
-    if (system == NULL) {
+    switch (mki_scorer_kind_of(system)) {
+    case MKI_SCORER_LEAF:
         return mk_score_leaf;
-    }
-    if (system->kind == MKI_SYSTEM_VALUED) {
+    case MKI_SCORER_SCALAR:
+        return mk_score_scalar;
+    case MKI_SCORER_VALUED:
         return mk_score_valued;
-    }
-    if (system->kind != MKI_SYSTEM_CATEGORICAL) {
+    case MKI_SCORER_NONE:
+    default:
         return NULL;
     }
-    /* Declared dimensions of its own, so it is scored on those and never reads
-     * a geometry leaf. Only `distinctive` carries them among the compiled
-     * systems; a model parsed at runtime declares none and is scored by leaf. */
-    if (system->scalar_dimension_count > 0) {
-        return mk_score_scalar;
-    }
-    return mk_score_leaf;
 }
 
 const char *mki_scorer_name(mki_scorer scorer)

@@ -1,5 +1,6 @@
 #include "inventory.h"
 
+#include "classes.h"
 #include "strings.h"
 
 #include <string.h>
@@ -30,6 +31,9 @@ void mki_inventory_row(
     ids = system->feature_ids + system->entry_feature_at[index];
     for (i = 0; i < count; i++) {
         scratch[i] = mki_feature_name(ids[i]);
+    }
+    if (system->kind == MKI_SYSTEM_CATEGORICAL) {
+        count = mki_enrich_categorical_features(scratch, count, MKI_MAX_ENTRY_FEATURES);
     }
     out->grapheme = mki_pool_string(system->entry_graphemes[index]);
     out->features = scratch;

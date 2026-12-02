@@ -143,15 +143,6 @@ typedef struct mki_decomposition {
     const char *decomposed;
 } mki_decomposition;
 
-/* The coronal class features a place implies, as the generator derives them
- * for inventory rows. Runtime synthesis uses it when a place diacritic moves a
- * segment to another place. */
-typedef struct mki_place_class {
-    const char *place;
-    const char *anterior;
-    const char *distributed;
-} mki_place_class;
-
 typedef struct mki_tone_mark {
     const char *mark;
     const char *const *features;
@@ -261,8 +252,6 @@ extern const mki_diacritic_map mki_default_suffix_diacritics[];
 extern const size_t mki_default_suffix_diacritic_count;
 extern const mki_diacritic_map mki_default_prefix_diacritics[];
 extern const size_t mki_default_prefix_diacritic_count;
-extern const mki_place_class mki_default_place_classes[];
-extern const size_t mki_default_place_class_count;
 extern const char *const mki_default_metadata_features[];
 extern const size_t mki_default_metadata_feature_count;
 extern const mki_decomposition mki_default_decompositions[];

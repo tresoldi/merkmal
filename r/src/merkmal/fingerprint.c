@@ -145,7 +145,7 @@ static void mk_sha256_finish(mk_sha256 *ctx, unsigned char digest[32])
     }
 }
 
-static void mk_sha256_hex(const void *data, size_t length, char out[65])
+static void mk_sha256_hex_buf(const void *data, size_t length, char out[65])
 {
     static const char hex[] = "0123456789abcdef";
     mk_sha256 ctx;
@@ -368,7 +368,7 @@ mk_status mki_system_semantic_fingerprint(
         free(payload);
         return status;
     }
-    mk_sha256_hex(payload, length, payload_digest);
+    mk_sha256_hex_buf(payload, length, payload_digest);
     digest = mki_strdup_internal(payload_digest);
     if (digest == NULL) {
         free(payload);
@@ -382,5 +382,27 @@ mk_status mki_system_semantic_fingerprint(
         *digest_out = digest;
     else
         free(digest);
+    return MK_OK;
+}
+
+mk_status mk_sha256_hex(
+    const char *data,
+    size_t length,
+    char **digest_out
+)
+{
+    char hex[65];
+    char *copy;
+
+    if (digest_out == NULL || (data == NULL && length > 0)) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *digest_out = NULL;
+    mk_sha256_hex_buf(data != NULL ? data : "", length, hex);
+    copy = mki_strdup_internal(hex);
+    if (copy == NULL) {
+        return MK_ERR_OOM;
+    }
+    *digest_out = copy;
     return MK_OK;
 }

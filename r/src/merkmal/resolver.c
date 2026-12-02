@@ -3,6 +3,8 @@
 
 #include "resolver.h"
 
+#include "basis.h"
+
 #include "array.h"
 #include "classes.h"
 #include "ipa.h"
@@ -1197,32 +1199,6 @@ static void mk_remove_owned_feature(char **items, size_t *count, const char *fea
     }
 }
 
-static const mki_place_class *mk_find_place_class(const char *place)
-{
-    size_t i;
-
-    for (i = 0; i < mki_default_place_class_count; i++) {
-        if (mki_streq(mki_default_place_classes[i].place, place)) {
-            return &mki_default_place_classes[i];
-        }
-    }
-    return NULL;
-}
-
-/* Applies a categorical modifier that names a place, such as dental U+032A.
- *
- * Diacritic synthesis is otherwise additive, which is right for "aspirated" and
- * wrong for a place: `n` is alveolar, and adding "dental" to it would put the
- * segment at two points of the coronal scale, which the ordinal guard refuses
- * as a parse error. Every stack the inventory does not list -- `n̪̊`, `t̪ʲʰ`,
- * `ɹ̪`, `d̪̤`, `ɾ̪` -- would then fail in the categorical systems while the
- * valued ones read it.
- *
- * A place diacritic restates where the segment is made, so it replaces the
- * base's level on the same scale. The coronal class labels the generator
- * derived from the base's place are re-derived from the new one, but only when
- * the base carried them: a system that does not use them is not given them. A
- * base with no level on that scale (`p̪`) keeps the additive behaviour. */
 static mk_status mk_apply_place_modifier(
     char ***features,
     size_t *count,
@@ -1231,7 +1207,7 @@ static mk_status mk_apply_place_modifier(
     int *applied
 )
 {
-    const mki_place_class *target = mk_find_place_class(modifier);
+    const mki_place_class *target = mki_find_place_class(modifier);
     int had_anterior;
     int had_distributed;
     size_t i;
@@ -2686,17 +2662,11 @@ finish:
 /* Whether a valued row has `feature=+`. */
 static bool mk_valued_plus(const mki_entry_view *view, const char *feature)
 {
-    size_t len = strlen(feature);
-    size_t i;
+    mk_feature_view fv;
 
-    for (i = 0; i < view->feature_count; i++) {
-        const char *label = view->features[i];
-
-        if (strncmp(label, feature, len) == 0 && label[len] == '=' && label[len + 1] == '+') {
-            return true;
-        }
-    }
-    return false;
+    fv.features = view->features;
+    fv.count = view->feature_count;
+    return mki_view_valued_state(fv, feature) == '+';
 }
 
 /* A prenasalized segment written with a modifier letter, read as the row a
@@ -2874,4 +2844,48 @@ mk_status mki_resolve(
     }
     mk_string_free(normalized);
     return status;
+}
+
+mki_resolution_path mki_resolution_path_of(const mki_resolution *resolution)
+{
+    return resolution != NULL ? resolution->path : MKI_RESOLVED_NONE;
+}
+
+mki_resolution_path mki_resolution_base_path_of(const mki_resolution *resolution)
+{
+    return resolution != NULL ? resolution->base_path : MKI_RESOLVED_NONE;
+}
+
+const char *mki_resolution_grapheme(const mki_resolution *resolution)
+{
+    return resolution != NULL ? resolution->grapheme : NULL;
+}
+
+size_t mki_resolution_component_count(const mki_resolution *resolution)
+{
+    return resolution != NULL ? resolution->cluster_component_count : 0;
+}
+
+const mki_cluster_component *mki_resolution_component_at(
+    const mki_resolution *resolution,
+    size_t index
+)
+{
+    if (resolution == NULL || index >= resolution->cluster_component_count) {
+        return NULL;
+    }
+    return &resolution->cluster_components[index];
+}
+
+mk_feature_view mki_resolution_component_view(
+    const mki_resolution *resolution,
+    size_t index
+)
+{
+    return mki_view_of_component(mki_resolution_component_at(resolution, index));
+}
+
+const char *mki_component_grapheme(const mki_cluster_component *component)
+{
+    return component != NULL ? component->grapheme : NULL;
 }

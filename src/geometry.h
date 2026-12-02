@@ -107,7 +107,7 @@ typedef mk_status (*mki_scorer)(
 
 /* Which scorer a system is scored by. Never NULL for any registered system.
  *
- * Three scorers, selected here and nowhere else:
+ * Three scorers, selected by mki_scorer_kind_of (basis.h) and nowhere else:
  *
  *   leaf    the compiled geometry's leaves, node groups and ordered scales.
  *           Takes a NULL system and scores against the geometry alone, which
@@ -117,10 +117,9 @@ typedef mk_status (*mki_scorer)(
  *   valued  the system's geometry map and dimension weights, reading `name=state`
  *           cells. Requires a system; a NULL one can never select it.
  *
- * Both tests, on `kind` and on `scalar_dimension_count`, are made here and
- * nowhere else. The second picks the scorer for `distinctive`, the default
- * system, and a test hidden inside a scorer body would be invisible from this
- * header. */
+ * Both tests, on `kind` and on `scalar_dimension_count`, live in
+ * mki_scorer_kind_of so scorers, feature vectors and abstract segments always
+ * agree on which scorer a system uses. */
 mki_scorer mki_scorer_for(const mki_builtin_system *system);
 
 /* A stable label for a scorer, for diagnostics and test output: "leaf",

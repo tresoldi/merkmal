@@ -10,6 +10,7 @@
  * The second half covers mk_system_segment_distance_ex from C, so its
  * coverage does not depend on the Python wrapper. */
 
+#include "basis.h"
 #include "geometry.h"
 #include "merkmal.h"
 #include "system.h"
@@ -213,6 +214,61 @@ static void check_coverage(mk_registry *registry)
     }
 }
 
+static void check_basis_consistency(const mk_registry *registry)
+{
+    mk_string_list *systems = NULL;
+    size_t i;
+
+    if (mk_registry_list_systems(registry, &systems) != MK_OK || systems == NULL) {
+        fail("basis", "failed to list systems");
+        return;
+    }
+    for (i = 0; i < mk_string_list_size(systems); i++) {
+        const char *name = mk_string_list_get(systems, i);
+        const mk_system *sys = NULL;
+        mki_basis basis;
+        mk_bundle *bundle = NULL;
+        mk_string_list *vlabels = NULL;
+        size_t bundle_cols = 0;
+        size_t expanded = 0;
+        size_t j;
+
+        if (mk_registry_get_system(registry, name, &sys) != MK_OK || sys == NULL) {
+            fail(name, "get_system failed");
+            continue;
+        }
+        if (mki_basis_build(sys->builtin, &basis) != MK_OK) {
+            fail(name, "mki_basis_build failed");
+            continue;
+        }
+        if (mk_bundle_new(sys, &bundle) != MK_OK ||
+            mk_bundle_column_count(bundle, &bundle_cols) != MK_OK) {
+            fail(name, "bundle column count failed");
+        } else if (bundle_cols != basis.count) {
+            fail(name, "bundle column count disagrees with basis");
+        }
+        if (mk_system_vector_labels(sys, &vlabels) != MK_OK || vlabels == NULL) {
+            fail(name, "vector_labels failed");
+        } else {
+            for (j = 0; j < basis.count; j++) {
+                expanded += basis.dimensions[j].kind == MKI_DIM_GROUP
+                    ? basis.dimensions[j].label_count
+                    : 1;
+            }
+            if (expanded != mki_basis_segment_vector_width(sys->builtin)) {
+                fail(name, "expanded basis width disagrees with segment vector width");
+            }
+            if (mk_string_list_size(vlabels) < expanded) {
+                fail(name, "vector labels shorter than expanded basis");
+            }
+        }
+        mk_string_list_free(vlabels);
+        mk_bundle_free(bundle);
+        mki_basis_clear(&basis);
+    }
+    mk_string_list_free(systems);
+}
+
 int main(void)
 {
     mk_registry *registry = NULL;
@@ -226,6 +282,7 @@ int main(void)
     check_null_system_selects_leaf();
     check_runtime_model_selects_leaf();
     check_coverage(registry);
+    check_basis_consistency(registry);
 
     mk_registry_free(registry);
     if (failures > 0) {

@@ -29,12 +29,13 @@
 
 #include "vector.h"
 
+#include "basis.h"
 #include "generated/builtin_data.h"
 #include "geometry.h"
-#include "resolver.h"
-#include "strings.h"
 #include "inventory.h"
+#include "resolver.h"
 #include "string_list.h"
+#include "strings.h"
 #include "system.h"
 
 #include <math.h>
@@ -42,87 +43,6 @@
 #include <stdlib.h>
 
 #include <string.h>
-
-static bool mk_vector_has(const mk_feature_view *view, const char *label)
-{
-    return mki_features_contain(view->features, view->count, label);
-}
-
-static bool mk_vector_has_any(
-    const mk_feature_view *view,
-    const char *const *labels,
-    size_t count
-)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        if (mk_vector_has(view, labels[i])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* A valued system writes its cells as "name=state". Returns the state
- * character, or 0 when the feature is absent from the list entirely. */
-static char mk_vector_valued_state(const mk_feature_view *view, const char *feature)
-{
-    size_t len = strlen(feature);
-    size_t i;
-
-    for (i = 0; i < view->count; i++) {
-        const char *item = view->features[i];
-
-        if (strncmp(item, feature, len) == 0 && item[len] == '=') {
-            return item[len + 1];
-        }
-    }
-    return '\0';
-}
-
-static bool mk_vector_is_valued(const mki_builtin_system *builtin)
-{
-    return builtin->kind == MKI_SYSTEM_VALUED;
-}
-
-static bool mk_vector_uses_scalar_dimensions(const mki_builtin_system *builtin)
-{
-    return builtin->scalar_dimensions != NULL && builtin->scalar_dimension_count > 0;
-}
-
-/* The columns are exactly the dimensions the system's scorer reads, so two
- * graphemes with equal vectors are at distance zero. A valued system's columns
- * are its own; a system with scalar dimensions has those plus the geometry's
- * ordered scales; a leaf-scored system has the geometry's leaves, its ordered
- * scales, and one column per node-group label. Leaving out a scale or a node
- * group the scorer reads would give segments it separates equal vectors: /a/
- * and /e/ in `distinctive`, /l/ and /ɮ/ in `descriptive`. */
-static size_t mk_vector_node_group_count(void)
-{
-    size_t i;
-    size_t n = 0;
-
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        if (mki_is_node_group_feature(mki_clements_hume_feature_to_node[i].feature)) {
-            n++;
-        }
-    }
-    return n;
-}
-
-/* The columns of one segment: what the scorer reads of a feature set. */
-static size_t mk_vector_segment_width(const mki_builtin_system *builtin)
-{
-    if (mk_vector_is_valued(builtin)) {
-        return builtin->geometry_map_count;
-    }
-    if (mk_vector_uses_scalar_dimensions(builtin)) {
-        return builtin->scalar_dimension_count + mki_clements_hume_ordinal_scale_count;
-    }
-    return mki_clements_hume_leaf_count + mki_clements_hume_ordinal_scale_count +
-        mk_vector_node_group_count();
-}
 
 /* A synthesized cluster is scored from its parts as well as from its own
  * features, so a categorical system's vector continues after the segment
@@ -134,12 +54,12 @@ static size_t mk_vector_segment_width(const mki_builtin_system *builtin)
 
 static bool mk_vector_has_cluster_columns(const mki_builtin_system *builtin)
 {
-    return !mk_vector_is_valued(builtin);
+    return mki_scorer_kind_of(builtin) != MKI_SCORER_VALUED;
 }
 
 size_t mki_vector_width_of(const mki_builtin_system *builtin)
 {
-    size_t segment = mk_vector_segment_width(builtin);
+    size_t segment = mki_basis_segment_vector_width(builtin);
 
     if (!mk_vector_has_cluster_columns(builtin)) {
         return segment;
@@ -158,62 +78,49 @@ mk_status mk_system_vector_width(const mk_system *system, size_t *out)
 
 mk_status mk_system_vector_labels(const mk_system *system, mk_string_list **out)
 {
-    char **names;
-    mk_status status = MK_OK;
+    mki_basis basis;
+    char **names = NULL;
+    mk_status status;
     size_t width;
     size_t i;
+    size_t j;
     size_t n = 0;
 
     if (system == NULL || system->builtin == NULL || out == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = NULL;
+    status = mki_basis_build(system->builtin, &basis);
+    if (status != MK_OK) {
+        return status;
+    }
     width = mki_vector_width_of(system->builtin);
     /* +1 so a zero-width system still gets a non-NULL allocation. Every name is
      * an owned copy, so node-group labels can be composed here. */
     names = (char **)calloc(width + 1, sizeof(*names));
     if (names == NULL) {
+        mki_basis_clear(&basis);
         return MK_ERR_OOM;
     }
 
-    if (mk_vector_is_valued(system->builtin)) {
-        for (i = 0; i < system->builtin->geometry_map_count && status == MK_OK; i++) {
-            names[n] = mki_strdup_internal(system->builtin->geometry_map[i].feature);
-            status = names[n++] == NULL ? MK_ERR_OOM : MK_OK;
-        }
-    } else {
-        if (mk_vector_uses_scalar_dimensions(system->builtin)) {
-            for (i = 0; i < system->builtin->scalar_dimension_count && status == MK_OK; i++) {
-                names[n] = mki_strdup_internal(system->builtin->scalar_dimensions[i].name);
-                status = names[n++] == NULL ? MK_ERR_OOM : MK_OK;
-            }
-        } else {
-            for (i = 0; i < mki_clements_hume_leaf_count && status == MK_OK; i++) {
-                names[n] = mki_strdup_internal(mki_clements_hume_leaves[i].name);
-                status = names[n++] == NULL ? MK_ERR_OOM : MK_OK;
-            }
-        }
-        for (i = 0; i < mki_clements_hume_ordinal_scale_count && status == MK_OK; i++) {
-            names[n] = mki_strdup_internal(mki_clements_hume_ordinal_scales[i].name);
-            status = names[n++] == NULL ? MK_ERR_OOM : MK_OK;
-        }
-        if (!mk_vector_uses_scalar_dimensions(system->builtin)) {
-            for (i = 0; i < mki_clements_hume_feature_to_node_count && status == MK_OK; i++) {
-                const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
-                size_t len;
+    for (i = 0; i < basis.count && status == MK_OK; i++) {
+        const mki_dimension *dim = &basis.dimensions[i];
 
-                if (!mki_is_node_group_feature(map->feature)) {
-                    continue;
-                }
+        if (dim->kind == MKI_DIM_GROUP) {
+            for (j = 0; j < dim->label_count && status == MK_OK; j++) {
                 /* "Manner=fricative": the node the scorer groups by, and the label. */
-                len = strlen(map->node) + 1 + strlen(map->feature) + 1;
+                size_t len = strlen(dim->node) + 1 + strlen(dim->labels[j]) + 1;
+
                 names[n] = (char *)malloc(len);
                 if (names[n] == NULL) {
                     status = MK_ERR_OOM;
                     break;
                 }
-                snprintf(names[n++], len, "%s=%s", map->node, map->feature);
+                snprintf(names[n++], len, "%s=%s", dim->node, dim->labels[j]);
             }
+        } else {
+            names[n] = mki_strdup_internal(dim->name);
+            status = names[n++] == NULL ? MK_ERR_OOM : MK_OK;
         }
     }
 
@@ -244,6 +151,7 @@ mk_status mk_system_vector_labels(const mk_system *system, mk_string_list **out)
         free(names[i]);
     }
     free(names);
+    mki_basis_clear(&basis);
     return status;
 }
 
@@ -251,9 +159,9 @@ mk_status mk_system_vector_labels(const mk_system *system, mk_string_list **out)
  * 0 keeps meaning "no value on this scale". Read exactly as the scorers read
  * it, unmarked default included; ignoring the default would make a vowel with
  * no explicit level look like a segment the scale does not apply to. */
-static double mk_vector_scale_value(const mk_feature_view *view, const mki_ordinal_scale *scale)
+static double mk_vector_scale_value(mk_feature_view view, const mki_ordinal_scale *scale)
 {
-    int level = mki_ordinal_level(*view, scale);
+    int level = mki_ordinal_level(view, scale);
 
     if (level == MKI_ORDINAL_UNDEFINED) {
         return 0.0;
@@ -261,159 +169,106 @@ static double mk_vector_scale_value(const mk_feature_view *view, const mki_ordin
     return (double)(level + 1) / (double)scale->level_count;
 }
 
-/* Writes exactly mki_vector_width_of(builtin) values; the caller has checked
- * that `values` has room. */
+/* Writes exactly mki_basis_segment_vector_width(builtin) values; the caller has
+ * checked that `values` has room. */
 static void mk_vector_fill(
-    const mki_builtin_system *builtin,
-    const mk_feature_view *view,
+    const mki_basis *basis,
+    mk_feature_view view,
     double *values
 )
 {
     size_t i;
+    size_t j;
     size_t slot = 0;
 
-    if (mk_vector_is_valued(builtin)) {
-        for (i = 0; i < builtin->geometry_map_count; i++) {
-            char state = mk_vector_valued_state(view, builtin->geometry_map[i].feature);
+    for (i = 0; i < basis->count; i++) {
+        const mki_dimension *dim = &basis->dimensions[i];
+
+        if (dim->kind == MKI_DIM_ORDINAL) {
+            values[slot++] = mk_vector_scale_value(view, dim->scale);
+        } else if (dim->kind == MKI_DIM_GROUP) {
+            /* Node groups one-hot: +1 the label is present, -1 its node is set
+             * by another label, 0 the node is unset. Equal columns are equal
+             * label sets at the node, which is all the scorer asks of a group. */
+            bool touched = mki_view_has_any(view, dim->labels, dim->label_count);
+
+            for (j = 0; j < dim->label_count; j++) {
+                if (mki_view_has(view, dim->labels[j])) {
+                    values[slot++] = 1.0;
+                } else {
+                    values[slot++] = touched ? -1.0 : 0.0;
+                }
+            }
+        } else if (basis->scorer == MKI_SCORER_VALUED) {
+            char state = mki_view_valued_state(view, dim->name);
 
             /* '+' and '-' assert a value. '?' says the value is unknown, which
              * is not "does not apply", so it is NaN rather than 0. '0' (does not
              * apply), the P-base 'n', 'o' and 'x', and '.' (a table that does
              * not say which) are 0. */
             if (state == '+') {
-                values[i] = 1.0;
+                values[slot++] = 1.0;
             } else if (state == '-') {
-                values[i] = -1.0;
+                values[slot++] = -1.0;
             } else if (state == '?') {
-                /* NAN is a float constant in C99; the cast is the promotion
-                 * -Wdouble-promotion asks to see spelled out. */
-                values[i] = (double)NAN;
+                values[slot++] = (double)NAN;
             } else {
-                values[i] = 0.0;
+                values[slot++] = 0.0;
             }
-        }
-        return;
-    }
+        } else if (basis->scorer == MKI_SCORER_SCALAR) {
+            const mki_scalar_dimension *sd = dim->scalar;
 
-    if (mk_vector_uses_scalar_dimensions(builtin)) {
-        for (i = 0; i < builtin->scalar_dimension_count; i++) {
-            const mki_scalar_dimension *dim = &builtin->scalar_dimensions[i];
-
-            if (mk_vector_has_any(view, dim->positive, dim->positive_count)) {
+            if (mki_view_has_any(view, sd->positive, sd->positive_count)) {
                 values[slot++] = 1.0;
-            } else if (mk_vector_has_any(view, dim->negative, dim->negative_count)) {
+            } else if (mki_view_has_any(view, sd->negative, sd->negative_count)) {
+                values[slot++] = -1.0;
+            } else {
+                values[slot++] = 0.0;
+            }
+        } else {
+            const mki_geometry_leaf *leaf = dim->leaf;
+
+            if (mki_view_has(view, leaf->positive)) {
+                values[slot++] = 1.0;
+            } else if (mki_view_has(view, leaf->negative)) {
                 values[slot++] = -1.0;
             } else {
                 values[slot++] = 0.0;
             }
         }
-    } else {
-        for (i = 0; i < mki_clements_hume_leaf_count; i++) {
-            const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
-
-            if (leaf->positive[0] != '\0' && mk_vector_has(view, leaf->positive)) {
-                values[slot++] = 1.0;
-            } else if (leaf->negative[0] != '\0' && mk_vector_has(view, leaf->negative)) {
-                values[slot++] = -1.0;
-            } else {
-                values[slot++] = 0.0;
-            }
-        }
-    }
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-        values[slot++] = mk_vector_scale_value(view, &mki_clements_hume_ordinal_scales[i]);
-    }
-    if (mk_vector_uses_scalar_dimensions(builtin)) {
-        return;
-    }
-    /* Node groups one-hot: +1 the label is present, -1 its node is set by
-     * another label, 0 the node is unset. Equal columns are equal label sets at
-     * the node, which is all the scorer asks of a group. */
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
-        size_t k;
-        int touched = 0;
-
-        if (!mki_is_node_group_feature(map->feature)) {
-            continue;
-        }
-        if (mk_vector_has(view, map->feature)) {
-            values[slot++] = 1.0;
-            continue;
-        }
-        for (k = 0; k < view->count; k++) {
-            const char *other = view->features[k];
-            size_t m;
-
-            if (!mki_is_node_group_feature(other)) {
-                continue;
-            }
-            for (m = 0; m < mki_clements_hume_feature_to_node_count; m++) {
-                if (mki_streq(mki_clements_hume_feature_to_node[m].feature, other) &&
-                    mki_streq(mki_clements_hume_feature_to_node[m].node, map->node)) {
-                    touched = 1;
-                    break;
-                }
-            }
-            if (touched) {
-                break;
-            }
-        }
-        values[slot++] = touched ? -1.0 : 0.0;
     }
 }
 
 /* A placeholder consonant's unspecified columns are unknown, not absent: NaN,
  * as a valued system's '?' is, in the same column order as mk_vector_fill. */
 static void mk_vector_open_unspecified(
-    const mki_builtin_system *builtin,
-    const mk_feature_view *view,
+    const mki_basis *basis,
+    mk_feature_view view,
     double *values
 )
 {
     size_t i;
+    size_t j;
     size_t slot = 0;
 
-    if (mk_vector_is_valued(builtin) || !mki_view_is_underspecified(*view)) {
+    if (basis->scorer == MKI_SCORER_VALUED || !mki_view_is_underspecified(view)) {
         return;
     }
-    if (mk_vector_uses_scalar_dimensions(builtin)) {
-        for (i = 0; i < builtin->scalar_dimension_count; i++, slot++) {
-            const mki_scalar_dimension *dim = &builtin->scalar_dimensions[i];
+    for (i = 0; i < basis->count; i++) {
+        const mki_dimension *dim = &basis->dimensions[i];
 
-            if (mki_view_leaves_open(*view, dim->geometry_node, dim->name)) {
+        if (dim->kind == MKI_DIM_GROUP) {
+            for (j = 0; j < dim->label_count; j++, slot++) {
+                if (mki_view_leaves_open(view, dim->node, dim->labels[j])) {
+                    values[slot] = (double)NAN;
+                }
+            }
+        } else {
+            if (mki_view_leaves_open(view, dim->node, dim->name)) {
                 values[slot] = (double)NAN;
             }
+            slot++;
         }
-    } else {
-        for (i = 0; i < mki_clements_hume_leaf_count; i++, slot++) {
-            const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
-
-            if (mki_view_leaves_open(*view, leaf->parent, leaf->name)) {
-                values[slot] = (double)NAN;
-            }
-        }
-    }
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++, slot++) {
-        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
-
-        if (mki_view_leaves_open(*view, scale->node, scale->name)) {
-            values[slot] = (double)NAN;
-        }
-    }
-    if (mk_vector_uses_scalar_dimensions(builtin)) {
-        return;
-    }
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
-
-        if (!mki_is_node_group_feature(map->feature)) {
-            continue;
-        }
-        if (mki_view_leaves_open(*view, map->node, map->feature)) {
-            values[slot] = (double)NAN;
-        }
-        slot++;
     }
 }
 
@@ -425,6 +280,7 @@ mk_status mk_system_feature_vector(
     size_t *written
 )
 {
+    mki_basis basis;
     mki_resolution entry;
     mk_feature_view view;
     mk_status status;
@@ -447,29 +303,34 @@ mk_status mk_system_feature_vector(
     if (status != MK_OK) {
         return status;
     }
+    status = mki_basis_build(system->builtin, &basis);
+    if (status != MK_OK) {
+        mki_resolution_clear(&entry);
+        return status;
+    }
     view = mki_view_of(&entry);
-    mk_vector_fill(system->builtin, &view, values);
-    mk_vector_open_unspecified(system->builtin, &view, values);
+    mk_vector_fill(&basis, view, values);
+    mk_vector_open_unspecified(&basis, view, values);
     if (mk_vector_has_cluster_columns(system->builtin)) {
-        size_t segment = mk_vector_segment_width(system->builtin);
+        size_t segment = mki_basis_segment_vector_width(system->builtin);
+        size_t component_count = mki_resolution_component_count(&entry);
         double *parts = values + segment + 1;
         size_t part;
 
-        values[segment] = (double)entry.cluster_component_count;
+        values[segment] = (double)component_count;
         for (part = 0; part < MK_VECTOR_CLUSTER_PARTS; part++) {
             double *block = parts + part * segment;
 
-            if (part < entry.cluster_component_count) {
-                mk_feature_view component;
+            if (part < component_count) {
+                mk_feature_view component = mki_resolution_component_view(&entry, part);
 
-                component.features = entry.cluster_components[part].features;
-                component.count = entry.cluster_components[part].feature_count;
-                mk_vector_fill(system->builtin, &component, block);
+                mk_vector_fill(&basis, component, block);
             } else {
                 memset(block, 0, segment * sizeof(*block));
             }
         }
     }
+    mki_basis_clear(&basis);
     mki_resolution_clear(&entry);
     *written = width;
     return MK_OK;

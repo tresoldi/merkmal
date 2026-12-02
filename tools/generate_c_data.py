@@ -44,8 +44,6 @@ FEATURE_EXPANSIONS = {
     "whistled-sibilant": ("sibilant", "whistled"),
 }
 
-NON_PULMONIC_FEATURES = frozenset({"click", "nasal-click", "implosive"})
-
 IPA_INPUT_MAP = {
     "ɡ": "g",
     "'": "ʼ",
@@ -184,8 +182,11 @@ def c_struct(struct: str, values: dict[str, str]) -> str:
     return f"{{{body}}}"
 
 
-def read_header_constant(name: str) -> int:
-    """Read a #define from builtin_data.h rather than restating its value.
+CLASSES_H = ROOT / "src" / "classes.h"
+
+
+def read_header_constant(name: str, header: Path = BUILTIN_DATA_H) -> int:
+    """Read a #define from a C header rather than restating its value.
 
     A restated copy could be changed alone. For MKI_MAX_ENTRY_FEATURES, a
     larger value here than in the header would emit rows wider than the
@@ -194,17 +195,18 @@ def read_header_constant(name: str) -> int:
     """
     match = re.search(
         rf"^#define\s+{re.escape(name)}\s+(\d+)\s*$",
-        BUILTIN_DATA_H.read_text(encoding="utf-8"),
+        header.read_text(encoding="utf-8"),
         re.MULTILINE,
     )
     if match is None:
-        raise SystemExit(f"{BUILTIN_DATA_H}: no #define for {name}")
+        raise SystemExit(f"{header}: no #define for {name}")
     return int(match.group(1))
 
 
 # The resolver reserves this many pointer slots inside every mki_resolution, so
 # raising it costs stack on every lookup. The header is the one place it is set.
 MAX_ENTRY_FEATURES = read_header_constant("MKI_MAX_ENTRY_FEATURES")
+MAX_CLASS_FEATURES = read_header_constant("MKI_MAX_CLASS_FEATURES", CLASSES_H)
 
 
 def c_string(value: str) -> str:
@@ -358,132 +360,6 @@ def parse_sound_name(
     return frozenset(features)
 
 
-# Major-class and coronal features derived from manner and place. The
-# inventory NAME strings ("voiceless velar stop consonant") never say
-# "obstruent", "continuant", "anterior" or "consonantal", so without these
-# derivations the geometry leaves for those features would never be reached,
-# and every manner distinction would reduce to a single Manner group mismatch
-# (/p/~/f/, /p/~/r/ and /k/~/ʔ/ would cost the same). The derivations are the
-# ones data/models/distinctive/model.json states in its scalar_dimensions.
-# src/classes.c applies the same derivation to feature sets built at run time;
-# the two must stay equal (python/tests check it on every compiled row).
-SONORANT_MANNERS = frozenset({"nasal", "lateral", "approximant", "trill", "tap", "vowel"})
-OBSTRUENT_MANNERS = frozenset({"stop", "fricative", "affricate", "click", "implosive"})
-CONTINUANT_MANNERS = frozenset({"fricative", "approximant", "trill", "vowel"})
-NON_CONTINUANT_MANNERS = frozenset({"stop", "affricate", "nasal", "implosive", "click"})
-
-ANTERIOR_PLACES = frozenset({"linguolabial", "dental", "alveolar"})
-NON_ANTERIOR_PLACES = frozenset({"post-alveolar", "retroflex", "alveolo-palatal"})
-DISTRIBUTED_PLACES = frozenset({"dental", "post-alveolar", "alveolo-palatal", "linguolabial"})
-NON_DISTRIBUTED_PLACES = frozenset({"alveolar", "retroflex"})
-
-# Articulator features. Each place scale is defined only for its own
-# articulator, so without these a labial and a dorsal share no place dimension
-# and /b/ and /g/ would be at distance zero. These are the privative
-# articulator nodes of feature geometry; they carry the difference between
-# articulators, which the ordered scales, measuring gradience within one
-# articulator, cannot.
-ARTICULATORS = {
-    "labial": frozenset(
-        {"bilabial", "labio-dental", "labial", "labio-palatal", "labio-velar"}
-    ),
-    "coronal": frozenset(
-        {"linguolabial", "dental", "alveolar", "post-alveolar", "retroflex",
-         "alveolo-palatal"}
-    ),
-    "dorsal": frozenset(
-        {"palatal", "palatal-velar", "velar", "uvular", "labio-palatal", "labio-velar"}
-    ),
-    "guttural": frozenset({"pharyngeal", "epiglottal", "glottal"}),
-}
-
-# Vocoids ([-consonantal]): vowels and the approximants at these four places
-# (the glides). Without this class, /w/ would be as far from /u/ as a glottal
-# stop is from /a/, although w~u and j~i alternations are frequent in sound
-# change.
-GLIDE_PLACES = frozenset({"palatal", "labio-palatal", "labio-velar", "velar"})
-
-# The vowel of each glide: its height, backness and rounding. CLTS describes a
-# glide as an approximant consonant with no vowel values, so the vowel scales
-# could not see that j and i agree, and j was further from i (and from i̯) than
-# i is from a. A lateral approximant (ʎ, ʟ) is not a glide and takes none.
-GLIDE_VOWELS = {
-    "palatal": ("close", "front", "unrounded"),
-    "labio-palatal": ("close", "front", "rounded"),
-    "labio-velar": ("close", "back", "rounded"),
-    "velar": ("close", "back", "unrounded"),
-}
-VOICING = frozenset({"voiced", "voiceless", "devoiced", "revoiced"})
-
-
-def normalize_voice_shift(features: frozenset[str]) -> frozenset[str]:
-    """Resolve conflicting baseline voicing when a voice-shift mark is present.
-
-    CLTS spells `d̪̥` as "devoiced voiced dental stop consonant" and `k̬` as
-    "revoiced voiced velar stop consonant". Leaving both `voiced` and `devoiced`
-    on `d̪̥` makes it agree with `d̪` on `voice` and disagree with `t̪` on both
-    `voice` and `voice_shift`, putting `d̪̥` further from `t̪` than plain `d̪`
-    is. Clearing the overridden baseline pole places shifted segments between
-    full voicing and full voicelessness while preserving redundant shifts such
-    as `p̥` (`voiceless` + `devoiced`) and devoiced vowels (`e̞̥`).
-    """
-    result = set(features)
-    if "devoiced" in result:
-        result.discard("voiced")
-    if "revoiced" in result:
-        result.discard("voiced")
-        result.discard("voiceless")
-    return frozenset(result)
-
-
-def derive_class_features(features: frozenset[str]) -> frozenset[str]:
-    added: set[str] = set()
-
-    if "vowel" in features or ("approximant" in features and features & GLIDE_PLACES):
-        added.add("vocoid")
-    else:
-        added.add("consonantal")
-
-    # A glide takes the values of its vowel (GLIDE_VOWELS), and a vowel is
-    # voiced unless its voicing is marked: CLTS names voicing only for
-    # consonants, so a vowel had no value against a glide's "voiced".
-    if "approximant" in features and "lateral" not in features:
-        for place, values in GLIDE_VOWELS.items():
-            if place in features:
-                added.update(values)
-                break
-    if "vowel" in features and not features & VOICING:
-        added.add("voiced")
-
-    # A lateral fricative, affricate or click is an obstruent (ɬ, ɮ, tɬ, ǁ), so
-    # the obstruent manners are tested first; a nasal makes a segment sonorant.
-    if features & OBSTRUENT_MANNERS and "nasal" not in features:
-        added.add("obstruent")
-    elif features & SONORANT_MANNERS:
-        added.add("sonorant")
-
-    if features & CONTINUANT_MANNERS:
-        added.add("continuant")
-    elif features & NON_CONTINUANT_MANNERS:
-        added.add("non-continuant")
-
-    if features & ANTERIOR_PLACES:
-        added.add("anterior")
-    elif features & NON_ANTERIOR_PLACES:
-        added.add("non-anterior")
-
-    if features & DISTRIBUTED_PLACES:
-        added.add("distributed")
-    elif features & NON_DISTRIBUTED_PLACES:
-        added.add("non-distributed")
-
-    for articulator, places in ARTICULATORS.items():
-        if features & places:
-            added.add(articulator)
-
-    return features | added
-
-
 def check_ordinal_consistency(
     grapheme: str, features: frozenset[str], geometry: dict[str, object]
 ) -> None:
@@ -499,20 +375,6 @@ def check_ordinal_consistency(
                 f"{grapheme!r} carries {present} on the ordered scale "
                 f"{scale['name']!r}; a segment has one value on a scale"
             )
-
-
-def enrich_click_features(features: frozenset[str]) -> frozenset[str]:
-    if not (features & NON_PULMONIC_FEATURES):
-        return features
-    added = {"non-pulmonic"}
-    if "click" in features or "nasal-click" in features:
-        # A click has two closures. The name gives the anterior one, which is
-        # its place; the rear closure defines the airstream and gets its own
-        # feature. Not plain "velar": the rear closure would then compete as a
-        # place, and /ǃ/, both alveolar and velar, would be equidistant from
-        # /k/ and /t/.
-        added.add("dorsal-closure")
-    return features | added
 
 
 def geometry_node_depth(tree: dict[str, object], name: str, depth: int = 1) -> int | None:
@@ -623,11 +485,8 @@ def load_categorical(name: str, geometry: dict[str, object]) -> tuple[str, list[
             filter_categories=filter_categories,
         )
         if features:
-            enriched = derive_class_features(
-                enrich_click_features(normalize_voice_shift(features))
-            )
-            check_ordinal_consistency(grapheme, enriched, geometry)
-            entries[normalize_input_grapheme(grapheme)] = sorted(enriched)
+            check_ordinal_consistency(grapheme, features, geometry)
+            entries[normalize_input_grapheme(grapheme)] = sorted(features)
     scalar_dimensions = []
     tree = geometry["tree"]
     leaves = {
@@ -907,12 +766,13 @@ def emit_system(
         seen.add(grapheme)
 
     for grapheme, features in ordered:
-        if len(features) > MAX_ENTRY_FEATURES:
+        derived_headroom = MAX_CLASS_FEATURES if kind == "MKI_SYSTEM_CATEGORICAL" else 0
+        if len(features) + derived_headroom > MAX_ENTRY_FEATURES:
             raise SystemExit(
-                f"{name}: grapheme {grapheme!r} carries {len(features)} features, "
-                f"over the MKI_MAX_ENTRY_FEATURES limit of {MAX_ENTRY_FEATURES}. "
-                f"Raise it in src/generated/builtin_data.h, which is where this "
-                f"generator reads it from, and mind the stack it costs per lookup."
+                f"{name}: grapheme {grapheme!r} carries {len(features)} features "
+                f"(+{derived_headroom} derived headroom), over the MKI_MAX_ENTRY_FEATURES "
+                f"limit of {MAX_ENTRY_FEATURES}. Raise it in src/generated/builtin_data.h, "
+                f"which is where this generator reads it from, and mind the stack it costs per lookup."
             )
         grapheme_offsets.append(pool.add(grapheme))
         run = tuple(feature_ids[feature] for feature in features)
@@ -1173,42 +1033,6 @@ def emit_decompositions(diacritics: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
-def emit_place_classes() -> str:
-    """The coronal class features each place implies, for runtime synthesis.
-
-    The generator derives `anterior` and `distributed` from place when it builds
-    an inventory row. A place diacritic applied at lookup time -- `ɹ̪`, `n̪̊` --
-    moves the segment to another place, and the derived labels have to move with
-    it, or the result would be dental and `non-distributed` at once. Emitting
-    the generator's own sets keeps the two derivations from drifting apart.
-    """
-    places = sorted(ANTERIOR_PLACES | NON_ANTERIOR_PLACES)
-    lines = ["const mki_place_class mki_default_place_classes[] = {"]
-    for place in places:
-        anterior = "anterior" if place in ANTERIOR_PLACES else "non-anterior"
-        if place in DISTRIBUTED_PLACES:
-            distributed = "distributed"
-        elif place in NON_DISTRIBUTED_PLACES:
-            distributed = "non-distributed"
-        else:
-            raise SystemExit(f"place {place!r} has no distributed value")
-        lines.append(
-            "    " + c_struct("mki_place_class", {
-                "place": c_string(place),
-                "anterior": c_string(anterior),
-                "distributed": c_string(distributed),
-            }) + ","
-        )
-    lines.append("};")
-    lines.append("")
-    lines.append(
-        "const size_t mki_default_place_class_count =\n"
-        "    sizeof(mki_default_place_classes) / sizeof(mki_default_place_classes[0]);"
-    )
-    lines.append("")
-    return "\n".join(lines)
-
-
 def emit_metadata_features(geometry: dict[str, object]) -> str:
     """Labels a model may carry that are not scored.
 
@@ -1429,7 +1253,6 @@ def generate(output: Path, profile: str = "full") -> None:
     chunks.append(emit_cluster_policy(geometry))
     chunks.append(emit_diacritics(diacritics))
     chunks.append(emit_decompositions(diacritics))
-    chunks.append(emit_place_classes())
     chunks.extend(system_chunks)
 
     chunks.append("const mki_builtin_system mki_builtin_systems[] = {")

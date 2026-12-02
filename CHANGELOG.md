@@ -6,6 +6,31 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## Unreleased
+
+### Added
+
+- Public C API helpers to keep bindings thin without breaking existing
+  signatures: `mk_default_system`, `mk_comparability_string`,
+  `mk_weight_presets`, `mk_weight_preset_valid`, `mk_sha256_hex`, and
+  `mk_registry_add_model_text_named`.
+- Shared phonological relation fixture (`tests/golden/relations.tsv`) checked
+  by the C, Python, and R test suites.
+
+### Changed
+
+- Categorical class-feature derivation, click enrichment, and voice-shift
+  normalization now live in C only (`src/classes.c`) and are applied at the
+  same seam for compiled-in, runtime, and synthesized rows; `builtin_data.c`
+  stores source labels only.
+- Scorer selection, dimension enumeration, and feature-view predicates are
+  unified in `src/basis.c` across scorers, feature vectors, and abstract
+  segments.
+- Consumers of `mki_resolution` read through accessors rather than touching
+  internal storage fields directly.
+- Removed duplicate SHA-256 implementation `r/src/sha256.c` in favor of
+  `mk_sha256_hex`.
+
 ## 0.16.0 (2026-12-02)
 
 ### Changed

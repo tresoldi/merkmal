@@ -3,8 +3,8 @@ PKG_CPPFLAGS = -Imerkmal/include -Imerkmal
 OBJECTS = \
 	init.o \
 	merkmal_r.o \
-	sha256.o \
 	merkmal/array.o \
+	merkmal/basis.o \
 	merkmal/bundle.o \
 	merkmal/classes.o \
 	merkmal/cluster.o \

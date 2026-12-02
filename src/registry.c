@@ -208,11 +208,27 @@ mk_status mk_registry_add_model_text_n(
     char **diagnostic_out
 )
 {
+    return mk_registry_add_model_text_named(
+        registry, model_text, model_text_length, NULL, diagnostic_out
+    );
+}
+
+mk_status mk_registry_add_model_text_named(
+    mk_registry *registry,
+    const char *model_text,
+    size_t model_text_length,
+    const char **name_out,
+    char **diagnostic_out
+)
+{
     mki_parsed_model model;
     mk_system **next_systems;
     mk_system *slot;
     mk_status status;
 
+    if (name_out != NULL) {
+        *name_out = NULL;
+    }
     if (diagnostic_out != NULL) {
         *diagnostic_out = NULL;
     }
@@ -276,5 +292,8 @@ mk_status mk_registry_add_model_text_n(
     slot->builtin = &slot->owned;
     slot->owns = true;
     registry->system_count++;
+    if (name_out != NULL) {
+        *name_out = slot->owned.name;
+    }
     return MK_OK;
 }

@@ -16,6 +16,7 @@
 
 #include "merkmal.h"
 
+#include "basis.h"
 #include "generated/builtin_data.h"
 #include "geometry.h"
 #include "inventory.h"
@@ -29,24 +30,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* A cell's mask is 64 bits, one per binary value, ordinal level or group
- * label, so a group may have at most 64 labels; mk_build_columns refuses a
- * scale of more than 63 levels, since mk_full_mask shifts by the level count.
- * MK_BUNDLE_MAX_ITERATIONS caps the Dinkelbach loop in mk_extreme. */
-#define MK_BUNDLE_MAX_GROUP_LABELS 64
+/* MK_BUNDLE_MAX_ITERATIONS caps the Dinkelbach loop in mk_extreme. */
 #define MK_BUNDLE_MAX_ITERATIONS 200
-
-typedef enum mk_scorer_kind {
-    MK_SK_SCALAR,
-    MK_SK_LEAF,
-    MK_SK_VALUED
-} mk_scorer_kind;
-
-typedef enum mk_column_kind {
-    MK_COL_BINARY,
-    MK_COL_ORDINAL,
-    MK_COL_GROUP
-} mk_column_kind;
 
 /* Binary values, as bits of a cell's mask. NEUTRAL is the third value the
  * P-base tables write as n, o or x, which the valued scorer reads as 0. */
@@ -54,19 +39,7 @@ typedef enum mk_column_kind {
 #define MK_BIN_MINUS 2u
 #define MK_BIN_NEUTRAL 4u
 
-typedef struct mk_column {
-    mk_column_kind kind;
-    const char *name;
-    const char *node;
-    double base_weight;
-    double divisor;
-    const mki_scalar_dimension *dimension;
-    const mki_geometry_leaf *leaf;
-    size_t valued_index;
-    const mki_ordinal_scale *scale;
-    const char *labels[MK_BUNDLE_MAX_GROUP_LABELS];
-    size_t label_count;
-} mk_column;
+typedef mki_dimension mk_column;
 
 /* `na`: "does not apply" is possible. `mask`: the applicable values that are
  * possible (binary bits, ordinal levels, or for a group the labels of one
@@ -81,210 +54,13 @@ typedef struct mk_cell {
 
 struct mk_bundle {
     const mk_system *system;
-    mk_scorer_kind scorer;
+    mki_scorer_kind scorer;
     mk_column *columns;
     size_t column_count;
     mk_cell *cells;
 };
 
-/* Columns */
-
-static mk_status mk_scorer_kind_of(const mki_builtin_system *builtin, mk_scorer_kind *out)
-{
-    if (builtin->kind == MKI_SYSTEM_VALUED) {
-        *out = MK_SK_VALUED;
-    } else if (builtin->kind != MKI_SYSTEM_CATEGORICAL) {
-        return MK_ERR_UNSUPPORTED_MODEL;
-    } else if (builtin->scalar_dimension_count > 0) {
-        *out = MK_SK_SCALAR;
-    } else {
-        *out = MK_SK_LEAF;
-    }
-    return MK_OK;
-}
-
-static size_t mk_count_columns(const mki_builtin_system *builtin, mk_scorer_kind scorer)
-{
-    size_t n = 0;
-    size_t i;
-    size_t j;
-
-    if (scorer == MK_SK_VALUED) {
-        return builtin->geometry_map_count;
-    }
-    n = scorer == MK_SK_SCALAR ? builtin->scalar_dimension_count : mki_clements_hume_leaf_count;
-    n += mki_clements_hume_ordinal_scale_count;
-    if (scorer == MK_SK_LEAF) {
-        for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-            const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
-            int first = 1;
-
-            if (!mki_is_node_group_feature(map->feature)) {
-                continue;
-            }
-            for (j = 0; j < i; j++) {
-                if (mki_is_node_group_feature(mki_clements_hume_feature_to_node[j].feature) &&
-                    mki_streq(mki_clements_hume_feature_to_node[j].node, map->node)) {
-                    first = 0;
-                    break;
-                }
-            }
-            n += (size_t)first;
-        }
-    }
-    return n;
-}
-
-static mk_column *mk_find_group(mk_column *columns, size_t count, const char *node)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        if (columns[i].kind == MK_COL_GROUP && mki_streq(columns[i].node, node)) {
-            return &columns[i];
-        }
-    }
-    return NULL;
-}
-
-static mk_status mk_build_columns(
-    const mki_builtin_system *builtin,
-    mk_scorer_kind scorer,
-    mk_column **out,
-    size_t *count_out
-)
-{
-    size_t width = mk_count_columns(builtin, scorer);
-    mk_column *columns = (mk_column *)calloc(width + 1, sizeof(*columns));
-    size_t n = 0;
-    size_t i;
-
-    if (columns == NULL) {
-        return MK_ERR_OOM;
-    }
-    if (scorer == MK_SK_VALUED) {
-        for (i = 0; i < builtin->geometry_map_count; i++) {
-            mk_column *c = &columns[n++];
-
-            c->kind = MK_COL_BINARY;
-            c->name = builtin->geometry_map[i].feature;
-            c->node = builtin->geometry_map[i].node;
-            c->base_weight = builtin->dimension_weights != NULL ? builtin->dimension_weights[i] : 0.5;
-            c->divisor = 2.0;
-            c->valued_index = i;
-        }
-    } else {
-        if (scorer == MK_SK_SCALAR) {
-            for (i = 0; i < builtin->scalar_dimension_count; i++) {
-                const mki_scalar_dimension *d = &builtin->scalar_dimensions[i];
-                mk_column *c = &columns[n++];
-
-                c->kind = MK_COL_BINARY;
-                c->name = d->name;
-                c->node = d->geometry_node;
-                c->base_weight = d->weight;
-                c->divisor = d->negative_count == 0 ? 1.0 : 2.0;
-                c->dimension = d;
-            }
-        } else {
-            for (i = 0; i < mki_clements_hume_leaf_count; i++) {
-                const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
-                mk_column *c = &columns[n++];
-
-                c->kind = MK_COL_BINARY;
-                c->name = leaf->name;
-                c->node = leaf->parent;
-                c->base_weight = leaf->weight;
-                c->divisor = leaf->negative[0] == '\0' ? 1.0 : 2.0;
-                c->leaf = leaf;
-            }
-        }
-        for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-            const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
-            mk_column *c = &columns[n++];
-
-            if (scale->level_count > 63) {
-                free(columns);
-                return MK_ERR_UNSUPPORTED_MODEL;
-            }
-            c->kind = MK_COL_ORDINAL;
-            c->name = scale->name;
-            c->node = scale->node;
-            c->base_weight = scale->weight;
-            c->scale = scale;
-        }
-        if (scorer == MK_SK_LEAF) {
-            for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-                const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
-                mk_column *c;
-
-                if (!mki_is_node_group_feature(map->feature)) {
-                    continue;
-                }
-                c = mk_find_group(columns, n, map->node);
-                if (c == NULL) {
-                    c = &columns[n++];
-                    c->kind = MK_COL_GROUP;
-                    c->name = map->node;
-                    c->node = map->node;
-                    c->base_weight = 1.0 / mki_node_depth_value(map->node);
-                }
-                if (c->label_count == MK_BUNDLE_MAX_GROUP_LABELS) {
-                    free(columns);
-                    return MK_ERR_UNSUPPORTED_MODEL;
-                }
-                c->labels[c->label_count++] = map->feature;
-            }
-        }
-    }
-    /* Names must be unique: mk_bundle_set, mk_bundle_get and the text form
-     * address a column by name. */
-    for (i = 0; i < n; i++) {
-        size_t j;
-        for (j = 0; j < i; j++) {
-            if (mki_streq(columns[i].name, columns[j].name)) {
-                free(columns);
-                return MK_ERR_UNSUPPORTED_MODEL;
-            }
-        }
-    }
-    *out = columns;
-    *count_out = n;
-    return MK_OK;
-}
-
 /* Cells from features */
-
-static bool mk_view_has(mk_feature_view view, const char *label)
-{
-    return label != NULL && label[0] != '\0' &&
-        mki_features_contain(view.features, view.count, label);
-}
-
-static char mk_valued_state(mk_feature_view view, const char *feature)
-{
-    size_t len = strlen(feature);
-    size_t i;
-
-    for (i = 0; i < view.count; i++) {
-        const char *item = view.features[i];
-        if (strncmp(item, feature, len) == 0 && item[len] == '=') {
-            return item[len + 1];
-        }
-    }
-    return '\0';
-}
-
-static bool mk_any_label(mk_feature_view view, const char *const *labels, size_t count)
-{
-    size_t i;
-    for (i = 0; i < count; i++) {
-        if (mk_view_has(view, labels[i])) {
-            return true;
-        }
-    }
-    return false;
-}
 
 static mk_cell mk_cell_na(void)
 {
@@ -306,7 +82,7 @@ static mk_cell mk_cell_from_view(const mk_bundle *b, const mk_column *col, mk_fe
 {
     size_t i;
 
-    if (col->kind == MK_COL_ORDINAL) {
+    if (col->kind == MKI_DIM_ORDINAL) {
         /* A segment that names no level of a scale with a default (a vowel
          * not marked for length) has `0` there: unmarked, read as the
          * default against a marked value and not compared with another
@@ -319,17 +95,17 @@ static mk_cell mk_cell_from_view(const mk_bundle *b, const mk_column *col, mk_fe
         }
         return mk_cell_mask((uint64_t)1 << level);
     }
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         uint64_t mask = 0;
         for (i = 0; i < col->label_count; i++) {
-            if (mk_view_has(view, col->labels[i])) {
+            if (mki_view_has(view, col->labels[i])) {
                 mask |= (uint64_t)1 << i;
             }
         }
         return mask == 0 ? mk_cell_na() : mk_cell_mask(mask);
     }
-    if (b->scorer == MK_SK_VALUED) {
-        char state = mk_valued_state(view, col->name);
+    if (b->scorer == MKI_SCORER_VALUED) {
+        char state = mki_view_valued_state(view, col->name);
         mk_cell c;
         if (state == '+') {
             return mk_cell_mask(MK_BIN_PLUS);
@@ -346,20 +122,20 @@ static mk_cell mk_cell_from_view(const mk_bundle *b, const mk_column *col, mk_fe
         }
         return mk_cell_na();
     }
-    if (b->scorer == MK_SK_SCALAR) {
-        const mki_scalar_dimension *d = col->dimension;
-        if (mk_any_label(view, d->positive, d->positive_count)) {
+    if (b->scorer == MKI_SCORER_SCALAR) {
+        const mki_scalar_dimension *d = col->scalar;
+        if (mki_view_has_any(view, d->positive, d->positive_count)) {
             return mk_cell_mask(MK_BIN_PLUS);
         }
-        if (mk_any_label(view, d->negative, d->negative_count)) {
+        if (mki_view_has_any(view, d->negative, d->negative_count)) {
             return mk_cell_mask(MK_BIN_MINUS);
         }
         return mk_cell_na();
     }
-    if (mk_view_has(view, col->leaf->positive)) {
+    if (mki_view_has(view, col->leaf->positive)) {
         return mk_cell_mask(MK_BIN_PLUS);
     }
-    if (mk_view_has(view, col->leaf->negative)) {
+    if (mki_view_has(view, col->leaf->negative)) {
         return mk_cell_mask(MK_BIN_MINUS);
     }
     return mk_cell_na();
@@ -381,9 +157,15 @@ static mk_status mk_bundle_alloc(const mk_system *system, mk_bundle **out)
         return MK_ERR_OOM;
     }
     b->system = system;
-    status = mk_scorer_kind_of(system->builtin, &b->scorer);
-    if (status == MK_OK) {
-        status = mk_build_columns(system->builtin, b->scorer, &b->columns, &b->column_count);
+    {
+        mki_basis basis;
+
+        status = mki_basis_build(system->builtin, &basis);
+        if (status == MK_OK) {
+            b->scorer = basis.scorer;
+            b->columns = basis.dimensions;
+            b->column_count = basis.count;
+        }
     }
     if (status == MK_OK) {
         b->cells = (mk_cell *)calloc(b->column_count + 1, sizeof(*b->cells));
@@ -401,10 +183,10 @@ static mk_status mk_bundle_alloc(const mk_system *system, mk_bundle **out)
 
 static uint64_t mk_full_mask(const mk_bundle *b, const mk_column *col)
 {
-    if (col->kind == MK_COL_ORDINAL) {
+    if (col->kind == MKI_DIM_ORDINAL) {
         return ((uint64_t)1 << col->scale->level_count) - 1;
     }
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         return 0;
     }
     (void)b;
@@ -414,7 +196,7 @@ static uint64_t mk_full_mask(const mk_bundle *b, const mk_column *col)
 static mk_cell mk_cell_unknown(const mk_bundle *b, const mk_column *col, int na_possible)
 {
     mk_cell c = mk_cell_mask(mk_full_mask(b, col));
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         c.any = 1;
     }
     c.na = (unsigned char)(na_possible != 0);
@@ -465,7 +247,7 @@ bool mki_view_is_underspecified(mk_feature_view view)
     size_t k;
 
     for (k = 0; k < sizeof(mk_unspecified) / sizeof(mk_unspecified[0]); k++) {
-        if (mk_view_has(view, mk_unspecified[k].label)) {
+        if (mki_view_has(view, mk_unspecified[k].label)) {
             return true;
         }
     }
@@ -477,7 +259,7 @@ bool mki_view_leaves_open(mk_feature_view view, const char *node, const char *co
     size_t k;
 
     for (k = 0; k < sizeof(mk_unspecified) / sizeof(mk_unspecified[0]); k++) {
-        if (!mk_view_has(view, mk_unspecified[k].label) || !mki_node_within(node, mk_unspecified[k].node)) {
+        if (!mki_view_has(view, mk_unspecified[k].label) || !mki_node_within(node, mk_unspecified[k].node)) {
             continue;
         }
         if (mk_unspecified[k].column == NULL || mki_streq(column, mk_unspecified[k].column)) {
@@ -570,7 +352,7 @@ mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grap
     }
     /* A synthesized cluster has no single feature set, and a tone sits on a
      * tier with no segmental dimensions; neither is a bundle. */
-    if (resolved.cluster_component_count > 0 || mki_view_is_tone(mki_view_of(&resolved))) {
+    if (mki_resolution_component_count(&resolved) > 0 || mki_view_is_tone(mki_view_of(&resolved))) {
         mki_resolution_clear(&resolved);
         mk_bundle_free(*out);
         *out = NULL;
@@ -632,7 +414,7 @@ static const char *mk_binary_value_name(unsigned bit)
 
 mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, mk_string_list **out)
 {
-    const char *names[MK_BUNDLE_MAX_GROUP_LABELS + 4];
+    const char *names[MKI_BASIS_MAX_GROUP_LABELS + 4];
     const mk_column *col = NULL;
     size_t n = 0;
     size_t i;
@@ -648,18 +430,18 @@ mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, m
     if (col == NULL) {
         return MK_ERR_UNKNOWN_FEATURE;
     }
-    if (col->kind == MK_COL_ORDINAL) {
+    if (col->kind == MKI_DIM_ORDINAL) {
         for (i = 0; i < col->scale->level_count; i++) {
             names[n++] = col->scale->levels[i];
         }
-    } else if (col->kind == MK_COL_GROUP) {
+    } else if (col->kind == MKI_DIM_GROUP) {
         for (i = 0; i < col->label_count; i++) {
             names[n++] = col->labels[i];
         }
     } else {
         names[n++] = "+";
         names[n++] = "-";
-        if (bundle->scorer == MK_SK_VALUED) {
+        if (bundle->scorer == MKI_SCORER_VALUED) {
             names[n++] = "n";
         }
     }
@@ -683,7 +465,7 @@ static bool mk_cell_specified(const mk_column *col, const mk_cell *c)
     if (c->na) {
         return !c->any && c->mask == 0;
     }
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         return !c->any && c->mask != 0 && (!c->oneof || mk_popcount(c->mask) == 1);
     }
     return mk_popcount(c->mask) == 1;
@@ -741,17 +523,17 @@ static mk_status mk_parse_cell(const mk_bundle *b, const mk_column *col, const c
             mk_cell u = mk_cell_unknown(b, col, 0);
             c.mask |= u.mask;
             c.any |= u.any;
-        } else if (col->kind == MK_COL_BINARY) {
+        } else if (col->kind == MKI_DIM_BINARY) {
             if (len == 1 && *p == '+') {
                 c.mask |= MK_BIN_PLUS;
             } else if (len == 1 && *p == '-') {
                 c.mask |= MK_BIN_MINUS;
-            } else if (len == 1 && *p == 'n' && b->scorer == MK_SK_VALUED) {
+            } else if (len == 1 && *p == 'n' && b->scorer == MKI_SCORER_VALUED) {
                 c.mask |= MK_BIN_NEUTRAL;
             } else {
                 return MK_ERR_PARSE;
             }
-        } else if (col->kind == MK_COL_ORDINAL) {
+        } else if (col->kind == MKI_DIM_ORDINAL) {
             const char *dots = NULL;
             const char *q;
             for (q = p; q + 1 < end; q++) {
@@ -813,7 +595,7 @@ static mk_status mk_parse_cell(const mk_bundle *b, const mk_column *col, const c
             return MK_ERR_PARSE;
         }
     }
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         if (c.any) {
             c.mask = 0;
             c.oneof = 0;
@@ -876,21 +658,21 @@ static bool mk_cell_text(const mk_bundle *b, const mk_column *col, const mk_cell
     int first = 1;
     size_t i;
 
-    if (c->na && (c->any || c->mask == mk_full_mask(b, col)) && (col->kind != MK_COL_GROUP || c->any)) {
+    if (c->na && (c->any || c->mask == mk_full_mask(b, col)) && (col->kind != MKI_DIM_GROUP || c->any)) {
         return mk_text_add(t, "*");
     }
     if (c->na && !c->any && c->mask == 0) {
         return mk_text_add(t, "0");
     }
-    if (col->kind == MK_COL_GROUP && c->any) {
+    if (col->kind == MKI_DIM_GROUP && c->any) {
         if (!mk_text_add(t, "?")) {
             return false;
         }
-    } else if (col->kind != MK_COL_GROUP && c->mask == mk_full_mask(b, col)) {
+    } else if (col->kind != MKI_DIM_GROUP && c->mask == mk_full_mask(b, col)) {
         if (!mk_text_add(t, "?")) {
             return false;
         }
-    } else if (col->kind == MK_COL_BINARY) {
+    } else if (col->kind == MKI_DIM_BINARY) {
         unsigned bits[3] = {MK_BIN_PLUS, MK_BIN_MINUS, MK_BIN_NEUTRAL};
         for (i = 0; i < 3; i++) {
             if (c->mask & bits[i]) {
@@ -900,7 +682,7 @@ static bool mk_cell_text(const mk_bundle *b, const mk_column *col, const mk_cell
                 first = 0;
             }
         }
-    } else if (col->kind == MK_COL_ORDINAL) {
+    } else if (col->kind == MKI_DIM_ORDINAL) {
         size_t lo = 0;
         while (lo < col->scale->level_count) {
             size_t hi;
@@ -1075,7 +857,7 @@ static mk_option mk_contribution(
     mk_option o = {0.0, 0.0, 0};
     double w = mki_dimension_weight(preset, col->node, col->base_weight);
 
-    if (col->kind == MK_COL_ORDINAL) {
+    if (col->kind == MKI_DIM_ORDINAL) {
         int steps;
         int fallback = col->scale->default_level;
 
@@ -1094,7 +876,7 @@ static mk_option mk_contribution(
         o.diff = (double)steps / (double)(col->scale->level_count - 1);
         return o;
     }
-    if (b->scorer == MK_SK_VALUED) {
+    if (b->scorer == MKI_SCORER_VALUED) {
         double a;
         double v;
         if (va < 0 || vb < 0) {
@@ -1172,7 +954,7 @@ static size_t mk_options(
 {
     size_t n = 0;
 
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         double w = mki_dimension_weight(preset, col->node, col->base_weight);
         int a_app = mk_group_applies(ca);
         int b_app = mk_group_applies(cb);
@@ -1209,7 +991,7 @@ static size_t mk_options(
         size_t nb = 0;
         size_t i;
         size_t j;
-        size_t limit = col->kind == MK_COL_ORDINAL ? col->scale->level_count : 3;
+        size_t limit = col->kind == MKI_DIM_ORDINAL ? col->scale->level_count : 3;
 
 
         if (ca->na) {
@@ -1219,8 +1001,8 @@ static size_t mk_options(
             values_b[nb++] = -1;
         }
         for (i = 0; i < limit; i++) {
-            int v = col->kind == MK_COL_ORDINAL ? (int)i : (int)(1u << i);
-            uint64_t bit = col->kind == MK_COL_ORDINAL ? ((uint64_t)1 << i) : (uint64_t)(1u << i);
+            int v = col->kind == MKI_DIM_ORDINAL ? (int)i : (int)(1u << i);
+            uint64_t bit = col->kind == MKI_DIM_ORDINAL ? ((uint64_t)1 << i) : (uint64_t)(1u << i);
             if (ca->mask & bit) {
                 values_a[na++] = v;
             }
@@ -1386,7 +1168,7 @@ mk_status mk_bundle_compare(
     }
 
     out->distance = den > 0.0 ? num / den : 0.0;
-    if (a->scorer == MK_SK_VALUED) {
+    if (a->scorer == MKI_SCORER_VALUED) {
         out->coverage = a->column_count > 0 ? (double)compared / (double)a->column_count : 0.0;
     } else {
         out->coverage = den + partial > 0.0 ? den / (den + partial) : 0.0;
@@ -1411,13 +1193,13 @@ static bool mk_cells_intersect(const mk_column *col, const mk_cell *a, const mk_
         return true;
     }
     /* An unmarked value on a scale with a default is that default. */
-    if (col->kind == MK_COL_ORDINAL && col->scale->default_level != MKI_ORDINAL_UNDEFINED &&
+    if (col->kind == MKI_DIM_ORDINAL && col->scale->default_level != MKI_ORDINAL_UNDEFINED &&
         (a->na || b->na)) {
         uint64_t fallback = (uint64_t)1 << col->scale->default_level;
 
         return ((a->na ? fallback : a->mask) & (b->na ? fallback : b->mask)) != 0;
     }
-    if (col->kind == MK_COL_GROUP) {
+    if (col->kind == MKI_DIM_GROUP) {
         return mk_group_applies(a) && mk_group_applies(b) && mk_group_equal_possible(a, b);
     }
     return (a->mask & b->mask) != 0;

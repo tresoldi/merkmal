@@ -29,3 +29,17 @@ const char *mk_status_string(mk_status status)
         return "unknown status";
     }
 }
+
+const char *mk_comparability_string(mk_comparability why)
+{
+    switch (why) {
+    case MK_CMP_OK:
+        return "ok";
+    case MK_CMP_CROSS_TIER:
+        return "cross-tier";
+    case MK_CMP_NO_SHARED_DIMENSION:
+        return "no-shared-dimension";
+    default:
+        return "unknown comparability";
+    }
+}

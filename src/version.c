@@ -20,3 +20,8 @@ const char *mk_unicode_version(void)
 {
     return mki_unicode_version;
 }
+
+const char *mk_default_system(void)
+{
+    return "descriptive";
+}

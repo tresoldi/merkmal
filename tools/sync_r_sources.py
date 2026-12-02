@@ -36,7 +36,7 @@ R = ROOT / "r"
 CORE = R / "src" / "merkmal"
 SYSTEMS = ["descriptive", "distinctive", "phoible", "pbase-hc", "pbase-jfh", "pbase-spe", "pbase-uftc"]
 CATEGORICAL = ["descriptive", "distinctive"]
-GLUE = ["init.c", "merkmal_r.c", "sha256.c"]  # the R package's own sources, in r/src/
+GLUE = ["init.c", "merkmal_r.c"]  # the R package's own sources, in r/src/
 
 
 def wanted() -> dict[Path, bytes]:
@@ -54,6 +54,7 @@ def wanted() -> dict[Path, bytes]:
     for system in CATEGORICAL:
         name = f"{system}_features.tsv"
         out[R / "tests" / "testthat" / "golden" / name] = (golden / name).read_bytes()
+    out[R / "tests" / "testthat" / "golden" / "relations.tsv"] = (golden / "relations.tsv").read_bytes()
     out[R / "src" / "Makevars"] = makevars(out)
     return out
 

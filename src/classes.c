@@ -4,7 +4,7 @@
 
 #include <stdbool.h>
 
-/* These sets are tools/generate_c_data.py's, and must stay equal to them. */
+/* The single definition of categorical class-feature derivation. */
 
 static const char *const mk_sonorant_manners[] = {
     "nasal",
@@ -214,4 +214,77 @@ size_t mki_class_features(const char *const *features, size_t count, const char 
         mk_offer(features, count, added, &n, "guttural");
     }
     return n;
+}
+
+bool mki_voice_shift_overrides(
+    const char *const *features,
+    size_t count,
+    const char *label
+)
+{
+    bool has_devoiced = mki_features_contain(features, count, "devoiced");
+    bool has_revoiced = mki_features_contain(features, count, "revoiced");
+
+    if (!has_devoiced && !has_revoiced) {
+        return false;
+    }
+    if (mki_streq(label, "voiced")) {
+        return true;
+    }
+    if (has_revoiced && mki_streq(label, "voiceless")) {
+        return true;
+    }
+    return false;
+}
+
+size_t mki_enrich_categorical_features(
+    const char **features,
+    size_t count,
+    size_t capacity
+)
+{
+    const char *added[MKI_MAX_CLASS_FEATURES];
+    size_t added_count;
+    size_t write_at = 0;
+    size_t i;
+
+    if (mki_features_contain(features, count, "devoiced") ||
+        mki_features_contain(features, count, "revoiced")) {
+        bool has_revoiced = mki_features_contain(features, count, "revoiced");
+
+        for (i = 0; i < count; i++) {
+            if (mki_streq(features[i], "voiced") ||
+                (has_revoiced && mki_streq(features[i], "voiceless"))) {
+                continue;
+            }
+            features[write_at++] = features[i];
+        }
+        count = write_at;
+    }
+
+    added_count = mki_class_features(features, count, added);
+    for (i = 0; i < added_count && count < capacity; i++) {
+        features[count++] = added[i];
+    }
+    return count;
+}
+
+const mki_place_class *mki_find_place_class(const char *place)
+{
+    static const mki_place_class table[] = {
+        {"alveolar", "anterior", "non-distributed"},
+        {"alveolo-palatal", "non-anterior", "distributed"},
+        {"dental", "anterior", "distributed"},
+        {"linguolabial", "anterior", "distributed"},
+        {"post-alveolar", "non-anterior", "distributed"},
+        {"retroflex", "non-anterior", "non-distributed"},
+    };
+    size_t i;
+
+    for (i = 0; i < MK_COUNT(table); i++) {
+        if (mki_streq(table[i].place, place)) {
+            return &table[i];
+        }
+    }
+    return NULL;
 }

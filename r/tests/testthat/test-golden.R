@@ -29,3 +29,28 @@ for (system in c("descriptive", "distinctive")) {
     expect_identical(unname(got), expected)
   })
 }
+
+test_that("golden phonological relations hold", {
+  g <- read_golden("relations.tsv")
+  expect_gt(nrow(g), 0)
+  for (i in seq_len(nrow(g))) {
+    sys <- g$SYSTEM[[i]]
+    w <- if (identical(g$WEIGHTS[[i]], "-")) NULL else g$WEIGHTS[[i]]
+    lhs <- distance(g$A[[i]], g$B[[i]], system = sys, node_weights = w)
+    rhs <- if (identical(g$C[[i]], "0") && identical(g$D[[i]], "-")) {
+      0
+    } else {
+      distance(g$C[[i]], g$D[[i]], system = sys, node_weights = w)
+    }
+    op <- g$OP[[i]]
+    ok <- switch(
+      op,
+      "<" = lhs < rhs,
+      ">" = lhs > rhs,
+      "=" = abs(lhs - rhs) <= 1e-12,
+      "!=" = abs(lhs - rhs) > 1e-12,
+      stop("unknown operator: ", op)
+    )
+    expect_true(ok, info = paste(sys, g$A[[i]], g$B[[i]], op, g$C[[i]], g$D[[i]], g$NOTE[[i]]))
+  }
+})

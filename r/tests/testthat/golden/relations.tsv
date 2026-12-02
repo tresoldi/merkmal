@@ -1,0 +1,55 @@
+SYSTEM	WEIGHTS	A	B	OP	C	D	NOTE
+descriptive	-	p	b	<	p	a	major class dominates voicing
+descriptive	-	p	t	<	p	a	major class dominates place
+descriptive	-	p	k	<	p	a	major class dominates place
+descriptive	-	p	s	<	p	a	major class dominates manner+place
+descriptive	-	t	s	<	p	a	major class dominates manner
+descriptive	-	a	i	<	p	a	major class dominates vowel height
+descriptive	-	a	u	<	p	a	major class dominates vowel height+backness
+descriptive	-	i	u	<	p	a	major class dominates vowel backness
+descriptive	-	i	e	<	i	ɛ	vowel height is monotone
+descriptive	-	i	ɛ	<	i	a	vowel height is monotone
+descriptive	-	e	ɛ	<	e	a	vowel height is monotone
+descriptive	-	i	ɨ	<	i	u	vowel backness is monotone
+descriptive	-	a	aˑ	<	a	aː	duration scale is monotone
+descriptive	-	a	aː	<	a	aːː	duration scale is monotone
+descriptive	-	aˑ	aː	<	a	aː	half-long is closer to long than plain is
+descriptive	-	aː	aːː	>	0	-	long and ultra-long are distinct
+descriptive	tone-only	a¹¹	a²²	<	a¹¹	a³³	tone level scale is monotone
+descriptive	tone-only	a¹¹	a³³	<	a¹¹	a⁴⁴	tone level scale is monotone
+descriptive	tone-only	a¹¹	a⁴⁴	<	a¹¹	a⁵⁵	tone level scale is monotone
+descriptive	tone-only	a²²	a⁴⁴	<	a¹¹	a⁵⁵	tone distance is proportional to level step
+descriptive	-	a¹	a¹¹	=	0	-	level tone repetition is equivalent
+descriptive	-	a¹	a¹¹¹	=	0	-	level tone repetition is equivalent
+descriptive	-	a³	a³³	=	0	-	level tone repetition is equivalent
+descriptive	-	a⁵	a⁵⁵	=	0	-	level tone repetition is equivalent
+descriptive	-	a˥˥	a⁵⁵	=	0	-	IPA tone letters equal Chao superscripts
+descriptive	-	ǃ	k	!=	ǃ	t	click rear closure is not a second velar place
+descriptive	segmental	a	aː	=	0	-	segmental preset ignores length
+descriptive	segmental	a	a³³	=	0	-	segmental preset ignores tone
+descriptive	segmental	a	ã	>	0	-	segmental preset keeps nasalization
+descriptive	segmental	k	kʼ	>	0	-	segmental preset keeps ejectivity
+descriptive	segmental	t	tʲ	>	0	-	segmental preset keeps palatalization
+descriptive	ignore-length	a	aː	=	0	-	ignore-length preset ignores length
+descriptive	-	j	i	<	i	o	glide near its vowel
+descriptive	-	j	i̯	<	i	o	glide near non-syllabic vowel
+descriptive	-	w	u	<	u	a	glide near its vowel
+descriptive	-	w	u̯	<	u	a	glide near non-syllabic vowel
+descriptive	-	ɰ	ɯ	<	ɯ	a	glide near its vowel
+descriptive	-	w	u	<	w	b	glide nearer vowel than homorganic stop
+descriptive	-	j	i	<	j	ɟ	glide nearer vowel than homorganic stop
+descriptive	-	j	ʝ	>	0	-	glide distinct from fricative
+descriptive	-	w	β	>	0	-	glide distinct from fricative
+descriptive	-	j	i	>	i̯	i	glide stays consonantal vs non-syllabic vowel
+distinctive	-	j	i	<	i	o	glide near its vowel
+distinctive	-	j	i̯	<	i	o	glide near non-syllabic vowel
+distinctive	-	w	u	<	u	a	glide near its vowel
+distinctive	-	w	u̯	<	u	a	glide near non-syllabic vowel
+distinctive	-	ɰ	ɯ	<	ɯ	a	glide near its vowel
+distinctive	-	w	u	<	w	b	glide nearer vowel than homorganic stop
+distinctive	-	j	i	<	j	ɟ	glide nearer vowel than homorganic stop
+distinctive	-	j	ʝ	>	0	-	glide distinct from fricative
+distinctive	-	w	β	>	0	-	glide distinct from fricative
+distinctive	-	j	i	>	i̯	i	glide stays consonantal vs non-syllabic vowel
+descriptive	-	w	u	<	ʔ	a	glide nearer vowel than glottal stop to a
+descriptive	-	j	i	<	ʔ	a	glide nearer vowel than glottal stop to a

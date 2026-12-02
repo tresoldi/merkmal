@@ -60,6 +60,7 @@ endif()
 
 set(MERKMAL_SOURCES
     src/array.c
+    src/basis.c
     src/bundle.c
     src/classes.c
     src/cluster.c
@@ -235,6 +236,14 @@ if(MERKMAL_BUILD_TESTS)
     target_link_libraries(test_golden_features PRIVATE merkmal)
     add_test(NAME golden_features COMMAND test_golden_features)
 
+    add_executable(test_golden_relations tests/c/test_golden_relations.c tests/c/golden_support.c)
+    target_compile_definitions(test_golden_relations
+        PRIVATE MERKMAL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    target_include_directories(test_golden_relations PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/c)
+    target_link_libraries(test_golden_relations PRIVATE merkmal)
+    add_test(NAME golden_relations COMMAND test_golden_relations)
+
     add_executable(test_geometry tests/c/test_geometry.c tests/c/golden_support.c)
     target_compile_definitions(test_geometry
         PRIVATE MERKMAL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -336,6 +345,7 @@ if(MERKMAL_BUILD_TESTS)
         test_malformed
         test_golden_distances
         test_golden_features
+        test_golden_relations
         test_geometry
         test_resolution
         test_scoring
