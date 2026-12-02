@@ -359,8 +359,10 @@ mk_feature_view mki_view_of_component(const mki_cluster_component *component)
 {
     mk_feature_view view;
 
-    view.features = component->features;
-    view.count = component->feature_count;
+    /* An index past the components (mki_resolution_component_at gives NULL)
+     * reads as an empty view. */
+    view.features = component != NULL ? component->features : NULL;
+    view.count = component != NULL ? component->feature_count : 0;
     return view;
 }
 

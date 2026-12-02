@@ -773,7 +773,9 @@ mk_status mk_sound_distance(
             return MK_ERR_UNKNOWN_FEATURE;
         }
     }
-    return mki_scorer_for(NULL)(NULL, a, b, node_weights, out, NULL);
+    /* No system means the leaf scorer (mki_scorer_kind_of(NULL)); calling it
+     * directly keeps the call visibly non-NULL. */
+    return mk_score_leaf(NULL, a, b, node_weights, out, NULL);
 }
 
 mk_status mki_resolve_weight_preset(const char *name, const mki_node_weight_preset **out)
