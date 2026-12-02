@@ -692,3 +692,29 @@ def test_vowels_are_voiced_unless_devoiced(system: str) -> None:
     assert "voiced" in features
     devoiced = set(merkmal.get_features("ḁ", system=system))
     assert "voiced" not in devoiced
+
+
+def test_lateral_approximants_are_consonantal() -> None:
+    # A glide is a non-lateral approximant at a glide place; ʎ and ʟ are
+    # laterals, consonantal as l is.
+    for token in ("ʎ", "ʟ", "ʎ̻ː"):
+        features = merkmal.get_features(token, system="descriptive")
+        assert "consonantal" in features and "vocoid" not in features, token
+    assert "vocoid" in merkmal.get_features("j", system="descriptive")
+
+
+def test_notations_read_as_clts_reads_them() -> None:
+    # The macron below is retraction, the tie bar below is dropped, and a
+    # superscript release letter after the first letter writes an affricate,
+    # as CLTS 2.3.1 reads them; after any other consonant, ˢ is a sibilant
+    # release.
+    for written, canonical in (("a̱", "a̠"), ("ɔ̱ː", "ɔ̠ː"), ("a͜i", "ai"), ("t͜s", "ts"),
+                               ("tˢ", "ts"), ("dᶻ", "dz"), ("pᶠʰ", "pfʰ"), ("bᵛ", "bv")):
+        assert merkmal.get_features(written) == merkmal.get_features(canonical), written
+    assert "with-sibilant-release" in merkmal.get_features("pˢ")
+
+
+def test_a_leading_apostrophe_is_glottalization() -> None:
+    # After the letter an apostrophe is ejection; before it, glottalization.
+    assert merkmal.get_features("’w") == merkmal.get_features("ˀw")
+    assert "ejective" in merkmal.get_features("t’")

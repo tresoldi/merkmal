@@ -329,9 +329,9 @@ const char *mk_status_string(mk_status status);
 
 ```c
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 17
+#define MK_VERSION_MINOR 18
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.17.0"
+#define MK_VERSION_STRING "0.18.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */
@@ -563,7 +563,13 @@ the content checked use `mk_system_is_segment` or
 its IPA rewrites, which every lookup also applies. Among them, two follow the
 transcription conventions of CLDF datasets: a slash pair `x/y` (source
 spelling and its standard form) is read as `y`, and a leading stress mark is
-removed, so `b/p` and `ˈpa` look up as `p` and `pa`; `mk_unicode_normalize` applies plain Unicode canonical
+removed, so `b/p` and `ˈpa` look up as `p` and `pa`. Others follow CLTS 2.3.1:
+the macron below (U+0331) is read as retraction (U+0320), the tie bar below
+(U+035C) is dropped, and the affricates CLTS writes with a superscript release
+letter (`tˢ`, `dᶻ`, `pᶠ`, `bᵛ`, `kˣ`, `qᵡ`) are read as `ts`, `dz`, `pf`, `bv`,
+`kx` and `qχ`; after any other consonant `ˢ` is a sibilant release. An
+apostrophe before the first letter marks glottalization and is read as `ˀ`
+(`’w` as `ˀw`); after a letter it marks ejection. `mk_unicode_normalize` applies plain Unicode canonical
 normalization (NFC or NFD, UAX #15) without IPA rewrites, and passes malformed
 bytes through unchanged. The tokenizers work in NFD. All of these use compiled
 Unicode tables and normalize identically in every build; see

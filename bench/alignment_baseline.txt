@@ -6,10 +6,10 @@
 # one alignment are not independent. Read the two blocks together.
 #
 # Operation fingerprints (default weights):
-#   distinctive    d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba
-#   descriptive    24f1f7576ba39368c2642a911e5d3735e62fd04008b3620d56d8b47f6d5d7da6
-#   phoible        04017a8082e1fa611d050861838cbd9f78d8c7ea9c523248f91529f4022b8e20
-#   pbase-spe      ca607d58f5f9e38fcc125d3497e6b4b40d259dd6183cea8442773948da57bf83
+#   distinctive    b9f54f0b8718dd6f86c9a7dc18d21ac5f720f57fcd64e0cead94378796e0c1c9
+#   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
+#   phoible        108e19764f75d883d2a981468036022d1d094922107143400826406fc6192294
+#   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a
 #
 # Regenerate with: bench/bench_alignment.py --bdpa <bdpa-checkout> --record
 
@@ -32,7 +32,7 @@ ALL PAIRS
     merkmal:phoible         -4.15%  [-5.60, -2.75]  significant
     merkmal:pbase-spe       -4.21%  [-5.65, -2.89]  significant
 
-READABLE UNDER DISTINCTIVE (2163 of 2250, 96.1%)
+READABLE UNDER DISTINCTIVE (2165 of 2250, 96.2%)
   scorer                   gap  column acc   perfect
   identity                0.80      85.65%    77.05%
   consonant/vowel         0.80      92.70%    88.62%

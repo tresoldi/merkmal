@@ -72,6 +72,22 @@ static const mki_decomposition mk_source_conventions[] = {
     {"’", "ʼ"},
     {"'", "ʼ"},
     {":", "ː"},
+    /* U+0331 MACRON BELOW is not IPA; CLTS reads it as U+0320, retraction,
+     * and so does this. */
+    {"\xcc\xb1", "\xcc\xa0"},
+    /* U+035C, the tie bar below, is dropped, as CLTS drops it: "a͜i" is read
+     * as "ai" and "t͜s" as "ts". The tie bar above stays, since compiled rows
+     * carry it (P-base's "ɡ͡b") and the resolver gives it its own meaning. */
+    {"\xcd\x9c", ""},
+    /* CLTS writes some affricates with a superscript release letter, as rows
+     * of their own: "tˢ" is the affricate "ts", not a "t" with a sibilant
+     * release, which "ˢ" marks after any other consonant ("pˢ"). */
+    {"tˢ", "ts"},
+    {"dᶻ", "dz"},
+    {"pᶠ", "pf"},
+    {"bᵛ", "bv"},
+    {"kˣ", "kx"},
+    {"qᵡ", "qχ"},
     /* U+01DD TURNED E is a source convention for schwa: CLTS v1.4.1 names it
      * "unrounded mid central vowel", the name this inventory gives U+0259, and
      * no bundled model carries it as a row of its own. A lookalike an author
@@ -122,6 +138,11 @@ static const mki_decomposition mk_source_conventions[] = {
  * covers only letters whose combining marks the feature system can interpret,
  * so an unsupported source letter is still rejected rather than silently
  * reinterpreted. */
+/* An apostrophe before the first letter marks glottalization, as Americanist
+ * practice writes it ("’w"), not ejection, which an apostrophe after the
+ * letter marks; it is read as the prefix "ˀ". */
+static const char *const mk_leading_apostrophes[] = {"’", "'", "ʼ"};
+
 static mk_status mk_decompose(
     const char *utf8_in,
     int source_conventions,
@@ -133,8 +154,21 @@ static mk_status mk_decompose(
     size_t len = 0;
     size_t cap = 0;
     mk_status status;
+    size_t a;
 
     *utf8_out = NULL;
+    for (a = 0; source_conventions && a < sizeof(mk_leading_apostrophes) / sizeof(mk_leading_apostrophes[0]); a++) {
+        size_t n = strlen(mk_leading_apostrophes[a]);
+
+        if (mki_has_prefix(p, mk_leading_apostrophes[a]) && p[n] != '\0') {
+            status = mki_append_text(&tmp, &len, &cap, "ˀ");
+            if (status != MK_OK) {
+                return status;
+            }
+            p += n;
+            break;
+        }
+    }
     while (*p != '\0') {
         const mki_decomposition *rule = mk_find_decomposition(p);
         size_t i;

@@ -150,8 +150,11 @@ size_t mki_class_features(const char *const *features, size_t count, const char 
         }
     }
 
+    /* A glide is a non-lateral approximant at a glide place: a lateral
+     * approximant (`ʎ`, `ʟ`) is consonantal, as `l` is. */
     if (mki_features_contain(features, count, "vowel") ||
-        (mki_features_contain(features, count, "approximant") && MK_HAS(mk_glide_places))) {
+        (mki_features_contain(features, count, "approximant") &&
+         !mki_features_contain(features, count, "lateral") && MK_HAS(mk_glide_places))) {
         mk_offer(features, count, added, &n, "vocoid");
     } else {
         mk_offer(features, count, added, &n, "consonantal");

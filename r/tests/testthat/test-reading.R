@@ -12,11 +12,11 @@ test_that("spellings of one segment are read as one segment", {
 })
 
 test_that("refusals are diagnosed, not guessed", {
-  d <- diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>", "ʷtˢ:ʰ"))
+  d <- diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>", "ʷtˣ:ʰ"))
   expect_identical(d$ok, c(TRUE, FALSE, FALSE, FALSE, FALSE))
   expect_identical(d$status[2:4], c("unknown grapheme", "parse error", "source markup, not a sound"))
   expect_identical(d$valid_prefix[c(2, 5)], c("pʰ", "ʷt"))
-  expect_identical(d$offending[c(2, 5)], c("1", "ˢ"))
+  expect_identical(d$offending[c(2, 5)], c("1", "ˣ"))
   expect_identical(is_segment(c("tʰ", "pʰ1", "<?>", NA)), c(TRUE, FALSE, FALSE, NA))
 })
 

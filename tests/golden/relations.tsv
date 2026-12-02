@@ -53,3 +53,12 @@ distinctive	-	w	β	>	0	-	glide distinct from fricative
 distinctive	-	j	i	>	i̯	i	glide stays consonantal vs non-syllabic vowel
 descriptive	-	w	u	<	ʔ	a	glide nearer vowel than glottal stop to a
 descriptive	-	j	i	<	ʔ	a	glide nearer vowel than glottal stop to a
+descriptive	-	ʎ	l	<	ʎ	j	lateral approximant nearer a lateral than a glide
+distinctive	-	ʎ	l	<	ʎ	j	lateral approximant nearer a lateral than a glide
+descriptive	-	ʟ	l	<	ʟ	ɰ	lateral approximant nearer a lateral than a glide
+descriptive	-	a̱	a̠	=	0	-	macron below is retraction
+descriptive	-	a͜i	ai	=	0	-	tie bar below is dropped
+descriptive	-	tˢ	ts	=	0	-	superscript release letter writes an affricate
+descriptive	-	pᶠ	pf	=	0	-	superscript release letter writes an affricate
+descriptive	-	’w	ˀw	=	0	-	leading apostrophe is glottalization
+descriptive	-	pˢ	p	>	0	-	sibilant release is a contrast

@@ -198,9 +198,10 @@ generator for compiled rows, and by `src/classes.c`, with the same rules, for
 the complex segments the resolver synthesizes (`mb`, `kp`, `tʂ`) and for the
 rows of a runtime model. The derivation is:
 
-- `vocoid` for vowels and for approximants at a palatal, labio-palatal,
-  labio-velar or velar place (the glides /j ɥ w ɰ/, which are
-  [−consonantal]); `consonantal` otherwise;
+- `vocoid` for vowels and for non-lateral approximants at a palatal,
+  labio-palatal, labio-velar or velar place (the glides /j ɥ w ɰ/, which are
+  [−consonantal]); `consonantal` otherwise, the lateral approximants
+  /ʎ ʟ/ included;
 - `obstruent` for a stop, fricative, affricate, click or implosive that is not
   nasal, `sonorant` otherwise for a nasal, lateral, approximant, trill, tap or
   vowel (so the lateral fricatives and affricates `ɬ ɮ tɬ` are obstruents);
@@ -228,7 +229,7 @@ The leaves added for this purpose, beyond those of the source theory, are:
 | `Root` | `vocoid` | `vocoid` / `consonantal` |
 | `Laryngeal` | `voice_shift`, `pre_aspiration`, `pre_glottalization`, `strength` | `revoiced` / `devoiced`, `pre-aspirated`, `pre-glottalized`, `strong` / `weak` |
 | `Manner` | `pre_nasalization`, `nasal_click`, `whistled` (weight 0.25) | `pre-nasalized`, `nasal-click`, `whistled` |
-| `Manner > Release` | four leaves | `unreleased`, `with-nasal-release`, `with-lateral-release`, `with-friction` |
+| `Manner > Release` | five leaves | `unreleased`, `with-nasal-release`, `with-lateral-release`, `with-sibilant-release`, `with-friction` |
 | `Place` | four articulator leaves | `labial`, `coronal`, `dorsal`, `guttural` |
 | `Place > Shift` | four leaves | `advanced` / `retracted`, `raised` / `lowered`, `centralized`, `mid-centralized` |
 | `Place > Coronal` | `tongue_blade` | `apical` / `laminal` |

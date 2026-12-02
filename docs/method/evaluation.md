@@ -45,7 +45,7 @@ perfectly reproduced alignments on the evaluation half):
 | | merkmal `descriptive` | 0.40 | 95.42% | 91.82% |
 | | merkmal `phoible` | 0.60 | 92.09% | 87.91% |
 | | merkmal `pbase-spe` | 0.60 | 92.03% | 88.00% |
-| Pairs fully readable by `distinctive` (2,163; 96.1%) | LingPy SCA | 0.40 | 96.16% | 94.17% |
+| Pairs fully readable by `distinctive` (2,165; 96.2%) | LingPy SCA | 0.40 | 96.16% | 94.17% |
 | | merkmal `distinctive` | 0.40 | 95.86% | 93.72% |
 | | merkmal `descriptive` | 0.40 | 95.49% | 92.26% |
 
@@ -68,7 +68,7 @@ scorers are equivalent. Most of what any of them achieves is already reached
 by the consonant/vowel split, which leaves about 3.6 points between it and
 SCA. The valued systems are clearly worse as alignment costs, worse than the
 consonant/vowel scorer, and are meant for comparing feature theories rather
-than for alignment. In the 3.9% of pairs that contain a segment `distinctive`
+than for alignment. In the 3.8% of pairs that contain a segment `distinctive`
 does not recognize (a coverage limitation, section 2), that segment costs 1.0
 against any other segment, which lowers the figure over all pairs; neither
 figure should be reported without the other.
@@ -105,8 +105,8 @@ in `bench/corpus/provenance.json`.
 
 **Results.** Recognition floors per system are recorded in
 `bench/corpus/coverage-floors.json`, and the check fails if coverage falls below
-them. For `distinctive` and `descriptive` the floors are 95.46% of segment types
-and 99.72% of tokens; for `phoible` 78.11% and 95.78%, and for the P-base
+them. For `distinctive` and `descriptive` the floors are 96.07% of segment types
+and 99.72% of tokens; for `phoible` 78.61% and 95.79%, and for the P-base
 systems 63.45-67.13% and 95.02-95.32%. A valued system refuses a mark whose
 effect it cannot learn from its own table rather than read the segment as its
 base (`kˀ`, `ä`, `i̠` in P-base), and every system refuses a mark written twice
@@ -135,9 +135,9 @@ six systems give a judgement, evaluated in each of the seven built-in systems:
 `distinctive`, `descriptive`, PHOIBLE's binary table, and the four P-base
 feature sets, among them the acoustic features of Jakobson, Fant and Halle.
 
-**Result** (`bench/cross_theory_baseline.txt`). Of 29,037 orderings, 65.9%
-are unanimous and 34.1% differ between systems. On BDPA alignment accuracy, the
-seven systems span 4.42 points (`distinctive` 95.29% and `descriptive` 94.84%
+**Result** (`bench/cross_theory_baseline.txt`). Of 29,035 orderings, 66.6%
+are unanimous and 33.4% differ between systems. On BDPA alignment accuracy, the
+seven systems span 4.47 points (`distinctive` 95.35% and `descriptive` 94.88%
 at 96.4% readable pairs, down to `pbase-uftc` 90.87% at 74.9% readable). A
 conclusion drawn from one feature system is therefore in part a conclusion
 about that system, and the system used should be reported.
@@ -154,8 +154,8 @@ with segment-pair costs estimated by pointwise mutual information and shrunk
 towards the geometry's costs.
 
 **Result** (`bench/fit_pair_costs_baseline.txt`). No detectable difference:
-mean −0.12 points of column accuracy, 95% interval [−1.14, +0.90], improvement
-in one of five folds. BDPA covers five
+mean +0.27 points of column accuracy, 95% interval [−0.70, +1.24], improvement
+in two of five folds. BDPA covers five
 families and is 65% Indo-European, which suffices to detect a large effect but
 not to resolve a small one. No fitted costs are distributed with the library.
 
@@ -211,15 +211,15 @@ in full is left out for that scorer.
 
 **Results** (`bench/cognates_baseline.txt`; mean over datasets, 95% bootstrap
 interval over datasets): SCA 0.8639 [0.8460, 0.8816]; `distinctive` 0.8602
-[0.8416, 0.8781]; `descriptive` 0.8691 [0.8509, 0.8876]; identity 0.8343;
+[0.8417, 0.8781]; `descriptive` 0.8692 [0.8509, 0.8876]; identity 0.8343;
 consonant/vowel 0.8188; `phoible` 0.7497 (52 datasets, 18.1% of pairs
 unread); `pbase-spe` 0.8038 (51 datasets, 22.2% unread). Against SCA, dataset
-by dataset: `distinctive` −0.0037 [−0.0113, +0.0036], higher in 30 of 56;
-`descriptive` +0.0053 [−0.0010, +0.0113], higher in 34 of 56; the valued
+by dataset: `distinctive` −0.0036 [−0.0113, +0.0037], higher in 30 of 56;
+`descriptive` +0.0053 [−0.0009, +0.0114], higher in 34 of 56; the valued
 systems and the references are clearly below. Because a pair a scorer cannot
 read is left out rather than charged, those means are taken over different
 samples; on the pairs every scorer reads (51 datasets), SCA has 0.8694,
-`distinctive` 0.8701 (+0.0007 [−0.0056, +0.0065]), `descriptive` 0.8768
+`distinctive` 0.8701 (+0.0007 [−0.0056, +0.0066]), `descriptive` 0.8768
 (+0.0074 [+0.0022, +0.0125]), `phoible` 0.7653 and `pbase-spe` 0.8038, so the
 valued systems are lower on the same pairs, not because of the ones they
 cannot read. `descriptive` is above `distinctive` in 51 of 56 datasets
@@ -235,7 +235,7 @@ a few hundredths. The valued systems are lower on the same pairs as well.
 
 ## 7. Provenance fingerprints
 
-Every baseline above was recorded at `behavior_version=6` and Unicode `16.0.0`.
+Every baseline above was recorded at `behavior_version=7` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are recorded in `bench/system_fingerprints.tsv` and checked with
