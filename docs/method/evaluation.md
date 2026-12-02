@@ -186,7 +186,10 @@ single `0.4712`).
 
 ## 6. Provenance fingerprints
 
-Every baseline above was recorded at `behavior_version=4` and Unicode `16.0.0`.
+Every baseline above was recorded at `behavior_version=4` and Unicode `16.0.0`;
+behavior version 5 changes only the scoring of placeholders, which no
+benchmark contains, so the results stand and only the fingerprints recorded
+with them were refreshed.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are archived in `bench/paper_provenance.tsv` and checked with
