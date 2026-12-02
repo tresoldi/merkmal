@@ -466,8 +466,8 @@ static mk_status mk_merges_as_one_segment(
          * without them would. */
         mki_resolution_path path =
             mki_resolution_path_of(&res) == MKI_RESOLVED_DIACRITICS
-                ? mki_resolution_base_path_of(&res)
-                : mki_resolution_path_of(&res);
+            ? mki_resolution_base_path_of(&res)
+            : mki_resolution_path_of(&res);
 
         *merge = path == MKI_RESOLVED_INVENTORY ||
             path == MKI_RESOLVED_TIE_STRIPPED ||
