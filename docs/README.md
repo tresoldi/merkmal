@@ -29,6 +29,5 @@
 | [development/style.md](development/style.md) | Conventions of the C sources, and the checks CI runs |
 | [development/release-policy.md](development/release-policy.md) | Versioning, data releases and validation before a release |
 | [development/adr/](development/adr/) | Records of design decisions |
-| [development/house-standard.md](development/house-standard.md) | The engineering standard the project follows |
 
-Contributors and coding agents start with [../AGENTS.md](../AGENTS.md).
+Contributors start with [../CONTRIBUTING.md](../CONTRIBUTING.md).
