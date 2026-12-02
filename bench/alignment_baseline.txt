@@ -6,10 +6,10 @@
 # one alignment are not independent. Read the two blocks together.
 #
 # Operation fingerprints (default weights):
-#   distinctive    0572e65e33bbcd088bf1484a9f2c94dd12c0c8c572e09b801c096f921c5643f4
-#   descriptive    7fac33d5b4a159b8b6aba4caaeb33d66e4fc0565cd84ab9f25631f64c60cec1d
-#   phoible        0bcadef1ed3e17ec3ec9b4211db39d829d6137efc6585c72950334c52f808920
-#   pbase-spe      6bd5d0549b61fd2d1d087b7f47e0e384b1885926a947f61925b0d8b452b5c31f
+#   distinctive    d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba
+#   descriptive    24f1f7576ba39368c2642a911e5d3735e62fd04008b3620d56d8b47f6d5d7da6
+#   phoible        04017a8082e1fa611d050861838cbd9f78d8c7ea9c523248f91529f4022b8e20
+#   pbase-spe      ca607d58f5f9e38fcc125d3497e6b4b40d259dd6183cea8442773948da57bf83
 #
 # Regenerate with: bench/bench_alignment.py --bdpa <bdpa-checkout> --record
 
@@ -22,13 +22,13 @@ ALL PAIRS
   identity                0.70      85.27%    76.89%
   consonant/vowel         0.80      92.66%    88.36%
   lingpy-SCA              0.30      96.24%    94.13%
-  merkmal:distinctive     0.40      95.71%    93.60%
-  merkmal:descriptive     0.40      95.62%    92.27%
+  merkmal:distinctive     0.40      95.52%    92.80%
+  merkmal:descriptive     0.40      95.30%    91.47%
   merkmal:phoible         0.60      92.09%    87.91%
   merkmal:pbase-spe       0.60      92.03%    88.00%
   bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.53%  [-1.39, +0.33]  not significant
-    merkmal:descriptive     -0.62%  [-1.37, +0.19]  not significant
+    merkmal:distinctive     -0.72%  [-1.48, +0.00]  significant
+    merkmal:descriptive     -0.94%  [-1.71, -0.12]  significant
     merkmal:phoible         -4.15%  [-5.60, -2.75]  significant
     merkmal:pbase-spe       -4.21%  [-5.65, -2.89]  significant
 
@@ -37,12 +37,12 @@ READABLE UNDER DISTINCTIVE (2163 of 2250, 96.1%)
   identity                0.80      85.65%    77.05%
   consonant/vowel         0.80      92.70%    88.62%
   lingpy-SCA              0.40      96.16%    94.17%
-  merkmal:distinctive     0.40      95.84%    93.99%
-  merkmal:descriptive     0.50      95.53%    93.17%
+  merkmal:distinctive     0.40      95.63%    93.17%
+  merkmal:descriptive     0.40      95.37%    91.89%
   merkmal:phoible         0.60      92.28%    88.34%
   merkmal:pbase-spe       0.60      92.10%    88.34%
   bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.32%  [-1.13, +0.41]  not significant
-    merkmal:descriptive     -0.63%  [-1.45, +0.12]  not significant
+    merkmal:distinctive     -0.53%  [-1.27, +0.17]  not significant
+    merkmal:descriptive     -0.79%  [-1.59, -0.04]  significant
     merkmal:phoible         -3.88%  [-5.39, -2.59]  significant
     merkmal:pbase-spe       -4.06%  [-5.57, -2.78]  significant
