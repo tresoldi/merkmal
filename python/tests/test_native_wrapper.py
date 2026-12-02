@@ -305,13 +305,15 @@ def test_native_descriptive_broadened_source_tokens() -> None:
 
 @requires_full_data
 def test_native_distance_matches_golden_probe() -> None:
-    # The default is `distinctive`, which scores through its own
-    # scalar_dimensions rather than the geometry tree. Naming the system keeps
-    # this probe pinned to a value rather than to whatever the default is.
-    # 0.1429 and 0.125 while two segments unmarked for length were compared,
-    # and agreed, on duration, which diluted every other difference; then
-    # 0.1667 for distinctive until it gained the glide dimension.
-    assert math.isclose(merkmal.distance("p", "b"), 0.125, abs_tol=1e-10)
+    # The default is `descriptive` since 0.16.0 (`distinctive` before), which
+    # scores through the geometry tree. Naming the system keeps each probe
+    # pinned to a value rather than to whatever the default is.
+    # distinctive: 0.1429 and 0.125 while two segments unmarked for length were
+    # compared, and agreed, on duration, which diluted every other difference;
+    # then 0.1667 until it gained the glide dimension.
+    assert merkmal.DEFAULT_SYSTEM == "descriptive"
+    assert merkmal.distance("p", "b") == merkmal.distance("p", "b", system="descriptive")
+    assert math.isclose(merkmal.distance("p", "b", system="distinctive"), 0.125, abs_tol=1e-10)
     assert math.isclose(
         merkmal.distance("p", "b", system="descriptive"), 0.1428571429, abs_tol=1e-10
     )
@@ -1223,17 +1225,18 @@ def test_sound_distance_scores_bare_feature_sets() -> None:
         merkmal.distance("p", "b", system="descriptive"),
         abs_tol=1e-12,
     )
-    # It does *not* agree with the default. `sound_distance` is the geometry
-    # scorer and takes no system, while `distinctive` -- the default --
-    # scores through its own scalar_dimensions. Two scorers, two answers, and a
-    # caller feeding default features into sound_distance gets the geometry's
-    # number rather than the one `distance` would give. Asserted so that the
-    # divergence is a stated property rather than a surprise.
+    # It does *not* agree with `distinctive`, which scores through its own
+    # scalar_dimensions: two scorers, two answers, and a caller feeding
+    # `distinctive` features into sound_distance gets the geometry's number
+    # rather than the one `distance` would give. Asserted so that the
+    # divergence is a stated property rather than a surprise. (The default,
+    # `descriptive` since 0.16.0, is a geometry system and agrees.)
     assert not math.isclose(
         merkmal.sound_distance(
-            sorted(merkmal.get_features("p")), sorted(merkmal.get_features("b"))
+            sorted(merkmal.get_features("p", system="distinctive")),
+            sorted(merkmal.get_features("b", system="distinctive")),
         ),
-        merkmal.distance("p", "b"),
+        merkmal.distance("p", "b", system="distinctive"),
         abs_tol=1e-12,
     )
     assert merkmal.sound_distance(p, b, node_weights="flat") != merkmal.sound_distance(p, b)

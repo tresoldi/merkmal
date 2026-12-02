@@ -28,8 +28,8 @@ compiled into the library from the source data in [data/models/](data/models/).
 
 | System | Feature basis | Kind | Source data |
 | --- | --- | --- | --- |
-| `distinctive` (default) | Scalar dimensions over CLTS's articulatory descriptions, organized after the feature geometry of Clements and Hume (1995) | categorical | CLTS 2.3.1 (List et al.) |
-| `descriptive` | Articulatory descriptions of IPA segments, scored through the feature geometry | categorical | CLTS 2.3.1 (List et al.) |
+| `distinctive` | Scalar dimensions over CLTS's articulatory descriptions, organized after the feature geometry of Clements and Hume (1995) | categorical | CLTS 2.3.1 (List et al.) |
+| `descriptive` (default) | Articulatory descriptions of IPA segments, scored through the feature geometry | categorical | CLTS 2.3.1 (List et al.) |
 | `phoible` | PHOIBLE binary features (38 dimensions) | valued | PHOIBLE 2.0 (Moran and McCloy 2019) |
 | `pbase-spe` | SPE features (Chomsky and Halle 1968) | valued | P-base (Mielke) |
 | `pbase-jfh` | Acoustic features of Jakobson, Fant and Halle (1952) | valued | P-base (Mielke) |
@@ -91,7 +91,7 @@ properties limit what that number can be used for.
 - **It is not a probability of sound change.** Phonetic similarity and the
   frequency of a change are different quantities: velar palatalization is among
   the most frequent changes attested, yet d(k, tʃ) = 0.37 is far greater than
-  d(k, q) = 0.05 in the default system. Claims about change require models
+  d(k, q) = 0.05 in `distinctive`. Claims about change require models
   estimated from correspondences between languages.
 - **It is not a typological statistic.** The tables are catalogues of segment
   types. They do not record which languages have a segment, whether it is
@@ -173,7 +173,7 @@ In Python:
 import merkmal
 
 merkmal.get_features("pʰ")                      # frozenset of feature labels
-merkmal.distance("p", "b")                      # 0.125, default system
+merkmal.distance("p", "b")                      # 0.143, default system (descriptive)
 merkmal.distance("p", "b", system="phoible")    # another feature theory
 merkmal.distance_with_coverage("ai", "au")      # score, coverage, comparability
 merkmal.system_segment_ipa("tʃa", system="descriptive")   # ['tʃ', 'a']

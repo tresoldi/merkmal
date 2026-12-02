@@ -6,19 +6,19 @@
 \alias{distance_matrix}
 \title{Distances between segments}
 \usage{
-distance(a, b, system = "distinctive", node_weights = NULL, registry = NULL)
+distance(a, b, system = "descriptive", node_weights = NULL, registry = NULL)
 
 distance_with_coverage(
   a,
   b,
-  system = "distinctive",
+  system = "descriptive",
   node_weights = NULL,
   registry = NULL
 )
 
 distance_matrix(
   x,
-  system = "distinctive",
+  system = "descriptive",
   node_weights = NULL,
   registry = NULL
 )

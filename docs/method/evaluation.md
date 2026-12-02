@@ -89,9 +89,12 @@ The benchmark requires a local BDPA checkout and is therefore not run in CI.
 
 `distinctive` and `descriptive` recognize exactly the same graphemes over the
 corpus of section 2 (7,396 segment types, no disagreement), so the choice
-between them rests on scoring alone. `distinctive` is the default; on the
-measurement above both are within the interval of SCA, `distinctive` nearer to
-it.
+between them rests on scoring alone. On BDPA the two are not distinguishable
+from each other (`distinctive` ahead by 0.31 points, interval [−0.08, +0.70]),
+and several of `distinctive`'s choices were made on BDPA. On the expert cognate
+judgments of section 6, on which nothing was tuned, `descriptive` is higher in
+51 of 56 wordlists (+0.0090, [+0.0073, +0.0108]). `descriptive` is therefore
+the default from 0.16.0; until then it was `distinctive`.
 
 ## 2. Coverage of published transcriptions
 
@@ -217,14 +220,20 @@ consonant/vowel 0.8188; `phoible` 0.7497 (52 datasets, 18.1% of pairs
 unread); `pbase-spe` 0.8038 (51 datasets, 22.2% unread). Against SCA, dataset
 by dataset: `distinctive` −0.0037 [−0.0113, +0.0036], higher in 30 of 56;
 `descriptive` +0.0053 [−0.0010, +0.0113], higher in 34 of 56; the valued
-systems and the references are clearly below.
+systems and the references are clearly below. Because a pair a scorer cannot
+read is left out rather than charged, those means are taken over different
+samples; on the pairs every scorer reads (51 datasets), SCA has 0.8694,
+`distinctive` 0.8701 (+0.0007 [−0.0056, +0.0065]), `descriptive` 0.8768
+(+0.0074 [+0.0022, +0.0125]), `phoible` 0.7653 and `pbase-spe` 0.8038, so the
+valued systems are lower on the same pairs, not because of the ones they
+cannot read. `descriptive` is above `distinctive` in 51 of 56 datasets
+(+0.0090 [+0.0073, +0.0108]).
 
 **Interpretation.** On data on which nothing was tuned, the categorical systems
-separate cognates from non-cognates as well as SCA does; neither difference is
-detectable. The identity scorer is not far behind, so much of what separates
+separate cognates from non-cognates as well as SCA does, and `descriptive`
+slightly better on a common sample of pairs. The identity scorer is not far behind, so much of what separates
 cognates is exact identity of segments, and the margin a feature system adds is
-a few hundredths. The valued systems are lower, in part because they cannot
-read many of the forms.
+a few hundredths. The valued systems are lower on the same pairs as well.
 
 **Reproduction.** `bench/bench_cognates.py --data <dir> --fetch [--record]`.
 

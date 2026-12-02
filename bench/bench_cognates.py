@@ -23,7 +23,9 @@ set suffices. The score of a concept is the probability that a cognate pair is
 closer than a non-cognate pair of the same concept, ties counting one half
 (the AUC), and the score of a dataset is the mean over the concepts that have
 both kinds of pair. A pair a scorer cannot read in full is left out for that
-scorer, and the share left out is reported.
+scorer, and the share left out is reported. Because leaving pairs out
+changes the sample rather than penalizing the scorer, the scorers are also
+compared on the pairs every one of them reads.
 
 Datasets are summarized by the mean over datasets, with a 95% bootstrap
 interval over datasets, and each scorer is compared with SCA by the mean
@@ -299,6 +301,16 @@ def run(data: Path, record: bool) -> int:
             )
             continue
         result = evaluate(pairs, subs, gaps, read)
+        # The pairs every scorer reads: leaving pairs out changes the sample,
+        # so the scorers are also compared on one sample.
+        common = {}
+        for concept, labelled in pairs.items():
+            kept = [
+                p for p in labelled if all(r(t) for r in read.values() for t in (*p[0], *p[1]))
+            ]
+            if any(c for *_, c in kept) and not all(c for *_, c in kept):
+                common[concept] = kept
+        common_result = evaluate(common, subs, gaps, {}) if common else None
         means = {
             n: statistics.fmean(result[n]["concepts"].values())
             if result[n]["concepts"]
@@ -314,6 +326,13 @@ def run(data: Path, record: bool) -> int:
                 "pairs": sum(len(v) for v in pairs.values()),
                 "auc": means,
                 "unread": {n: result[n]["unread_pct"] for n in SCORERS},
+                "common_pairs": sum(len(v) for v in common.values()),
+                "common_auc": {
+                    n: statistics.fmean(common_result[n]["concepts"].values())
+                    for n in SCORERS
+                }
+                if common_result and len(common) >= 10
+                else None,
             }
         )
         print(
@@ -381,6 +400,24 @@ def run(data: Path, record: bool) -> int:
             f"  {n:22} {m:+.4f} [{lo:+.4f}, {hi:+.4f}]  {verdict}; "
             f"higher in {higher} of {len(diffs)}"
         )
+    emit("")
+    common_rows = [r for r in rows if r["common_auc"]]
+    shared = sum(r["common_pairs"] for r in common_rows)
+    total_pairs = sum(r["pairs"] for r in rows)
+    emit(
+        f"Common pairs (read by every scorer): {len(common_rows)} datasets with at least 10 "
+        f"concepts, {shared} of {total_pairs} pairs; mean AUC and difference from SCA"
+    )
+    for n in SCORERS:
+        values = [r["common_auc"][n] for r in common_rows]
+        diffs = [r["common_auc"][n] - r["common_auc"]["lingpy-SCA"] for r in common_rows]
+        m = statistics.fmean(values)
+        if n == "lingpy-SCA":
+            emit(f"  {n:22} {m:.4f}")
+            continue
+        d, lo, hi = bootstrap_mean(diffs, rng)
+        verdict = "not significant" if lo < 0 < hi else "significant"
+        emit(f"  {n:22} {m:.4f}  {d:+.4f} [{lo:+.4f}, {hi:+.4f}]  {verdict}")
     emit("")
     emit("By family (most common family of each dataset): mean AUC, distinctive and SCA")
     by_family: dict[str, list] = defaultdict(list)

@@ -33,14 +33,14 @@
 #' stop <- with_cells(p, labial = "*", coronal = "*", dorsal = "*")
 #' is_compatible(stop, c("t", "k", "b", "a"))
 #' compare_abstract(stop, abstract_segment_from_grapheme("b"))
-abstract_segment <- function(text = "", system = "distinctive", registry = NULL) {
+abstract_segment <- function(text = "", system = "descriptive", registry = NULL) {
   ptr <- .registry_ptr(registry)
   .wrap_segment(.Call(r_mk_bundle_new, ptr, system, enc2utf8(text)), system)
 }
 
 #' @rdname abstract_segment
 #' @export
-abstract_segment_from_grapheme <- function(grapheme, system = "distinctive", registry = NULL) {
+abstract_segment_from_grapheme <- function(grapheme, system = "descriptive", registry = NULL) {
   ptr <- .registry_ptr(registry)
   .wrap_segment(.Call(r_mk_bundle_from_grapheme, ptr, system, enc2utf8(grapheme)), system)
 }

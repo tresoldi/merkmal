@@ -15,7 +15,9 @@ test_that("the seven built-in systems are listed", {
 })
 
 test_that("distance is vectorized, recycled and symmetric", {
-  expect_equal(distance("p", "b"), 0.125)
+  # The default is descriptive since 0.16.0.
+  expect_equal(distance("p", "b"), distance("p", "b", system = "descriptive"))
+  expect_equal(distance("p", "b", system = "distinctive"), 0.125)
   d <- distance("p", c("b", "t", "a"))
   expect_length(d, 3)
   expect_equal(distance(c("b", "t", "a"), "p"), d)
@@ -24,7 +26,7 @@ test_that("distance is vectorized, recycled and symmetric", {
 })
 
 test_that("a refused segment is NA with a warning, never a number", {
-  expect_warning(d <- distance(c("p", "pʰ1"), "b"), "not read")
+  expect_warning(d <- distance(c("p", "pʰ1"), "b", system = "distinctive"), "not read")
   expect_equal(d[[1]], 0.125)
   expect_true(is.na(d[[2]]))
   expect_true(is.na(suppressWarnings(distance(NA_character_, "b"))))

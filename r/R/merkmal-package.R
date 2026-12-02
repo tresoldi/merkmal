@@ -6,7 +6,7 @@
 #' the package; there is no system dependency.
 #'
 #' Every function that reads segments takes a `system` (default
-#' `"distinctive"`) and a `registry` (default: the built-in systems). The
+#' `"descriptive"`) and a `registry` (default: the built-in systems). The
 #' functions are vectorized over their segment arguments. A segment that a
 #' system cannot read gives `NA` with a warning, never a guessed value; use
 #' [is_segment()] to test and [diagnose()] to learn why.

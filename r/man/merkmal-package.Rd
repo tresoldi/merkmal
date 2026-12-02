@@ -13,7 +13,7 @@ the package; there is no system dependency.
 }
 \details{
 Every function that reads segments takes a \code{system} (default
-\code{"distinctive"}) and a \code{registry} (default: the built-in systems). The
+\code{"descriptive"}) and a \code{registry} (default: the built-in systems). The
 functions are vectorized over their segment arguments. A segment that a
 system cannot read gives \code{NA} with a warning, never a guessed value; use
 \code{\link[=is_segment]{is_segment()}} to test and \code{\link[=diagnose]{diagnose()}} to learn why.

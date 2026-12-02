@@ -319,7 +319,7 @@ data.
 
 Place is encoded as one ordered scale per articulator plus the articulator
 labels, and some distances follow from that encoding rather than from any
-claim about the sounds. In the default system:
+claim about the sounds. In `distinctive`:
 
 - d(p, k) = 0.20 is smaller than d(p, t) = d(t, k) = 0.24, because coronals
   carry two further dimensions (`anterior`, `distributed`) that a labial or a

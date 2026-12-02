@@ -6,6 +6,28 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
+## 0.16.0 (2026-12-02)
+
+### Changed
+
+- **Breaking:** the default system is `descriptive`, in the Python and R
+  packages, the command line and the browser demonstration. A call that names
+  no system gets `descriptive`'s numbers (`d(p, b)` 0.1429 rather than
+  0.1250). `distinctive` and `descriptive` read the same segments; on BDPA
+  they are not distinguishable from each other (`distinctive` ahead by 0.31
+  points, [−0.08, +0.70]), and several of `distinctive`'s choices were made on
+  BDPA. On the expert cognate judgments of the cognate benchmark, on which
+  nothing was tuned, `descriptive` is higher in 51 of 56 datasets (+0.0090
+  [+0.0073, +0.0108]) and significantly above SCA on the pairs every scorer
+  reads.
+
+### Added
+
+- `bench/bench_cognates.py` also compares the scorers on the pairs every one
+  of them reads, since leaving unread pairs out changes the sample rather than
+  penalizing the scorer. On those pairs the valued systems are still clearly
+  below SCA, so their lower scores are not a coverage effect.
+
 ## 0.15.0 (2026-12-02)
 
 ### Changed (behavior version 6)

@@ -22,14 +22,15 @@ static const char *registry_capsule_name = "merkmal.registry";
 /* The system used when a call names none, exported as DEFAULT_SYSTEM so
  * that __init__.py and the CLI read it rather than repeating it.
  *
- * `distinctive` rather than `descriptive`. Both recognize the same graphemes
- * over the Lexibank segment types, so the choice is purely about which scores
- * better, and on BDPA gold alignments `distinctive` is not statistically
- * distinguishable from LingPy's SCA where the geometry-scored systems are
- * measurably behind it; bench/alignment_baseline.txt holds the current
- * measurement. Changing it changes the numbers any caller gets who does not
- * name a system. */
-static const char *const default_system_name = "distinctive";
+ * `descriptive` rather than `distinctive` since 0.16.0. Both recognize the
+ * same graphemes, so the choice is about which scores better. On BDPA gold
+ * alignments the two are not distinguishable from each other (and several of
+ * `distinctive`'s choices were made on BDPA); on the expert cognate
+ * judgments of 56 Lexibank wordlists, on which nothing was tuned,
+ * `descriptive` is higher in 51 of 56 (bench/cognates_baseline.txt).
+ * Changing it changes the numbers any caller gets who does not name a
+ * system. */
+static const char *const default_system_name = "descriptive";
 
 typedef struct py_utf8 {
     PyObject *bytes;

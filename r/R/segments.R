@@ -22,13 +22,13 @@
 #' is_segment(c("tʰ", "pʰ1", "<?>"))
 #' get_features("tʰ")
 #' diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>"))
-is_segment <- function(x, system = "distinctive", registry = NULL) {
+is_segment <- function(x, system = "descriptive", registry = NULL) {
   .Call(r_mk_is_segment, .registry_ptr(registry), system, .strings(x))
 }
 
 #' @rdname is_segment
 #' @export
-get_features <- function(x, system = "distinctive", registry = NULL) {
+get_features <- function(x, system = "descriptive", registry = NULL) {
   x <- .strings(x)
   res <- .Call(r_mk_features, .registry_ptr(registry), system, x)
   .warn_refused(x, res[[2]])
@@ -39,7 +39,7 @@ get_features <- function(x, system = "distinctive", registry = NULL) {
 
 #' @rdname is_segment
 #' @export
-diagnose <- function(x, system = "distinctive", registry = NULL) {
+diagnose <- function(x, system = "descriptive", registry = NULL) {
   x <- .strings(x)
   res <- .Call(r_mk_diagnose, .registry_ptr(registry), system, x)
   data.frame(
@@ -66,7 +66,7 @@ diagnose <- function(x, system = "distinctive", registry = NULL) {
 #' @examples
 #' m <- feature_vectors(c("p", "b", "a"), system = "phoible")
 #' dim(m)
-feature_vectors <- function(x, system = "distinctive", registry = NULL) {
+feature_vectors <- function(x, system = "descriptive", registry = NULL) {
   x <- .strings(x)
   ptr <- .registry_ptr(registry)
   res <- .Call(r_mk_feature_vectors, ptr, system, x)
@@ -78,6 +78,6 @@ feature_vectors <- function(x, system = "distinctive", registry = NULL) {
 
 #' @rdname feature_vectors
 #' @export
-vector_labels <- function(system = "distinctive", registry = NULL) {
+vector_labels <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_vector_labels, .registry_ptr(registry), system)
 }

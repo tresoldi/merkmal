@@ -28,14 +28,14 @@
 #' system_fingerprint()$digest
 #' operation_fingerprint(system = "phoible", node_weights = "ignore-tone",
 #'                       tokenization_policy = "system")$digest
-system_fingerprint <- function(system = "distinctive", registry = NULL) {
+system_fingerprint <- function(system = "descriptive", registry = NULL) {
   fp <- .Call(r_mk_fingerprint, .registry_ptr(registry), system)
   list(payload = fp[[1]], digest = fp[[2]])
 }
 
 #' @rdname system_fingerprint
 #' @export
-operation_fingerprint <- function(system = "distinctive", node_weights = NULL,
+operation_fingerprint <- function(system = "descriptive", node_weights = NULL,
                                   tokenization_policy = "default", tone_policy = "default",
                                   comparison_policy = "default", missingness_policy = "default",
                                   ..., registry = NULL) {

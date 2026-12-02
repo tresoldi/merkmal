@@ -32,8 +32,8 @@ Every segment function takes `system` (default `"distinctive"`) and `registry`
 
 | System | Kind | Basis | Source |
 | --- | --- | --- | --- |
-| `"distinctive"` (default) | `"categorical"` | 57 scalar dimensions + 10 ordered scales over CLTS descriptions | CLTS 2.3.1 |
-| `"descriptive"` | `"categorical"` | Direct CLTS articulatory labels scored on the geometry | CLTS 2.3.1 |
+| `"distinctive"` | `"categorical"` | 57 scalar dimensions + 10 ordered scales over CLTS descriptions | CLTS 2.3.1 |
+| `"descriptive"` (default) | `"categorical"` | Direct CLTS articulatory labels scored on the geometry | CLTS 2.3.1 |
 | `"phoible"` | `"valued"` | 38 binary features (`+`, `-`, `0`, `?`) over 3,142 segments | PHOIBLE 2.0 |
 | `"pbase-spe"` | `"valued"` | 25 SPE features (Chomsky and Halle 1968) | P-base |
 | `"pbase-jfh"` | `"valued"` | 15 acoustic features (Jakobson, Fant and Halle 1952) | P-base |
@@ -104,7 +104,7 @@ not misread:
 
 ```r
 distance("p", c("b", "t", "a"))
-#> [1] 0.1250000 0.2377622 0.8966942
+#> [1] 0.1428571 0.2656250 0.9528302
 
 # In PHOIBLE, diphthongs leave changing trajectories unspecified:
 distance_with_coverage(c("ai", "a"), c("au", "˥"), system = "phoible")

@@ -67,6 +67,9 @@ let activeTab = "features";
   bindEvents();
 })();
 
+/* The system selected at start, as in the Python and R packages. */
+const DEFAULT_SYSTEM = "descriptive";
+
 function refreshSystems() {
   const result = call("merkmal_list_systems", []);
   if (!result.ok) return;
@@ -83,6 +86,8 @@ function refreshSystems() {
   }
   if (prev && systems.some(s => s.name === prev)) {
     sel.value = prev;
+  } else if (systems.some(s => s.name === DEFAULT_SYSTEM)) {
+    sel.value = DEFAULT_SYSTEM;
   }
   sel.disabled = false;
   updateSystemKind();

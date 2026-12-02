@@ -5,9 +5,9 @@
 \alias{vector_labels}
 \title{Feature vectors}
 \usage{
-feature_vectors(x, system = "distinctive", registry = NULL)
+feature_vectors(x, system = "descriptive", registry = NULL)
 
-vector_labels(system = "distinctive", registry = NULL)
+vector_labels(system = "descriptive", registry = NULL)
 }
 \arguments{
 \item{x}{A character vector of graphemes, one segment each.}
