@@ -21,7 +21,7 @@ CC=clang cmake -S . -B build/fuzz \
   -DMERKMAL_BUILD_FUZZERS=ON
 cmake --build build/fuzz
 
-./build/fuzz/fuzz_segment fuzz/corpus/segment -max_total_time=300
+./build/fuzz/fuzz_segment tests/fuzz/corpus/segment -max_total_time=300
 ```
 
 The harnesses are built with `-fsanitize=fuzzer,address,undefined`, so a
@@ -37,9 +37,18 @@ generated mark sequences against utf8proc.
 
 ## Corpus
 
-Seeds are real transcriptions: graphemes from the golden fixtures, tie-barred
-affricates, clicks, tone-marked syllables, and two small runtime models. Add a
-seed whenever a new construction becomes reachable.
+The corpora started from real transcriptions (graphemes from the golden
+fixtures, tie-barred affricates, clicks, tone-marked syllables, and two small
+runtime models) and are kept minimal: only inputs that reach coverage no other
+input does. Add a seed whenever a new construction becomes reachable, and
+after a campaign merge its findings back with libFuzzer's `-merge=1`, which
+keeps the corpus minimal:
+
+```sh
+mkdir merged
+./build/fuzz/fuzz_segment -merge=1 merged tests/fuzz/corpus/segment new-findings/
+rm -r tests/fuzz/corpus/segment && mv merged tests/fuzz/corpus/segment
+```
 
 `fuzz_model_text` takes the bytes as they are, with no terminator appended, so
 the corpus can hold inputs containing embedded NUL — which the parser must
