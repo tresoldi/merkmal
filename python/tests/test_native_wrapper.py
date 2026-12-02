@@ -2234,7 +2234,7 @@ def test_a_glide_is_near_its_vowel(system: str) -> None:
     assert d("j", "i") > d("i̯", "i")
 
 
-@requires_checkout_data
+@requires_checkout
 def test_golden_phonology_relations() -> None:
     """Shared phonological ordering claims checked across C, Python and R."""
     path = _CHECKOUT / "tests" / "golden" / "relations.tsv"
