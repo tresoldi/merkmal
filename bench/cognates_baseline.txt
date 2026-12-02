@@ -5,10 +5,10 @@
 # data; gap costs come from the BDPA alignment benchmark.
 #
 # Operation fingerprints (default weights):
-#   distinctive    d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba
-#   descriptive    24f1f7576ba39368c2642a911e5d3735e62fd04008b3620d56d8b47f6d5d7da6
-#   phoible        04017a8082e1fa611d050861838cbd9f78d8c7ea9c523248f91529f4022b8e20
-#   pbase-spe      ca607d58f5f9e38fcc125d3497e6b4b40d259dd6183cea8442773948da57bf83
+#   distinctive    0ce81716e029940a8895f2df412620a501be34db6727a7db92ca2acf21cc84b3
+#   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
+#   phoible        108e19764f75d883d2a981468036022d1d094922107143400826406fc6192294
+#   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a
 #
 # Regenerate with: bench/bench_cognates.py --data <dir> --record
 
@@ -17,24 +17,24 @@ Lexibank CogCore cognate benchmark (56 datasets; seed 1, at most 40 pairs per co
 Per dataset: mean over concepts of P(cognate pair closer than non-cognate pair)
   dataset                  family             conc  pairs P  ident    C/V    SCA   dist   desc  phoib    spe  unread% (dist)
   abvdoceanic              Austronesian        184   7360 p  0.732  0.677  0.780  0.745  0.766  0.612  0.648  0.0
-  abvdphilippines          Austronesian        206   8240 p  0.875  0.848  0.884  0.889  0.898  0.750  0.803  0.0
+  abvdphilippines          Austronesian        206   8240 p  0.875  0.848  0.884  0.890  0.898  0.750  0.803  0.0
   blumpanotacana           Pano-Tacanan        386  15304 -  0.946  0.944  0.955  0.963  0.966  0.869  0.912  4.4
   blustaustronesian        Austronesian        170   6788 -  0.815  0.801  0.801  0.821  0.824  0.704  0.745  0.0
   bodtkhobwa               Sino-Tibetan        196   6915 p  0.798  0.809  0.816  0.828  0.826  0.786  0.814  0.0
   bowernpny                Pama-Nyungan        148   5920 -  0.871  0.841  0.907  0.884  0.899  0.776  0.810  0.0
   cals                     Turkic              182   7280 -  0.959  0.969  0.976  0.984  0.984  0.948  0.965  0.0
-  chaconarawakan           Arawakan             81   1742 -  0.769  0.734  0.809  0.801  0.814  0.652  0.691  0.3
+  chaconarawakan           Arawakan             81   1742 -  0.769  0.734  0.809  0.800  0.814  0.652  0.691  0.3
   chaconbaniwa             Arawakan            195   6685 -  0.874  0.868  0.900  0.907  0.916  0.810  0.833  0.0
   chaconcolumbian          Tucanoan            124   4960 -  0.825  0.826  0.848  0.871  0.876  0.759  0.796  0.0
   chaconnorthwestarawakan  Arawakan             93   3716 -  0.802  0.767  0.836  0.821  0.838  0.681  0.718  0.0
-  constenlachibchan        Chibchan            101   4040 -  0.745  0.712  0.771  0.802  0.808  0.674  0.722  0.0
-  crossandean              Quechua             150   6000 -  0.930  0.935  0.939  0.953  0.953  0.915  0.931  0.0
+  constenlachibchan        Chibchan            101   4040 -  0.745  0.712  0.771  0.803  0.809  0.674  0.722  0.0
+  crossandean              Quechua             150   6000 -  0.930  0.935  0.939  0.954  0.954  0.915  0.931  0.0
   davletshinaztecan        Uto-Aztecan          53   1698 -  0.867  0.874  0.885  0.910  0.912  0.811  0.859  0.0
   deepadungpalaung         Austroasiatic        64   2560 -  0.840  0.856  0.862  0.910  0.914  0.844  0.872  0.0
   dhakalsouthwesttibetic   Sino-Tibetan        213   7765 p  0.841  0.834  0.838  0.847  0.853  0.790  0.830  0.0
   dravlex                  Dravidian            95   3800 -  0.852  0.822  0.897  0.877  0.887  0.724  0.771  0.0
   dunnaslian               Austroasiatic       144   5711 p  0.953  0.931  0.960  0.950  0.952  0.871  0.904  0.0
-  dunnielex                Indo-European       193   7720 -  0.786  0.781  0.868  0.838  0.846  0.725  0.764  0.0
+  dunnielex                Indo-European       193   7720 -  0.786  0.781  0.868  0.838  0.847  0.725  0.764  0.0
   felekesemitic            Afro-Asiatic        143   5720 -  0.935  0.918  0.950  0.952  0.957  0.855  0.904  0.0
   galuciotupi              Tupian               92   3680 -  0.818  0.810  0.813  0.852  0.850  0.725  0.759  0.0
   gaotb                    Sino-Tibetan        100   4000 -  0.663  0.657  0.796  0.741  0.761  0.750  0.808  0.0
@@ -54,19 +54,19 @@ Per dataset: mean over concepts of P(cognate pair closer than non-cognate pair)
   mixtecansubgrouping      Otomanguean         190   7297 p  0.900  0.884  0.908  0.909  0.919  0.865  0.897  0.0
   nagarajakhasian          Austroasiatic       167   2321 -  0.891  0.861  0.891  0.903  0.913  0.763  0.824  0.0
   oskolskayatungusic       Tungusic            216   8636 -  0.875  0.866  0.918  0.921  0.933  0.786  0.830  0.0
-  peirosaustroasiatic      Austroasiatic        95   3800 -  0.808  0.775  0.837  0.816  0.836  0.700  0.755  0.4
-  pharaocoracholaztecan    Uto-Aztecan          83   2065 -  0.734  0.706  0.779  0.755  0.765  0.658  0.683  0.0
+  peirosaustroasiatic      Austroasiatic        95   3800 -  0.808  0.775  0.837  0.816  0.835  0.700  0.755  0.0
+  pharaocoracholaztecan    Uto-Aztecan          83   2065 -  0.734  0.706  0.779  0.756  0.766  0.658  0.683  0.0
   robbeetstriangulation    Turkic              252  10080 -  0.879  0.884  0.911  0.913  0.920  0.830  0.862  0.0
   robinsonap               Timor-Alor-Pantar   277  10960 p  0.805  0.767  0.826  0.809  0.824  0.694  0.729  0.0
-  saenkoromance            Indo-European        79   3160 -  0.862  0.840  0.917  0.910  0.912  0.813  0.854  0.0
-  sagartst                 Sino-Tibetan        225   9000 -  0.715  0.697  0.784  0.758  0.777  0.633  0.697  0.1
+  saenkoromance            Indo-European        79   3160 -  0.862  0.840  0.917  0.908  0.911  0.813  0.854  0.0
+  sagartst                 Sino-Tibetan        225   9000 -  0.715  0.697  0.784  0.758  0.777  0.633  0.697  0.0
   savelyevturkic           Turkic              196   7840 -  0.901  0.915  0.937  0.937  0.938  0.895  0.916  0.0
-  sidwellbahnaric          Austroasiatic       166   6605 -  0.893  0.857  0.927  0.914  0.924  0.799  0.839  0.2
+  sidwellbahnaric          Austroasiatic       166   6605 -  0.893  0.857  0.927  0.914  0.924  0.799  0.839  0.0
   sidwellvietic            Austroasiatic       115   4600 -  0.800  0.790  0.842  0.845  0.856  0.749  0.799  0.1
   starostinkaren           Sino-Tibetan         65   2396 -  0.772  0.712  0.862  0.829  0.851  0.664  0.697  0.0
-  starostinpie             Indo-European       103   4120 -  0.797  0.806  0.897  0.855  0.861  0.734  0.778  0.4
+  starostinpie             Indo-European       103   4120 -  0.797  0.806  0.897  0.856  0.861  0.734  0.778  0.0
   starostintujia           Sino-Tibetan         54    511 -  0.942  0.935  0.892  0.938  0.947    nan    nan  0.0
-  syrjaenenuralic          Uralic              159   4275 -  0.923  0.911  0.960  0.951  0.955  0.847  0.886  0.0
+  syrjaenenuralic          Uralic              159   4275 -  0.923  0.911  0.960  0.953  0.956  0.847  0.886  0.0
   tuled                    Tupian              444  17760 p  0.812  0.812  0.848  0.845  0.850  0.748  0.789  0.1
   utoaztecan               Uto-Aztecan         120   4800 -  0.811  0.770  0.846  0.834  0.845  0.667  0.717  0.0
   walworthpolynesian       Austronesian        196   7840 -  0.915  0.891  0.874  0.914  0.922  0.809  0.839  0.0
@@ -77,16 +77,16 @@ Across datasets: mean AUC [95% bootstrap interval over datasets]
   identity               0.8343 [0.8154, 0.8537]  datasets 56, mean unread 0.0%
   consonant/vowel        0.8188 [0.7973, 0.8403]  datasets 56, mean unread 0.0%
   lingpy-SCA             0.8639 [0.8460, 0.8816]  datasets 56, mean unread 0.0%
-  merkmal:distinctive    0.8602 [0.8416, 0.8781]  datasets 56, mean unread 0.1%
-  merkmal:descriptive    0.8691 [0.8509, 0.8876]  datasets 56, mean unread 0.1%
+  merkmal:distinctive    0.8602 [0.8417, 0.8781]  datasets 56, mean unread 0.1%
+  merkmal:descriptive    0.8692 [0.8509, 0.8876]  datasets 56, mean unread 0.1%
   merkmal:phoible        0.7497 [0.7112, 0.7811]  datasets 52, mean unread 18.1%
   merkmal:pbase-spe      0.8038 [0.7814, 0.8251]  datasets 51, mean unread 22.2%
 
 Difference from SCA: mean over datasets [95% bootstrap interval]; datasets higher than SCA
   identity               -0.0295 [-0.0390, -0.0204]  significant; higher in 9 of 56
   consonant/vowel        -0.0451 [-0.0566, -0.0341]  significant; higher in 4 of 56
-  merkmal:distinctive    -0.0037 [-0.0113, +0.0036]  not significant; higher in 30 of 56
-  merkmal:descriptive    +0.0053 [-0.0010, +0.0113]  not significant; higher in 34 of 56
+  merkmal:distinctive    -0.0036 [-0.0113, +0.0037]  not significant; higher in 30 of 56
+  merkmal:descriptive    +0.0053 [-0.0009, +0.0114]  not significant; higher in 34 of 56
   merkmal:phoible        -0.1159 [-0.1508, -0.0918]  significant; higher in 0 of 52
   merkmal:pbase-spe      -0.0620 [-0.0735, -0.0506]  significant; higher in 2 of 51
 
@@ -94,7 +94,7 @@ Common pairs (read by every scorer): 51 datasets with at least 10 concepts, 2733
   identity               0.8394  -0.0301 [-0.0412, -0.0202]  significant
   consonant/vowel        0.8280  -0.0414 [-0.0516, -0.0313]  significant
   lingpy-SCA             0.8694
-  merkmal:distinctive    0.8701  +0.0007 [-0.0056, +0.0065]  not significant
+  merkmal:distinctive    0.8701  +0.0007 [-0.0056, +0.0066]  not significant
   merkmal:descriptive    0.8768  +0.0074 [+0.0022, +0.0125]  significant
   merkmal:phoible        0.7653  -0.1041 [-0.1172, -0.0910]  significant
   merkmal:pbase-spe      0.8038  -0.0656 [-0.0764, -0.0548]  significant
@@ -102,18 +102,18 @@ Common pairs (read by every scorer): 51 datasets with at least 10 concepts, 2733
 By family (most common family of each dataset): mean AUC, distinctive and SCA
   Sino-Tibetan                  12  0.8142  0.8336
   Austroasiatic                  6  0.8896  0.8864
-  Indo-European                  5  0.8641  0.8920
-  Austronesian                   4  0.8421  0.8348
-  Uto-Aztecan                    4  0.8600  0.8617
+  Indo-European                  5  0.8638  0.8920
+  Austronesian                   4  0.8423  0.8348
+  Uto-Aztecan                    4  0.8601  0.8617
   Turkic                         3  0.9449  0.9415
-  Arawakan                       3  0.8429  0.8483
+  Arawakan                       3  0.8428  0.8483
   Tupian                         3  0.7935  0.7812
   Afro-Asiatic                   2  0.8256  0.8054
-  Pano-Tacanan                   1  0.9633  0.9551
+  Pano-Tacanan                   1  0.9625  0.9551
   Pama-Nyungan                   1  0.8840  0.9070
   Tucanoan                       1  0.8709  0.8485
-  Chibchan                       1  0.8023  0.7706
-  Quechua                        1  0.9534  0.9386
+  Chibchan                       1  0.8029  0.7706
+  Quechua                        1  0.9541  0.9386
   Dravidian                      1  0.8773  0.8970
   Atlantic-Congo                 1  0.7905  0.7919
   Koreanic                       1  0.9285  0.9206
@@ -121,7 +121,7 @@ By family (most common family of each dataset): mean AUC, distinctive and SCA
   Otomanguean                    1  0.9088  0.9085
   Tungusic                       1  0.9212  0.9183
   Timor-Alor-Pantar              1  0.8090  0.8256
-  Uralic                         1  0.9512  0.9602
+  Uralic                         1  0.9529  0.9602
   Mixe-Zoque                     1  0.9213  0.9107
 
 Excluded:

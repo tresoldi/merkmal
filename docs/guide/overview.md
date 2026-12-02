@@ -29,7 +29,7 @@ Two practical differences govern the choice:
   synthesized from its parts: a base letter with diacritics, length or Chao
   tone (`kʷʰ`, `aː`, `o⁵⁵`), a diphthong (`ai`, `aːu`), an untied affricate or
   labial-velar (`tʃ`, `kp`), a prenasalized stop (`ᵐb`, `mb`), or a consonant
-  cluster (`st`). Over 152 Lexibank CLDF wordlists, both recognize 95.4% of
+  cluster (`st`). Over 152 Lexibank CLDF wordlists, both recognize 96.1% of
   segment types and 99.7% of tokens. A valued system does not synthesize
   clusters or tones; it derives a modified segment only when its own table has
   enough minimal pairs (`t` beside `tʰ`) to establish what the diacritic

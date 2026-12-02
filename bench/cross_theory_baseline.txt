@@ -1,13 +1,13 @@
 # Cross-theory benchmark, recorded from a deliberate run.
 #
 # Operation fingerprints (default weights):
-#   descriptive    24f1f7576ba39368c2642a911e5d3735e62fd04008b3620d56d8b47f6d5d7da6
-#   distinctive    d241ac366d5e75a2e36dbcc5c2fdebf8acfcacf8ccac6139d9d3cd2437b79eba
-#   pbase-hc       67f1d2b09277aae45ef6bc415c80816755d58b6ee716c313197455b7a0a9ea2f
-#   pbase-jfh      05b241d3593c7b70911b681dcdbe6bd4033e1c768b6566b5668540f6d5238d38
-#   pbase-spe      ca607d58f5f9e38fcc125d3497e6b4b40d259dd6183cea8442773948da57bf83
-#   pbase-uftc     05ea67b8b8e101646723fab959e32d5c3e66a8fbd534f8e4190eb34850152790
-#   phoible        04017a8082e1fa611d050861838cbd9f78d8c7ea9c523248f91529f4022b8e20
+#   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
+#   distinctive    0ce81716e029940a8895f2df412620a501be34db6727a7db92ca2acf21cc84b3
+#   pbase-hc       df471873482fbb4d7bbe6446a7996ce1100c24713c393c7e6b2e9448a72efa08
+#   pbase-jfh      af63b506dc6aeb0292a31403fed23a021f40440d593728f6ed019a47e5fa42aa
+#   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a
+#   pbase-uftc     40ea8dc6a6573440468d8fbbe509809f7b6b7ff3e177025572bdf3e62b0eadeb
+#   phoible        108e19764f75d883d2a981468036022d1d094922107143400826406fc6192294
 #
 # Regenerate with: bench/cross_theory.py --bdpa <bdpa-checkout> > bench/cross_theory_baseline.txt
 # (then restore this header). BDPA commit e1e3aea, LingPy 2.6.14.
@@ -19,9 +19,9 @@ Sweeping every ordering claim over 41 segments, across 7 feature theories.
   d(m,n) < d(m,s)  two nasals beat a nasal and a fricative              unanimous
   d(s,z) < d(s,t)  voicing is a smaller step than manner                unanimous
 
-  29037 claims to which at least 6 systems give a strict answer
-    unanimous: 19135 (65.9%)
-    split:     9902 (34.1%)
+  29035 claims to which at least 6 systems give a strict answer
+    unanimous: 19332 (66.6%)
+    split:     9703 (33.4%)
 
   Most evenly split:
     d(a,b) < d(a,n)   3/6 say yes
@@ -40,14 +40,14 @@ Sweeping every ordering claim over 41 segments, across 7 feature theories.
 Alignment accuracy under each feature theory (BDPA, gap tuned on dev):
 
   system           gap  column acc   readable
-  descriptive     0.40      94.84%      96.4%
-  distinctive     0.30      95.29%      96.4%
+  descriptive     0.40      94.88%      96.6%
+  distinctive     0.30      95.35%      96.6%
   pbase-hc        0.60      91.76%      74.9%
   pbase-jfh       0.50      91.07%      74.9%
   pbase-spe       0.60      92.27%      74.9%
   pbase-uftc      0.60      90.87%      74.9%
   phoible         0.50      91.66%      79.6%
 
-  best distinctive at 95.29%, worst pbase-uftc at 90.87% -- a spread of 4.42 points.
+  best distinctive at 95.35%, worst pbase-uftc at 90.87% -- a spread of 4.47 points.
   Each system reads a different share of the pairs in full (the readable
   column), so the accuracies are to be compared together with it.

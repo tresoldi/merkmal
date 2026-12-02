@@ -6,6 +6,11 @@
 # which segments co-occur in it. System: distinctive.
 #
 # Regenerate with: bench/bench_coverage.py --regenerate <lexibank-dir>
+#
+# Recorded under behavior version 6. Behavior version 7 removes no reading of
+# distinctive and adds 45 segment types of the Lexibank table, so under it
+# these rates are lower bounds; regenerating them needs the dataset clones,
+# which are not pinned (bench/corpus/provenance.json).
 
 # 152 datasets; 1 below 3% of forms parsed.
 

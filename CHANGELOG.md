@@ -6,6 +6,28 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 0.18.0 (2026-12-03)
+
+Behavior version 7. A hand check of 300 difficult segment types of the
+Lexibank table (the paper's resolution sample) found two wrong readings and
+several notations that CLTS reads and merkmal refused.
+
+- **Breaking:** the lateral palatal and velar approximants `ʎ` and `ʟ` are
+  consonantal; they were classed `vocoid`, as glides are. `d(ʎ, l)` is now
+  below `d(ʎ, j)` in both categorical systems.
+- **Breaking:** an apostrophe before the first letter marks glottalization
+  (`’w` reads as `ˀw`); it was read as ejection. The P-base systems, whose tables
+  cannot express pre-glottalization, therefore refuse four Lexibank types
+  they read before (`’h`, `’s`, `’w`, `’ʃ`).
+- The categorical systems read, as CLTS 2.3.1 does, the macron below as
+  retraction (`a̱` as `a̠`), the tie bar below (`a͜i`, `t͜s`), the affricates
+  written with a superscript release letter (`tˢ`, `dᶻ`, `pᶠ`, `bᵛ`, `kˣ`,
+  `qᵡ`), and the sibilant release `ˢ` after any other consonant (`pˢ`), a new
+  leaf of the Release node (geometry `clements-hume` 4.4.0, which adds one
+  column to the categorical feature vectors).
+- Coverage of the Lexibank segment table: the categorical systems read 96.1%
+  of the segment types (95.5% before), `phoible` 78.6% (78.1%).
+
 ## 0.17.0 (2026-12-02)
 
 Behavior version 6, as 0.16.0: no feature set, distance or fingerprint changes.
