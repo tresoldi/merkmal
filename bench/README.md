@@ -23,7 +23,7 @@ Benchmark Database of Phonetic Alignments (BDPA) need a local checkout of
 | `cross_theory.py` | Dependence of segment orderings on the feature system | `cross_theory_baseline.txt` | no |
 | `fit_pair_costs.py` | Effect of substitution costs fitted to alignments | `fit_pair_costs_baseline.txt` | no |
 | `bench_abstract_bounds.py` | Exact `[min, max]` distance intervals vs. stand-in imputation | `abstract_bounds_baseline.txt` | no |
-| `record_provenance.py` | Cryptographic fingerprints of all built-in systems | `paper_provenance.tsv` | `--check` |
+| `record_provenance.py` | Cryptographic fingerprints of all built-in systems | `system_fingerprints.tsv` | `--check` |
 | `sweep_tone_distance.py` | Cost of aligning a tone with a segment | docs/guide/c-api.md | no |
 
 ## Cost
@@ -201,7 +201,7 @@ bench/bench_abstract_bounds.py [--record]
 
 Records or checks the `system_fingerprint` and default `operation_fingerprint`
 SHA-256 digests of every built-in system in
-[`paper_provenance.tsv`](paper_provenance.tsv).
+[`system_fingerprints.tsv`](system_fingerprints.tsv).
 
 ```sh
 bench/record_provenance.py [--record | --check]

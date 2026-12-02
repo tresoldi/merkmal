@@ -5,7 +5,7 @@ references. The figures are taken from the committed baselines in `bench/`
 (`alignment_baseline.txt`, `coverage_baseline.txt` and
 `corpus/coverage-floors.json`, `cross_theory_baseline.txt`,
 `fit_pair_costs_baseline.txt`, `abstract_bounds_baseline.txt`,
-`paper_provenance.tsv`),
+`cognates_baseline.txt`, `system_fingerprints.tsv`),
 which are regenerated only together with a change intended to move them; each
 section names the script that reproduces its result. Internal consistency
 checks (golden fixtures, the contrast baseline, the generated-data check) are
@@ -238,7 +238,7 @@ a few hundredths. The valued systems are lower on the same pairs as well.
 Every baseline above was recorded at `behavior_version=6` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
-systems are archived in `bench/paper_provenance.tsv` and checked with
+systems are recorded in `bench/system_fingerprints.tsv` and checked with
 `bench/record_provenance.py --check`.
 
 ## References

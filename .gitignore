@@ -2,14 +2,13 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 build/
+build-*/
 dist/
-site/
 *.egg-info/
 .venv/
 venv/
 *.pyc
 *.so
-*.out.md
-*.out.py
-paper/
