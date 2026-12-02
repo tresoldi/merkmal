@@ -22,13 +22,13 @@ ALL PAIRS
   identity                0.70      85.27%    76.89%
   consonant/vowel         0.80      92.66%    88.36%
   lingpy-SCA              0.30      96.24%    94.13%
-  merkmal:distinctive     0.40      95.52%    92.80%
-  merkmal:descriptive     0.40      95.30%    91.47%
+  merkmal:distinctive     0.40      95.73%    93.33%
+  merkmal:descriptive     0.40      95.42%    91.82%
   merkmal:phoible         0.60      92.09%    87.91%
   merkmal:pbase-spe       0.60      92.03%    88.00%
   bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.72%  [-1.48, +0.00]  significant
-    merkmal:descriptive     -0.94%  [-1.71, -0.12]  significant
+    merkmal:distinctive     -0.51%  [-1.26, +0.24]  not significant
+    merkmal:descriptive     -0.82%  [-1.57, -0.04]  significant
     merkmal:phoible         -4.15%  [-5.60, -2.75]  significant
     merkmal:pbase-spe       -4.21%  [-5.65, -2.89]  significant
 
@@ -37,12 +37,12 @@ READABLE UNDER DISTINCTIVE (2163 of 2250, 96.1%)
   identity                0.80      85.65%    77.05%
   consonant/vowel         0.80      92.70%    88.62%
   lingpy-SCA              0.40      96.16%    94.17%
-  merkmal:distinctive     0.40      95.63%    93.17%
-  merkmal:descriptive     0.40      95.37%    91.89%
+  merkmal:distinctive     0.40      95.86%    93.72%
+  merkmal:descriptive     0.40      95.49%    92.26%
   merkmal:phoible         0.60      92.28%    88.34%
   merkmal:pbase-spe       0.60      92.10%    88.34%
   bootstrap 95% CI on the pooled column-accuracy difference from SCA (by alignment):
-    merkmal:distinctive     -0.53%  [-1.27, +0.17]  not significant
-    merkmal:descriptive     -0.79%  [-1.59, -0.04]  significant
+    merkmal:distinctive     -0.30%  [-1.04, +0.38]  not significant
+    merkmal:descriptive     -0.67%  [-1.45, +0.08]  not significant
     merkmal:phoible         -3.88%  [-5.39, -2.59]  significant
     merkmal:pbase-spe       -4.06%  [-5.57, -2.78]  significant

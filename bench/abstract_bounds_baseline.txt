@@ -13,7 +13,7 @@ Operation fingerprints (default weights):
   h             yes   0.0000   0.750    [0.0000, 0.2500]       0.0000
   x              no   0.2581   0.861    [0.2222, 0.3611]       0.2222
   k              no   0.5806   0.861    [0.5000, 0.6389]       0.5000
-  a              no   0.8058   0.873    [0.7034, 0.8305]       0.8305
+  a              no   0.7802   0.858    [0.6698, 0.8113]       0.8113
 
 *N (archiphonemic nasal)  [system=distinctive, covering=m,n,ŋ, stand-in=n]
   target     compat    point     cov          [min, max]   stand-in d
@@ -22,7 +22,7 @@ Operation fingerprints (default weights):
   ŋ             yes   0.0000   0.616    [0.0000, 0.2706]       0.2152
   p              no   0.3947   0.637    [0.3333, 0.5400]       0.5000
   s              no   0.6250   0.670    [0.4712, 0.6800]       0.4712
-  a              no   0.7177   0.689    [0.6346, 0.7813]       0.7321
+  a              no   0.7177   0.689    [0.6875, 0.7813]       0.7115
 
 *T (voicing-neutralized coronal stop)  [system=distinctive, covering=t,d, stand-in=t]
   target     compat    point     cov          [min, max]   stand-in d

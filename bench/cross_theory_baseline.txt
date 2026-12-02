@@ -19,9 +19,9 @@ Sweeping every ordering claim over 41 segments, across 7 feature theories.
   d(m,n) < d(m,s)  two nasals beat a nasal and a fricative              unanimous
   d(s,z) < d(s,t)  voicing is a smaller step than manner                unanimous
 
-  29076 claims to which at least 6 systems give a strict answer
-    unanimous: 19234 (66.2%)
-    split:     9842 (33.8%)
+  29037 claims to which at least 6 systems give a strict answer
+    unanimous: 19135 (65.9%)
+    split:     9902 (34.1%)
 
   Most evenly split:
     d(a,b) < d(a,n)   3/6 say yes
@@ -40,14 +40,14 @@ Sweeping every ordering claim over 41 segments, across 7 feature theories.
 Alignment accuracy under each feature theory (BDPA, gap tuned on dev):
 
   system           gap  column acc   readable
-  descriptive     0.40      94.74%      96.4%
-  distinctive     0.40      95.19%      96.4%
+  descriptive     0.40      94.84%      96.4%
+  distinctive     0.30      95.29%      96.4%
   pbase-hc        0.60      91.76%      74.9%
   pbase-jfh       0.50      91.07%      74.9%
   pbase-spe       0.60      92.27%      74.9%
   pbase-uftc      0.60      90.87%      74.9%
   phoible         0.50      91.66%      79.6%
 
-  best distinctive at 95.19%, worst pbase-uftc at 90.87% -- a spread of 4.32 points.
+  best distinctive at 95.29%, worst pbase-uftc at 90.87% -- a spread of 4.42 points.
   Each system reads a different share of the pairs in full (the readable
   column), so the accuracies are to be compared together with it.

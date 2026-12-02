@@ -41,26 +41,31 @@ perfectly reproduced alignments on the evaluation half):
 | All pairs (2,250) | identity | 0.70 | 85.27% | 76.89% |
 | | consonant/vowel | 0.80 | 92.66% | 88.36% |
 | | LingPy SCA | 0.30 | 96.24% | 94.13% |
-| | merkmal `distinctive` | 0.40 | 95.71% | 93.60% |
-| | merkmal `descriptive` | 0.40 | 95.62% | 92.27% |
+| | merkmal `distinctive` | 0.40 | 95.73% | 93.33% |
+| | merkmal `descriptive` | 0.40 | 95.42% | 91.82% |
 | | merkmal `phoible` | 0.60 | 92.09% | 87.91% |
 | | merkmal `pbase-spe` | 0.60 | 92.03% | 88.00% |
 | Pairs fully readable by `distinctive` (2,163; 96.1%) | LingPy SCA | 0.40 | 96.16% | 94.17% |
-| | merkmal `distinctive` | 0.40 | 95.84% | 93.99% |
-| | merkmal `descriptive` | 0.50 | 95.53% | 93.17% |
+| | merkmal `distinctive` | 0.40 | 95.86% | 93.72% |
+| | merkmal `descriptive` | 0.40 | 95.49% | 92.26% |
 
 Bootstrap 95% intervals for the difference in pooled column accuracy from SCA
 (the quantity in the table, so each point estimate is the difference of two
-rows), over all pairs: `distinctive` −0.53 [−1.39, +0.33], `descriptive`
-−0.62 [−1.37, +0.19], `phoible` −4.15 [−5.60, −2.75], `pbase-spe` −4.21
-[−5.65, −2.89] points; on the readable pairs, `distinctive` −0.32
-[−1.13, +0.41], `descriptive` −0.63 [−1.45, +0.12]. Releases up to 0.13.0
+rows), over all pairs: `distinctive` −0.51 [−1.26, +0.24], `descriptive`
+−0.82 [−1.57, −0.04], `phoible` −4.15 [−5.60, −2.75], `pbase-spe` −4.21
+[−5.65, −2.89] points; on the readable pairs, `distinctive` −0.30
+[−1.04, +0.38], `descriptive` −0.67 [−1.45, +0.08]. In 0.15.0 a glide takes
+its vowel's values and a vowel is voiced; this moved `distinctive` from
+95.71% to 95.73% and `descriptive` from 95.62% to 95.42%, which puts
+`descriptive` just below SCA over all pairs. Also making every vowel dorsal,
+measured and not adopted, gave `distinctive` 95.52%. Releases up to 0.13.0
 bootstrapped the mean of per-pair accuracy differences instead, which weights
 a short pair as much as a long one and does not match the table (−0.27 for
 `distinctive` against a table difference of −0.53).
 
 **Interpretation.** The categorical systems are slightly below SCA as point
-estimates, and the difference is not resolved at this sample size: an interval
+estimates; for `distinctive` the difference is not resolved at this sample
+size, and `descriptive` is just below SCA's interval over all pairs: an interval
 that includes zero shows that no difference is detectable, not that the
 scorers are equivalent. Most of what any of them achieves is already reached
 by the consonant/vowel split, which leaves about 3.6 points between it and
@@ -131,9 +136,9 @@ six systems give a judgement, evaluated in each of the seven built-in systems:
 `distinctive`, `descriptive`, PHOIBLE's binary table, and the four P-base
 feature sets, among them the acoustic features of Jakobson, Fant and Halle.
 
-**Result** (`bench/cross_theory_baseline.txt`). Of 28,769 orderings, 66.5%
-are unanimous and 33.5% differ between systems. On BDPA alignment accuracy, the
-seven systems span 4.71 points (`distinctive` 95.58% and `descriptive` 95.13%
+**Result** (`bench/cross_theory_baseline.txt`). Of 29,037 orderings, 65.9%
+are unanimous and 34.1% differ between systems. On BDPA alignment accuracy, the
+seven systems span 4.42 points (`distinctive` 95.29% and `descriptive` 94.84%
 at 96.4% readable pairs, down to `pbase-uftc` 90.87% at 74.9% readable). A
 conclusion drawn from one feature system is therefore in part a conclusion
 about that system, and the system used should be reported.
@@ -150,8 +155,8 @@ with segment-pair costs estimated by pointwise mutual information and shrunk
 towards the geometry's costs.
 
 **Result** (`bench/fit_pair_costs_baseline.txt`). No detectable difference:
-mean +0.27 points of column accuracy, 95% interval [−0.69, +1.22], improvement
-in three of five folds. BDPA covers five
+mean −0.12 points of column accuracy, 95% interval [−1.14, +0.90], improvement
+in one of five folds. BDPA covers five
 families and is 65% Indo-European, which suffices to detect a large effect but
 not to resolve a small one. No fitted costs are distributed with the library.
 
@@ -184,12 +189,48 @@ single `0.4712`).
 
 **Reproduction.** `bench/bench_abstract_bounds.py [--record]`.
 
-## 6. Provenance fingerprints
+## 6. Expert cognate judgments across families
 
-Every baseline above was recorded at `behavior_version=4` and Unicode `16.0.0`;
-behavior version 5 changes only the scoring of placeholders, which no
-benchmark contains, so the results stand and only the fingerprints recorded
-with them were refreshed.
+**Question.** Within one concept, are words that experts judge cognate closer
+than words that are not, and does the comparison with SCA hold outside BDPA?
+BDPA has five families, is 65% Indo-European, and several of the library's
+choices were made while looking at it (section 1); this test uses other data
+and fits nothing on them.
+
+**Data and procedure.** The CogCore datasets of Lexibank (wordlists with
+expert cognate judgments) at the versions pinned in `bench/corpus/cogcore.tsv`,
+of which the four sharing a source with BDPA are excluded. For each concept, at
+most 40 seeded pairs of forms from different languages are aligned with each
+scorer as substitution cost and the gap cost it has in section 1; a pair's
+distance is its alignment cost over the length of the longer form. A concept's
+score is the probability that a cognate pair is closer than a non-cognate pair
+(AUC, ties counting one half), a dataset's score the mean over its concepts
+with both kinds of pair; five datasets with fewer than 10 such concepts are
+excluded, which leaves 56 datasets from 23 families. Forms are read on the
+standardized side of Lexibank's slash notation; a pair a scorer cannot read
+in full is left out for that scorer.
+
+**Results** (`bench/cognates_baseline.txt`; mean over datasets, 95% bootstrap
+interval over datasets): SCA 0.8639 [0.8460, 0.8816]; `distinctive` 0.8602
+[0.8416, 0.8781]; `descriptive` 0.8691 [0.8509, 0.8876]; identity 0.8343;
+consonant/vowel 0.8188; `phoible` 0.7497 (52 datasets, 18.1% of pairs
+unread); `pbase-spe` 0.8038 (51 datasets, 22.2% unread). Against SCA, dataset
+by dataset: `distinctive` −0.0037 [−0.0113, +0.0036], higher in 30 of 56;
+`descriptive` +0.0053 [−0.0010, +0.0113], higher in 34 of 56; the valued
+systems and the references are clearly below.
+
+**Interpretation.** On data on which nothing was tuned, the categorical systems
+separate cognates from non-cognates as well as SCA does; neither difference is
+detectable. The identity scorer is not far behind, so much of what separates
+cognates is exact identity of segments, and the margin a feature system adds is
+a few hundredths. The valued systems are lower, in part because they cannot
+read many of the forms.
+
+**Reproduction.** `bench/bench_cognates.py --data <dir> --fetch [--record]`.
+
+## 7. Provenance fingerprints
+
+Every baseline above was recorded at `behavior_version=6` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are archived in `bench/paper_provenance.tsv` and checked with

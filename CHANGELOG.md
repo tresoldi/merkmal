@@ -6,7 +6,7 @@ change must be recomputed. The reasons for each change are recorded in the
 commit history, in [docs/](docs/README.md) and in the design records in
 [docs/development/adr/](docs/development/adr/).
 
-## Unreleased
+## 0.15.0 (2026-12-02)
 
 ### Changed (behavior version 6)
 
@@ -38,7 +38,18 @@ commit history, in [docs/](docs/README.md) and in the design records in
   sharing a source with BDPA excluded), it measures whether cognate pairs of a
   concept are closer than non-cognate pairs, with gap costs taken from the
   alignment benchmark so that nothing is fitted on these data. Recorded in
-  `bench/cognates_baseline.txt`.
+  `bench/cognates_baseline.txt`. Over 56 datasets from 23 families,
+  `distinctive` (0.8602) and `descriptive` (0.8691) are not distinguishable
+  from SCA (0.8639) in the probability that a cognate pair is closer than a
+  non-cognate one.
+
+### Changed (benchmarks)
+
+- Every baseline, `bench/paper_provenance.tsv` and the R fingerprint test are
+  re-recorded at behavior version 6. BDPA alignment: `distinctive` 95.73%
+  (−0.51 points from SCA, not significant), `descriptive` 95.42% (−0.82,
+  now just significant). Cross-theory orderings: 34.1% of 29,037 split.
+  Fitted costs: −0.12 points [−1.14, +0.90], no detectable difference.
 
 ## 0.14.0 (2026-12-01)
 
