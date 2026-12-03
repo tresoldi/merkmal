@@ -400,6 +400,57 @@ into bundles (`MK_ERR_UNSUPPORTED_MODEL`). The cell grammar and semantics are
 described in [docs/method/abstract-segments.md](../method/abstract-segments.md).
 A bundle borrows its system and must be freed before the registry.
 
+## Candidate sets
+
+```c
+typedef struct mk_candidate_comparison {
+    double minimum, maximum, mean;
+    size_t argmin_a, argmin_b, argmax_a, argmax_b;
+    size_t pairs;
+} mk_candidate_comparison;
+
+mk_status mk_candidates_new(const mk_system *system, const char *const *utf8_graphemes,
+                            size_t count, mk_candidates **out, size_t *failed_index);
+void mk_candidates_free(mk_candidates *candidates);
+size_t mk_candidates_size(const mk_candidates *candidates);
+const char *mk_candidates_get(const mk_candidates *candidates, size_t index);
+mk_status mk_candidates_compare_segment(const mk_candidates *candidates, const char *utf8_segment,
+                                        const mk_score_options *options,
+                                        mk_candidate_comparison *out);
+mk_status mk_candidates_compare(const mk_candidates *a, const mk_candidates *b,
+                                const mk_score_options *options,
+                                mk_candidate_comparison *out);
+```
+
+A candidate set is a finite list of segments a position may stand for: the
+reflexes a reconstruction allows, the alternatives of an uncertain
+transcription, or the realizations of an archiphoneme such as a homorganic
+nasal. Where an abstract segment keeps a value open and bounds the distance
+over every completion, a candidate set bounds it over the listed segments only:
+its `minimum` and `maximum` are attained by actual candidates, named by the
+`argmin_*` and `argmax_*` indexes, and are never wider than the bounds of the
+abstract segment that covers the same list. `mean` is the unweighted mean over
+the `pairs` compared.
+
+Every candidate must resolve in the system; `mk_candidates_new` returns the
+status of the first that does not, with its index in `*failed_index`. A
+repeated candidate is kept once, in first-seen order. Comparisons go through
+`mk_system_segment_compare`, so `options` selects the weights and the
+missing-value policy as there. Two sets compared with `mk_candidates_compare`
+must belong to the same system. A set borrows its system and must be freed
+before the registry.
+
+In the descriptive system, the nasals {m, n, ŋ} against `p` range from 0.5
+(`m`) to 0.683 (`ŋ`); the abstract nasal covering all three, with place left
+open, bounds the same comparison at 0.5 to 0.711, because it also admits
+places none of the candidates has.
+
+Python has `merkmal.CandidateSet(graphemes, system=None, registry=None)`,
+whose `compare(other, node_weights=None, missing=None)` takes a segment or
+another set and returns a `CandidateComparison` (minimum, maximum, mean,
+nearest and farthest pair, pairs). R has `compare_candidates(candidates,
+other, other_is_set = FALSE, ...)`.
+
 ## Status codes
 
 `mk_status` values are:

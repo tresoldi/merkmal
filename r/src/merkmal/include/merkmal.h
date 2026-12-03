@@ -767,6 +767,68 @@ MK_API mk_status mk_bundle_compatible_graphemes(
     mk_string_list **out
 );
 
+/** A finite set of candidate segments: what a reconstruction, a
+ * transcription with alternatives, or an archiphoneme such as Bantu *N- may
+ * stand for, given as the segments themselves.
+ *
+ * Where an abstract segment (mk_bundle) keeps an unknown value open and bounds
+ * the distance over every completion of it, a candidate set bounds it over the
+ * listed segments only, so its bounds are exact for that list and never wider
+ * than those of the abstract segment covering it. See docs/guide/c-api.md,
+ * Candidate sets. */
+typedef struct mk_candidates mk_candidates;
+
+/** The distance of a segment, or of every pair of two candidate sets, over the
+ * candidates: the least, the greatest and the mean (unweighted) distance, the
+ * indexes of the candidates (in `a`, and in `b` for two sets) that reach the
+ * least and the greatest, first on a tie, and the number of pairs. */
+typedef struct mk_candidate_comparison {
+    double minimum;
+    double maximum;
+    double mean;
+    size_t argmin_a;
+    size_t argmin_b;
+    size_t argmax_a;
+    size_t argmax_b;
+    size_t pairs;
+} mk_candidate_comparison;
+
+/** Builds a set of `count` (at least one) graphemes of `system`, copied. Every
+ * grapheme must resolve: the first that does not returns its status (such as
+ * MK_ERR_UNKNOWN_GRAPHEME) with its index in `*failed_index` when that is not
+ * NULL. A repeated candidate is kept once. Free with mk_candidates_free. */
+MK_API mk_status mk_candidates_new(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_candidates **out,
+    size_t *failed_index
+);
+MK_API void mk_candidates_free(mk_candidates *candidates);
+/** The number of distinct candidates, and candidate `index` (NULL past the
+ *  end); the string is owned by the set. */
+MK_API size_t mk_candidates_size(const mk_candidates *candidates);
+MK_API const char *mk_candidates_get(const mk_candidates *candidates, size_t index);
+
+/** Compares every candidate with `utf8_segment`, under `options` (NULL for
+ * the defaults), as mk_system_segment_compare does. `argmin_b` and `argmax_b`
+ * are 0. */
+MK_API mk_status mk_candidates_compare_segment(
+    const mk_candidates *candidates,
+    const char *utf8_segment,
+    const mk_score_options *options,
+    mk_candidate_comparison *out
+);
+
+/** Compares every candidate of `a` with every candidate of `b`. The two sets
+ * must belong to one system (MK_ERR_INVALID_ARGUMENT otherwise). */
+MK_API mk_status mk_candidates_compare(
+    const mk_candidates *a,
+    const mk_candidates *b,
+    const mk_score_options *options,
+    mk_candidate_comparison *out
+);
+
 /** Creates an owned list holding copies of `count` caller-provided strings;
  * the caller keeps `items`. Free with mk_string_list_free. */
 MK_API mk_status mk_string_list_new(

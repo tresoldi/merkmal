@@ -416,6 +416,77 @@ static void check_reading(mk_registry *registry)
     }
 }
 
+/* Candidate sets: bounds and mean over the listed segments, against the
+ * distances computed one by one. */
+static void check_candidates(mk_registry *registry)
+{
+    static const char *const nasals[] = {"m", "n", "ŋ", "n"};
+    static const char *const stops[] = {"p", "t"};
+    static const char *const bad[] = {"m", "nɔ"};
+    const mk_system *sys = NULL;
+    mk_candidates *n = NULL;
+    mk_candidates *s = NULL;
+    mk_candidates *none = NULL;
+    mk_candidate_comparison c;
+    double d[3];
+    double lo;
+    double hi;
+    size_t failed = 99;
+    size_t i;
+    size_t j;
+
+    if (mk_registry_get_system(registry, "descriptive", &sys) != MK_OK ||
+        mk_candidates_new(sys, nasals, 4, &n, NULL) != MK_OK ||
+        mk_candidates_new(sys, stops, 2, &s, NULL) != MK_OK) {
+        fail("candidates", "construction");
+        mk_candidates_free(n);
+        return;
+    }
+    if (mk_candidates_size(n) != 3 || strcmp(mk_candidates_get(n, 2), "ŋ") != 0 ||
+        mk_candidates_get(n, 3) != NULL) {
+        fail("candidates", "a repeated candidate is kept once");
+    }
+    for (i = 0; i < 3; i++) {
+        mk_system_segment_distance(sys, mk_candidates_get(n, i), "p", &d[i]);
+    }
+    lo = d[0] < d[1] ? (d[0] < d[2] ? d[0] : d[2]) : (d[1] < d[2] ? d[1] : d[2]);
+    hi = d[0] > d[1] ? (d[0] > d[2] ? d[0] : d[2]) : (d[1] > d[2] ? d[1] : d[2]);
+    if (mk_candidates_compare_segment(n, "p", NULL, &c) != MK_OK || c.minimum != lo || c.maximum != hi ||
+        fabs(c.mean - (d[0] + d[1] + d[2]) / 3.0) > 1e-12 || c.pairs != 3 || d[c.argmin_a] != lo ||
+        d[c.argmax_a] != hi) {
+        fail("candidates", "segment bounds");
+    }
+    if (mk_candidates_compare(n, s, NULL, &c) != MK_OK || c.pairs != 6) {
+        fail("candidates", "set against set");
+    } else {
+        double best = 2.0;
+        double worst = -1.0;
+
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 2; j++) {
+                double x = 0.0;
+
+                mk_system_segment_distance(sys, mk_candidates_get(n, i), mk_candidates_get(s, j), &x);
+                best = x < best ? x : best;
+                worst = x > worst ? x : worst;
+            }
+        }
+        if (c.minimum != best || c.maximum != worst) {
+            fail("candidates", "set bounds");
+        }
+    }
+    if (mk_candidates_new(sys, bad, 2, &none, &failed) != MK_ERR_UNKNOWN_GRAPHEME || failed != 1 ||
+        none != NULL) {
+        fail("candidates", "an unknown candidate is refused with its index");
+    }
+    if (mk_candidates_new(sys, nasals, 0, &none, NULL) != MK_ERR_INVALID_ARGUMENT) {
+        fail("candidates", "an empty set is refused");
+    }
+    mk_candidates_free(n);
+    mk_candidates_free(s);
+    mk_candidates_free(NULL);
+}
+
 static void check_basis_consistency(const mk_registry *registry)
 {
     mk_string_list *systems = NULL;
@@ -487,6 +558,7 @@ int main(void)
     check_basis_consistency(registry);
     check_compare(registry);
     check_reading(registry);
+    check_candidates(registry);
 
     mk_registry_free(registry);
     if (failures > 0) {

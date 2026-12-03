@@ -62,6 +62,7 @@ set(MERKMAL_SOURCES
     src/array.c
     src/basis.c
     src/bundle.c
+    src/candidates.c
     src/classes.c
     src/cluster.c
     src/diagnose.c

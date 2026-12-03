@@ -1041,3 +1041,103 @@ SEXP r_mk_sha256(SEXP x)
     mk_string_free(digest);
     return out;
 }
+
+/* A candidate set from a character vector, or an R error naming the first
+ * candidate the system cannot read. */
+static mk_candidates *r_candidates_new(const mk_system *sys, SEXP x, const char *what)
+{
+    R_xlen_t n = XLENGTH(x);
+    const char **items;
+    mk_candidates *set = NULL;
+    size_t failed = 0;
+    mk_status rc;
+
+    if (n == 0) {
+        Rf_error("merkmal: %s: no candidates", what);
+    }
+    items = (const char **)R_alloc((size_t)n, sizeof(*items));
+    for (R_xlen_t i = 0; i < n; i++) {
+        if (STRING_ELT(x, i) == NA_STRING) {
+            Rf_error("merkmal: %s: NA candidate", what);
+        }
+        items[i] = Rf_translateCharUTF8(STRING_ELT(x, i));
+    }
+    rc = mk_candidates_new(sys, items, (size_t)n, &set, &failed);
+    if (rc != MK_OK) {
+        if (rc != MK_ERR_OOM && (R_xlen_t)failed < n) {
+            Rf_error("merkmal: %s: candidate '%s': %s", what, items[failed], mk_status_string(rc));
+        }
+        fail_status(rc, what);
+    }
+    return set;
+}
+
+/* list(minimum, maximum, mean, nearest_a, nearest_b, farthest_a, farthest_b,
+ * pairs, candidates). `other` is a character vector: one segment when
+ * `as_set` is FALSE, a second candidate set otherwise. */
+SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_set, SEXP weights, SEXP missing)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_score_options options;
+    mk_candidates *a;
+    mk_candidates *b = NULL;
+    mk_candidate_comparison c;
+    mk_status rc;
+    SEXP out;
+    SEXP cands;
+    const char *seg;
+
+    options.node_weights = optional_string(weights, "node_weights");
+    options.missing = missing_policy(missing);
+    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
+        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
+    }
+    if (XLENGTH(other) < 1 || STRING_ELT(other, 0) == NA_STRING) {
+        Rf_error("merkmal: other must be a segment or candidates");
+    }
+    seg = Rf_translateCharUTF8(STRING_ELT(other, 0));
+    a = r_candidates_new(sys, x, "candidates");
+    if (Rf_asLogical(as_set) == TRUE) {
+        size_t failed = 0;
+        R_xlen_t n = XLENGTH(other);
+        const char **items = (const char **)R_alloc((size_t)n, sizeof(*items));
+
+        for (R_xlen_t i = 0; i < n; i++) {
+            items[i] = STRING_ELT(other, i) == NA_STRING ? NULL : Rf_translateCharUTF8(STRING_ELT(other, i));
+        }
+        rc = mk_candidates_new(sys, items, (size_t)n, &b, &failed);
+        if (rc != MK_OK) {
+            mk_candidates_free(a);
+            if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
+                Rf_error("merkmal: other: candidate '%s': %s", items[failed], mk_status_string(rc));
+            }
+            fail_status(rc, "other");
+        }
+        rc = mk_candidates_compare(a, b, &options, &c);
+    } else {
+        rc = mk_candidates_compare_segment(a, seg, &options, &c);
+    }
+    if (rc != MK_OK) {
+        mk_candidates_free(a);
+        mk_candidates_free(b);
+        fail_status(rc, "candidates");
+    }
+    out = PROTECT(Rf_allocVector(VECSXP, 9));
+    SET_VECTOR_ELT(out, 0, Rf_ScalarReal(c.minimum));
+    SET_VECTOR_ELT(out, 1, Rf_ScalarReal(c.maximum));
+    SET_VECTOR_ELT(out, 2, Rf_ScalarReal(c.mean));
+    SET_VECTOR_ELT(out, 3, Rf_ScalarString(mkutf8(mk_candidates_get(a, c.argmin_a))));
+    SET_VECTOR_ELT(out, 4, Rf_ScalarString(mkutf8(b != NULL ? mk_candidates_get(b, c.argmin_b) : seg)));
+    SET_VECTOR_ELT(out, 5, Rf_ScalarString(mkutf8(mk_candidates_get(a, c.argmax_a))));
+    SET_VECTOR_ELT(out, 6, Rf_ScalarString(mkutf8(b != NULL ? mk_candidates_get(b, c.argmax_b) : seg)));
+    SET_VECTOR_ELT(out, 7, Rf_ScalarInteger((int)c.pairs));
+    cands = Rf_allocVector(STRSXP, (R_xlen_t)mk_candidates_size(a));
+    SET_VECTOR_ELT(out, 8, cands);
+    for (size_t i = 0; i < mk_candidates_size(a); i++) {
+        SET_STRING_ELT(cands, (R_xlen_t)i, mkutf8(mk_candidates_get(a, i)));
+    }
+    mk_candidates_free(a);
+    mk_candidates_free(b);
+    UNPROTECT(1);
+    return out;
+}

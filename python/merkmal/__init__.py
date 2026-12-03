@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 import warnings
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path  # noqa: TC003
 from typing import Any, NamedTuple, cast
 
@@ -770,8 +770,91 @@ class AbstractSegment:
         return f"AbstractSegment(system={self.system!r}, cells={specified!r})"
 
 
+class CandidateComparison(NamedTuple):
+    """The distance between candidate sets, over every pair of candidates.
+
+    ``minimum`` and ``maximum`` are exact over the listed candidates;
+    ``nearest`` and ``farthest`` are the pairs that reach them (first on a
+    tie), as ``(candidate, other)``; ``mean`` is the unweighted mean over the
+    ``pairs`` pairs.
+    """
+
+    minimum: float
+    maximum: float
+    mean: float
+    nearest: tuple[str, str]
+    farthest: tuple[str, str]
+    pairs: int
+
+
+class CandidateSet:
+    """A finite set of candidate segments: what a reconstruction, a
+    transcription with alternatives, or an archiphoneme may stand for.
+
+    Where ``AbstractSegment`` keeps unknown values open and bounds a distance
+    over every completion, a candidate set bounds it over the listed segments
+    only, so its bounds are exact for that list and never wider than those of
+    ``AbstractSegment.covering`` over the same segments. A repeated candidate
+    is kept once; a candidate the system cannot read raises, naming it.
+    """
+
+    def __init__(
+        self,
+        graphemes: list[str] | tuple[str, ...],
+        *,
+        system: str | None = None,
+        registry: Registry | None = None,
+    ) -> None:
+        self.system = system or DEFAULT_SYSTEM
+        self._registry = registry
+        handle = registry._handle if registry is not None else None
+        (candidates,) = _native.candidates_compare(
+            list(graphemes), None, system=self.system, registry=handle
+        )
+        self.candidates: tuple[str, ...] = tuple(candidates)
+
+    def __len__(self) -> int:
+        return len(self.candidates)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.candidates)
+
+    def __repr__(self) -> str:
+        return f"CandidateSet({list(self.candidates)!r}, system={self.system!r})"
+
+    def compare(
+        self,
+        other: str | CandidateSet,
+        *,
+        node_weights: str | None = None,
+        missing: str | None = None,
+    ) -> CandidateComparison:
+        """Compare with a segment or with another candidate set of the same system."""
+        if isinstance(other, CandidateSet):
+            if other.system != self.system:
+                raise ValueError("compare: candidate sets of different systems")
+            target: str | list[str] = list(other.candidates)
+        else:
+            target = other
+        handle = self._registry._handle if self._registry is not None else None
+        a, b, lo, hi, mean, ia, ib, ja, jb, pairs = _native.candidates_compare(
+            list(self.candidates),
+            target,
+            system=self.system,
+            node_weights=node_weights,
+            missing=missing,
+            registry=handle,
+        )
+        others = b if b is not None else [target]
+        return CandidateComparison(
+            lo, hi, mean, (a[ia], others[ib]), (a[ja], others[jb]), pairs
+        )
+
+
 __all__ = [
     "AbstractSegment",
+    "CandidateComparison",
+    "CandidateSet",
     "BundleComparison",
     "NativeError",
     "ParseError",

@@ -1,0 +1,12 @@
+test_that("candidate bounds are the extremes of the listed candidates", {
+  d <- distance(c("m", "n", "ŋ"), "p")
+  c0 <- compare_candidates(c("m", "n", "ŋ", "n"), "p")
+  expect_equal(c0$candidates, c("m", "n", "ŋ"))
+  expect_equal(c0$minimum, min(d))
+  expect_equal(c0$maximum, max(d))
+  expect_equal(c0$mean, mean(d))
+  expect_equal(c0$pairs, 3L)
+  s <- compare_candidates(c("m", "n"), c("p", "b"), other_is_set = TRUE)
+  expect_equal(s$pairs, 4L)
+  expect_error(compare_candidates(c("m", "nɔ"), "p"), "unknown grapheme")
+})

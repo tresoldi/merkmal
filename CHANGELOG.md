@@ -33,6 +33,11 @@ the commit history and in [docs/](docs/README.md).
 - A `balanced` weight preset scales each top-level node of the geometry so
   that, fully specified, every node weighs the same, whatever its number of
   dimensions.
+- Candidate sets: `mk_candidates_new` and `mk_candidates_compare(_segment)`
+  (C), `merkmal.CandidateSet` (Python) and `compare_candidates()` (R) compare a
+  finite list of segments a position may stand for, reporting the least,
+  greatest and mean distance and the candidates that reach them. The bounds
+  are exact for the list. See docs/guide/c-api.md, "Candidate sets".
 
 ## 0.18.0 (2026-12-03)
 
