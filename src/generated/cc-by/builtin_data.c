@@ -1064,32 +1064,41 @@ const mki_node_parent mki_geometry_node_parents[] = {
 const size_t mki_geometry_node_parent_count =
     sizeof(mki_geometry_node_parents) / sizeof(mki_geometry_node_parents[0]);
 
-static const mki_node_weight mk_geometry_weight_preset_1[] = {
-    {.node = "Length", .weight = 0},
+static const mki_node_weight mk_geometry_weight_preset_0[] = {
+    {.node = "Laryngeal", .weight = 0.19047600000000001},
+    {.node = "Manner", .weight = 0.11215},
+    {.node = "Place", .weight = 0.118577},
+    {.node = "Prosodic", .weight = 0.28571400000000002},
+    {.node = "Tonal", .weight = 0.37036999999999998},
+    {.node = "TongueRoot", .weight = 1},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_2[] = {
-    {.node = "Prosodic", .weight = 0},
+    {.node = "Length", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_3[] = {
-    {.node = "Secondary", .weight = 0},
+    {.node = "Prosodic", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_4[] = {
-    {.node = "Tonal", .weight = 0},
+    {.node = "Secondary", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_5[] = {
-    {.node = "Length", .weight = 0},
     {.node = "Tonal", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_6[] = {
-    {.node = "Tonal", .weight = 2},
+    {.node = "Length", .weight = 0},
+    {.node = "Tonal", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_7[] = {
+    {.node = "Tonal", .weight = 2},
+};
+
+static const mki_node_weight mk_geometry_weight_preset_8[] = {
     {.node = "Laryngeal", .weight = 0},
     {.node = "Manner", .weight = 0},
     {.node = "Place", .weight = 0},
@@ -1098,14 +1107,15 @@ static const mki_node_weight mk_geometry_weight_preset_7[] = {
 };
 
 const mki_node_weight_preset mki_geometry_weight_presets[] = {
+    {.name = "balanced", .weights = mk_geometry_weight_preset_0, .weight_count = 6, .flat = 0},
     {.name = "flat", .weights = NULL, .weight_count = 0, .flat = 1},
-    {.name = "ignore-length", .weights = mk_geometry_weight_preset_1, .weight_count = 1, .flat = 0},
-    {.name = "ignore-prosodic", .weights = mk_geometry_weight_preset_2, .weight_count = 1, .flat = 0},
-    {.name = "ignore-secondary", .weights = mk_geometry_weight_preset_3, .weight_count = 1, .flat = 0},
-    {.name = "ignore-tone", .weights = mk_geometry_weight_preset_4, .weight_count = 1, .flat = 0},
-    {.name = "segmental", .weights = mk_geometry_weight_preset_5, .weight_count = 2, .flat = 0},
-    {.name = "tone-heavy", .weights = mk_geometry_weight_preset_6, .weight_count = 1, .flat = 0},
-    {.name = "tone-only", .weights = mk_geometry_weight_preset_7, .weight_count = 5, .flat = 0},
+    {.name = "ignore-length", .weights = mk_geometry_weight_preset_2, .weight_count = 1, .flat = 0},
+    {.name = "ignore-prosodic", .weights = mk_geometry_weight_preset_3, .weight_count = 1, .flat = 0},
+    {.name = "ignore-secondary", .weights = mk_geometry_weight_preset_4, .weight_count = 1, .flat = 0},
+    {.name = "ignore-tone", .weights = mk_geometry_weight_preset_5, .weight_count = 1, .flat = 0},
+    {.name = "segmental", .weights = mk_geometry_weight_preset_6, .weight_count = 2, .flat = 0},
+    {.name = "tone-heavy", .weights = mk_geometry_weight_preset_7, .weight_count = 1, .flat = 0},
+    {.name = "tone-only", .weights = mk_geometry_weight_preset_8, .weight_count = 5, .flat = 0},
 };
 
 const size_t mki_geometry_weight_preset_count =
@@ -2076,7 +2086,7 @@ const mki_feature_path mki_geometry_feature_paths[] = {
 const size_t mki_geometry_feature_path_count =
     sizeof(mki_geometry_feature_paths) / sizeof(mki_geometry_feature_paths[0]);
 
-const char *const mki_fingerprint_geometry_sha256 = "8f2d0570f921b3aa3ac3a643ce67f7b7a3f2ca9b58724d6add45c8655009549c";
+const char *const mki_fingerprint_geometry_sha256 = "d934873c1eb8ec22708006bcc168e59a6e1757b3c6257cfc85eb375048b9ef37";
 const char *const mki_fingerprint_diacritics_sha256 = "ba1aa1635d1cee067d23db0adc7b540f95eaaf2ef97ba2b25ea5aa8d9c7e8142";
 
 static const char *const mk_geometry_ordinal_levels_0[] = {
@@ -3788,8 +3798,8 @@ static const mki_scalar_dimension distinctive_scalar_dimensions[] = {
 #define DISTINCTIVE_SCALAR_DIMENSIONS_COUNT (sizeof(distinctive_scalar_dimensions) / sizeof(distinctive_scalar_dimensions[0]))
 
 const mki_builtin_system mki_builtin_systems[] = {
-    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "d45832d9c0dfaf4ce28444bc0b814f7cc59faccc5a8b6c362bc695f64a19aa3f", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "0d0078ff66245da98d2e44a5c1d3b7ec0e481e0cece53594282fc8c2cd8ebce7", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "4831467ab835ad19d3ad1157bdd6eabbc82483a1c49af630b11ffdfff3939cf4", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "f6e5546c599f9db9e6f12897d81357a6f980c6b82e51f17741c8dc1e84b05a45", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
 };
 
 const size_t mki_builtin_system_count =
