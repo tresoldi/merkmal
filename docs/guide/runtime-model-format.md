@@ -15,7 +15,7 @@ Categorical models:
 @format_version 1
 @model NAME
 @type categorical
-@geometry clements-hume
+@geometry merkmal-default
 grapheme GRAPHEME FEATURE...
 ```
 
@@ -25,7 +25,7 @@ Valued models:
 @format_version 1
 @model NAME
 @type valued
-@geometry clements-hume
+@geometry merkmal-default
 @feature FEATURE NODE
 grapheme GRAPHEME FEATURE=STATE...
 ```
@@ -38,10 +38,10 @@ Rules:
 - `@model` is required, appears once, and gives one name: the system's name
   in the registry.
 - `@type categorical` or `@type valued` is required and appears once.
-- `@geometry clements-hume` selects the geometry compiled into the library
-  (`merkmal-clements-hume-inspired-v1`; see
-  [geometry.md](../method/geometry.md)). It is optional, since this is the only
-  geometry available. Any other name is refused with
+- `@geometry merkmal-default` selects the geometry compiled into the library
+  (see [geometry.md](../method/geometry.md)). It is optional, since this is
+  the only geometry available. `@geometry clements-hume`, its name before
+  0.19.0, is accepted as a deprecated alias. Any other name is refused with
   `MK_ERR_UNSUPPORTED_MODEL`; geometry files are not loaded at run time.
 - `@validation strict` (the default) or `@validation permissive` selects how
   the model is checked; see [Validation](#validation).
@@ -118,7 +118,7 @@ with the same diagnostic in its message.
 # Minimal categorical model
 @model toy
 @type categorical
-@geometry clements-hume
+@geometry merkmal-default
 
 grapheme X consonant voiceless bilabial stop
 grapheme Y vowel open front unrounded
@@ -129,7 +129,7 @@ grapheme Y vowel open front unrounded
 @format_version 1
 @model mini-spe
 @type valued
-@geometry clements-hume
+@geometry merkmal-default
 
 @feature syllabic Root
 @feature voice Laryngeal
@@ -154,7 +154,7 @@ mk_registry_get_system(registry, "mini-spe", &sys);
 - Missing `@model`, missing `@type`, missing `@feature` in a valued model, or
   no `grapheme` rows: `MK_ERR_PARSE`.
 - A `@type` other than `categorical` or `valued`, a `@geometry` other than
-  `clements-hume`, or a `@format_version` newer than the library reads:
+  `merkmal-default` (or its alias `clements-hume`), or a `@format_version` newer than the library reads:
   `MK_ERR_UNSUPPORTED_MODEL`.
 - A `grapheme` row with no features, malformed `FEATURE=STATE` syntax or
   duplicate feature assignment in a valued model, duplicate `@feature`, or a

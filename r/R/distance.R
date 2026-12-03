@@ -18,8 +18,8 @@
 #' @param a,b Character vectors of graphemes, recycled to a common length.
 #' @param node_weights `NULL` for the default weights, or a preset:
 #'   `"ignore-tone"`, `"ignore-length"`, `"ignore-secondary"`,
-#'   `"ignore-prosodic"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` or
-#'   `"flat"`. Record a preset with the result ([operation_fingerprint()]).
+#'   `"ignore-prosodic"`, `"segmental"`, `"tone-heavy"`, `"tone-only"`,
+#'   `"flat"` or `"balanced"`. Record a preset with the result ([operation_fingerprint()]).
 #' @param missing How a dimension with a value on one side only is scored:
 #'   `NULL` or `"system"` for the system's own rule (half the weight of a
 #'   binary dimension and the full weight of a privative one or a node group

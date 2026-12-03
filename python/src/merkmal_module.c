@@ -966,7 +966,7 @@ done:
 /* Feature distance is a property of the compiled geometry, which every system
  * shares, so it takes no system. Accepting one and ignoring it would tell a
  * caller passing system="phoible" nothing about having been given
- * clements-hume numbers. */
+ * merkmal-default numbers. */
 static PyObject *py_feature_distance(PyObject *self, PyObject *args)
 {
     PyObject *a_obj;

@@ -167,6 +167,7 @@ articulations separately, pass a `node_weights` preset to `distance` (and to
 | `tone-heavy` | Doubles the weight of the `Tonal` subtree |
 | `tone-only` | Zeros `Laryngeal`, `Manner`, `Place`, `TongueRoot` and `Prosodic` |
 | `flat` | Gives every active dimension unit weight (`1.0`), removing tree-depth weighting |
+| `balanced` | Scales each top-level node so that, fully specified, it weighs 1 whatever its number of dimensions |
 
 ### Dissimilarity is not sound-change probability
 

@@ -34,7 +34,7 @@ def test_native_registry_runtime_model() -> None:
             [
                 "@model toy",
                 "@type categorical",
-                "@geometry clements-hume",
+                "@geometry merkmal-default",
                 "grapheme X consonant voiceless bilabial stop",
                 "grapheme Y consonant voiced bilabial stop",
             ]
@@ -79,7 +79,7 @@ def test_runtime_model_rejects_unavailable_geometry() -> None:
     registry = merkmal.Registry()
     with pytest.raises(NotImplementedError, match="unsupported runtime geometry"):
         registry.add_model_text(
-            "@model toy\n@type categorical\n@geometry deep-clements-hume\n"
+            "@model toy\n@type categorical\n@geometry merkmal-deep\n"
             "grapheme X consonant stop\n"
         )
 
@@ -177,7 +177,7 @@ def test_runtime_valued_model_scores_vectors_bundles_and_learned_effects() -> No
                 "@format_version 1",
                 "@model mini-valued",
                 "@type valued",
-                "@geometry clements-hume",
+                "@geometry merkmal-default",
                 "@feature voice Laryngeal",
                 "@feature spreadGlottis Laryngeal",
                 "@feature labial Labial",
@@ -236,7 +236,7 @@ def test_a_duplicate_system_name_is_refused() -> None:
     model = (
         "@model toy\n"
         "@type categorical\n"
-        "@geometry clements-hume\n"
+        "@geometry merkmal-default\n"
         "grapheme X consonant voiceless bilabial stop\n"
     )
     registry = merkmal.Registry()
@@ -262,3 +262,17 @@ def test_runtime_model_header_is_unambiguous() -> None:
     ):
         with pytest.raises(merkmal.ParseError):
             merkmal.Registry().add_model_text(text)
+
+
+def test_runtime_model_accepts_the_old_geometry_name() -> None:
+    # `clements-hume` was the compiled geometry's name before 0.19.0.
+    rows = (
+        "grapheme X consonant voiceless bilabial stop\n"
+        "grapheme Y consonant voiced bilabial stop\n"
+    )
+    scores = []
+    for name in ("merkmal-default", "clements-hume"):
+        registry = merkmal.Registry()
+        registry.add_model_text(f"@model toy\n@type categorical\n@geometry {name}\n{rows}")
+        scores.append(registry.distance("X", "Y", system="toy"))
+    assert scores[0] == scores[1] > 0.0

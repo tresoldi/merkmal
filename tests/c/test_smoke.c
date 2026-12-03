@@ -799,7 +799,7 @@ int main(void)
     {
         static const char *const presets[] = {
             "flat", "segmental", "ignore-tone", "ignore-length",
-            "ignore-secondary", "ignore-prosodic", "tone-heavy", "tone-only"
+            "ignore-secondary", "ignore-prosodic", "tone-heavy", "tone-only", "balanced"
         };
         size_t i;
         double toned = 0.0;
@@ -1118,7 +1118,7 @@ int main(void)
             registry,
             "@model toy\n"
             "@type categorical\n"
-            "@geometry clements-hume\n"
+            "@geometry merkmal-default\n"
             "feature consonant major\n"
             "grapheme X consonant voiceless bilabial stop\n"
             "grapheme Y vowel open front unrounded\n"
@@ -1193,7 +1193,7 @@ int main(void)
                 registry,
                 "@model toy\n"
                 "@type categorical\n"
-                "@geometry clements-hume\n"
+                "@geometry merkmal-default\n"
                 "grapheme Z consonant voiced velar stop\n"
             ),
             MK_ERR_DUPLICATE_SYSTEM,
@@ -1204,7 +1204,7 @@ int main(void)
                 registry,
                 "@model descriptive\n"
                 "@type categorical\n"
-                "@geometry clements-hume\n"
+                "@geometry merkmal-default\n"
                 "grapheme Z consonant voiced velar stop\n",
                 &why
             ),
@@ -1323,7 +1323,7 @@ int main(void)
                 "@format_version 1\n"
                 "@model mini-valued\n"
                 "@type valued\n"
-                "@geometry clements-hume\n"
+                "@geometry merkmal-default\n"
                 "@feature syllabic Root\n"
                 "@feature voice Laryngeal\n"
                 "@feature spreadGlottis Laryngeal\n"

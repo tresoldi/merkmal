@@ -1047,11 +1047,13 @@ static mk_status mk_parse_line(
         }
     } else if ((args = mk_directive_args(trimmed, "@geometry")) != NULL) {
         token = mk_next_token(&args);
-        if (token == NULL || mk_next_token(&args) != NULL || strcmp(token, "clements-hume") != 0) {
+        /* `clements-hume` is the geometry's earlier name, kept as an alias. */
+        if (token == NULL || mk_next_token(&args) != NULL ||
+            (strcmp(token, "merkmal-default") != 0 && strcmp(token, "clements-hume") != 0)) {
             mk_set_diagnostic(
                 diagnostic,
                 line_no,
-                "unsupported runtime geometry (only 'clements-hume' is compiled)",
+                "unsupported runtime geometry (only 'merkmal-default' is compiled)",
                 token == NULL ? "(missing)" : token
             );
             return MK_ERR_UNSUPPORTED_MODEL;

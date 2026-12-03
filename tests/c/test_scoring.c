@@ -90,7 +90,7 @@ static void check_runtime_model_selects_leaf(void)
     static const char model[] =
         "@model toy\n"
         "@type categorical\n"
-        "@geometry clements-hume\n"
+        "@geometry merkmal-default\n"
         "grapheme X consonant voiceless bilabial stop\n";
     mk_registry *registry = NULL;
     const mk_system *system = NULL;

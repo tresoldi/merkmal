@@ -116,9 +116,9 @@ def test_operation_fingerprint_includes_result_options() -> None:
 @requires_checkout
 def test_alternative_geometry_is_explicit_and_fingerprinted() -> None:
     geometry = merkmal.load_geometry(
-        Path(__file__).resolve().parents[2] / "data" / "geometries" / "deep-clements-hume.json"
+        Path(__file__).resolve().parents[2] / "data" / "geometries" / "merkmal-deep.json"
     )
-    assert geometry.name == "deep-clements-hume"
+    assert geometry.name == "merkmal-deep"
     assert len(geometry.digest) == 64
     assert merkmal.geometry_distance("p", "b", geometry=geometry, system="descriptive") > 0.0
     payload, digest = merkmal.operation_fingerprint(system="descriptive", geometry=geometry)
@@ -129,7 +129,7 @@ def test_alternative_geometry_is_explicit_and_fingerprinted() -> None:
 @requires_checkout
 def test_loaded_geometry_matches_native_leaf_scorer() -> None:
     geometry = merkmal.load_geometry(
-        Path(__file__).resolve().parents[2] / "data" / "geometries" / "clements-hume.json"
+        Path(__file__).resolve().parents[2] / "data" / "geometries" / "merkmal-default.json"
     )
     pairs = [
         ("p", "b"),
@@ -151,6 +151,7 @@ def test_loaded_geometry_matches_native_leaf_scorer() -> None:
         "segmental",
         "tone-only",
         "tone-heavy",
+        "balanced",
     )
     for left, right in pairs:
         fa = merkmal.get_features(left, system="descriptive")

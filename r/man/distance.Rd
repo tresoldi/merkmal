@@ -49,8 +49,8 @@ distance_matrix(
 
 \item{node_weights}{\code{NULL} for the default weights, or a preset:
 \code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"} or
-\code{"flat"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
+\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
 \item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
 systems.}

@@ -3,13 +3,14 @@
 The categorical systems are scored through a feature geometry: a tree of
 phonological nodes whose leaves, ordered scales and node groups turn the
 difference between two feature sets into a number in `[0, 1]`. The tree is
-defined in `data/geometries/clements-hume.json` and compiled into the library.
+defined in `data/geometries/merkmal-default.json` and compiled into the library.
 
 The tree is derived from the proposal of Clements and Hume (1995) but does not
-implement it. Its identity is `merkmal-clements-hume-inspired-v1`, and its
-`theory_fidelity` field is `inspired-by`. The name `clements-hume` is kept as a
-compatibility identifier: models declare `"default_geometry": "clements-hume"`,
-and runtime models select it with `@geometry clements-hume`. Clements and Hume
+implement it, and it is named `merkmal-default` for that reason: its
+`theory_fidelity` field is `inspired-by`. Models declare
+`"default_geometry": "merkmal-default"`, and runtime models select it with
+`@geometry merkmal-default`. Its names before 0.19.0, `clements-hume` and
+`merkmal-clements-hume-inspired-v1`, are accepted as deprecated aliases. Clements and Hume
 describe how features are organized, how they spread, and how complex and
 contour segments are represented; they propose no similarity measure and no
 cost of sound change. The numerical choices described here are this library's,
@@ -296,6 +297,15 @@ scale.
 | `tone-heavy` | `Tonal` × 2 |
 | `tone-only` | `Laryngeal`, `Manner`, `Place`, `TongueRoot` and `Prosodic` × 0; the `vocoid` leaf under `Root` is still scored |
 | `flat` | weight 1 for every dimension |
+| `balanced` | each top-level node × the reciprocal of the total base weight of its dimensions, so that every node, fully specified, weighs 1; the `vocoid` leaf keeps 0.8 |
+
+`balanced` asks whether the tree's distribution of weight matters: in the
+default weights a node with many dimensions (`Manner`, `Place`) outweighs one
+with few (`TongueRoot`), and `balanced` removes that difference while keeping
+the relative weights within each node. Its factors are derived from the tree
+by `geometry_balanced_preset` in `tools/generate_c_data.py` and stored in the
+geometry file like any other preset; `tools/validate_models.py` fails when the
+tree changes and they are not rederived.
 
 Because the distance is a weighted mean, a preset changes the share of the
 score that each node's differences take, not the scale of the score: under
@@ -356,7 +366,7 @@ would be a change of data with these consequences in view; none is made here.
 
 ## The deep variant
 
-`data/geometries/deep-clements-hume.json` is a deeper variant of the tree. It
+`data/geometries/merkmal-deep.json` is a deeper variant of the tree. It
 is not compiled into the C library. Python callers can load it with
 `merkmal.load_geometry(path)` and score already resolved feature sets with
 `merkmal.geometry_distance(...)`; this path is experimental and separate from

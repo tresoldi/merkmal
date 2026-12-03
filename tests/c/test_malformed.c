@@ -151,7 +151,7 @@ static int check_duplicate_grapheme_is_rejected(void)
 {
     enum { ROWS = 4000 };
     static const char header[] =
-        "@model dup\n@type categorical\n@geometry clements-hume\n";
+        "@model dup\n@type categorical\n@geometry merkmal-default\n";
     static const char row[] = "grapheme q%d consonant voiceless bilabial stop\n";
     mk_registry *registry = NULL;
     char *diagnostic = NULL;
@@ -316,7 +316,7 @@ static int check_format_version(void)
         char *diagnostic = NULL;
         mk_status status;
 
-        snprintf(model, sizeof(model), "%s@model versioned\n@type categorical\n@geometry clements-hume\n"
+        snprintf(model, sizeof(model), "%s@model versioned\n@type categorical\n@geometry merkmal-default\n"
                                        "grapheme X consonant voiceless bilabial stop\n",
                  versions[i].line);
         if (mk_registry_new_builtin(&registry) != MK_OK) {

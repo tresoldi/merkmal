@@ -83,8 +83,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Feature system for alignment and feature extraction (default: descriptive)",
     )
     parser.add_argument(
-        "--geometry", default="clements-hume",
-        help="Geometry for leaf feature enumeration (default: clements-hume)",
+        "--geometry", default="merkmal-default",
+        help="Geometry for leaf feature enumeration (default: merkmal-default)",
     )
     parser.add_argument(
         "--output", type=Path, default=None,

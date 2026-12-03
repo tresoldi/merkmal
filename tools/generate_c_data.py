@@ -452,8 +452,46 @@ def geometry_node_parents(tree: dict[str, object], parent: str = "") -> list[tup
     return result
 
 
+def geometry_balanced_preset(geometry: dict[str, object]) -> dict[str, float]:
+    """The `balanced` weight preset: one factor per top-level node of the tree.
+
+    Each factor is the reciprocal of the total base weight of the dimensions
+    the leaf scorer reads under that node (its leaves, its label-set nodes at
+    1/depth, and its ordered scales), so a node that is fully specified
+    contributes a total weight of 1 whatever its number of dimensions. The
+    major-class leaf, which hangs from the root, keeps its own weight. Stored in
+    the geometry file and checked against this by tools/validate_models.py.
+    """
+    tree = geometry["tree"]
+    assert isinstance(tree, dict)
+    parents = dict(geometry_node_parents(tree))
+    depths = dict(geometry_node_depths(tree))
+
+    def top(node: str) -> str | None:
+        while parents.get(node) and parents[node] != tree["name"]:
+            node = parents[node]
+        return node if parents.get(node) == tree["name"] else None
+
+    totals: dict[str, float] = {}
+    for _name, _pos, _neg, depth, parent, weight in geometry_leaves(tree):
+        t = top(parent)
+        if t is not None:
+            totals[t] = totals.get(t, 0.0) + (1.0 / depth if weight is None else weight)
+    feature_to_node = geometry.get("feature_to_node", {})
+    assert isinstance(feature_to_node, dict)
+    for node in sorted(set(feature_to_node.values())):
+        t = top(node)
+        if t is not None:
+            totals[t] = totals.get(t, 0.0) + 1.0 / depths[node]
+    for scale in geometry.get("ordinal_scales", []):
+        t = top(scale["node"])
+        if t is not None:
+            totals[t] = totals.get(t, 0.0) + float(scale["weight"])
+    return {node: float(f"{1.0 / total:.6g}") for node, total in sorted(totals.items())}
+
+
 def load_geometry() -> dict[str, object]:
-    return json.loads((ROOT / "data" / "geometries" / "clements-hume.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "data" / "geometries" / "merkmal-default.json").read_text(encoding="utf-8"))
 
 
 def load_diacritics() -> dict[str, object]:
@@ -1240,7 +1278,7 @@ def generate(output: Path, profile: str = "full") -> None:
     chunks.append(emit_geometry(geometry))
     chunks.append(
         "const char *const mki_fingerprint_geometry_sha256 = "
-        + c_string(sha256_file(ROOT / "data" / "geometries" / "clements-hume.json")) + ";"
+        + c_string(sha256_file(ROOT / "data" / "geometries" / "merkmal-default.json")) + ";"
     )
     chunks.append(
         "const char *const mki_fingerprint_diacritics_sha256 = "

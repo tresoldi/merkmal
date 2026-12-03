@@ -70,7 +70,7 @@ def test_a_tone_and_a_segment_are_not_compared() -> None:
         )
         assert why == "cross-tier", other
         assert coverage == 0.0, other
-        # The declared policy value, not a measurement: data/geometries/clements-hume.json
+        # The declared policy value, not a measurement: data/geometries/merkmal-default.json
         # carries it as `tier_policy.cross_tier_cost` so it is data, not a tree edit.
         assert score == 1.0, other
 

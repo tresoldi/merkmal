@@ -4791,32 +4791,41 @@ const mki_node_parent mki_geometry_node_parents[] = {
 const size_t mki_geometry_node_parent_count =
     sizeof(mki_geometry_node_parents) / sizeof(mki_geometry_node_parents[0]);
 
-static const mki_node_weight mk_geometry_weight_preset_1[] = {
-    {.node = "Length", .weight = 0},
+static const mki_node_weight mk_geometry_weight_preset_0[] = {
+    {.node = "Laryngeal", .weight = 0.19047600000000001},
+    {.node = "Manner", .weight = 0.11215},
+    {.node = "Place", .weight = 0.118577},
+    {.node = "Prosodic", .weight = 0.28571400000000002},
+    {.node = "Tonal", .weight = 0.37036999999999998},
+    {.node = "TongueRoot", .weight = 1},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_2[] = {
-    {.node = "Prosodic", .weight = 0},
+    {.node = "Length", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_3[] = {
-    {.node = "Secondary", .weight = 0},
+    {.node = "Prosodic", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_4[] = {
-    {.node = "Tonal", .weight = 0},
+    {.node = "Secondary", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_5[] = {
-    {.node = "Length", .weight = 0},
     {.node = "Tonal", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_6[] = {
-    {.node = "Tonal", .weight = 2},
+    {.node = "Length", .weight = 0},
+    {.node = "Tonal", .weight = 0},
 };
 
 static const mki_node_weight mk_geometry_weight_preset_7[] = {
+    {.node = "Tonal", .weight = 2},
+};
+
+static const mki_node_weight mk_geometry_weight_preset_8[] = {
     {.node = "Laryngeal", .weight = 0},
     {.node = "Manner", .weight = 0},
     {.node = "Place", .weight = 0},
@@ -4825,14 +4834,15 @@ static const mki_node_weight mk_geometry_weight_preset_7[] = {
 };
 
 const mki_node_weight_preset mki_geometry_weight_presets[] = {
+    {.name = "balanced", .weights = mk_geometry_weight_preset_0, .weight_count = 6, .flat = 0},
     {.name = "flat", .weights = NULL, .weight_count = 0, .flat = 1},
-    {.name = "ignore-length", .weights = mk_geometry_weight_preset_1, .weight_count = 1, .flat = 0},
-    {.name = "ignore-prosodic", .weights = mk_geometry_weight_preset_2, .weight_count = 1, .flat = 0},
-    {.name = "ignore-secondary", .weights = mk_geometry_weight_preset_3, .weight_count = 1, .flat = 0},
-    {.name = "ignore-tone", .weights = mk_geometry_weight_preset_4, .weight_count = 1, .flat = 0},
-    {.name = "segmental", .weights = mk_geometry_weight_preset_5, .weight_count = 2, .flat = 0},
-    {.name = "tone-heavy", .weights = mk_geometry_weight_preset_6, .weight_count = 1, .flat = 0},
-    {.name = "tone-only", .weights = mk_geometry_weight_preset_7, .weight_count = 5, .flat = 0},
+    {.name = "ignore-length", .weights = mk_geometry_weight_preset_2, .weight_count = 1, .flat = 0},
+    {.name = "ignore-prosodic", .weights = mk_geometry_weight_preset_3, .weight_count = 1, .flat = 0},
+    {.name = "ignore-secondary", .weights = mk_geometry_weight_preset_4, .weight_count = 1, .flat = 0},
+    {.name = "ignore-tone", .weights = mk_geometry_weight_preset_5, .weight_count = 1, .flat = 0},
+    {.name = "segmental", .weights = mk_geometry_weight_preset_6, .weight_count = 2, .flat = 0},
+    {.name = "tone-heavy", .weights = mk_geometry_weight_preset_7, .weight_count = 1, .flat = 0},
+    {.name = "tone-only", .weights = mk_geometry_weight_preset_8, .weight_count = 5, .flat = 0},
 };
 
 const size_t mki_geometry_weight_preset_count =
@@ -5803,7 +5813,7 @@ const mki_feature_path mki_geometry_feature_paths[] = {
 const size_t mki_geometry_feature_path_count =
     sizeof(mki_geometry_feature_paths) / sizeof(mki_geometry_feature_paths[0]);
 
-const char *const mki_fingerprint_geometry_sha256 = "8f2d0570f921b3aa3ac3a643ce67f7b7a3f2ca9b58724d6add45c8655009549c";
+const char *const mki_fingerprint_geometry_sha256 = "d934873c1eb8ec22708006bcc168e59a6e1757b3c6257cfc85eb375048b9ef37";
 const char *const mki_fingerprint_diacritics_sha256 = "ba1aa1635d1cee067d23db0adc7b540f95eaaf2ef97ba2b25ea5aa8d9c7e8142";
 
 static const char *const mk_geometry_ordinal_levels_0[] = {
@@ -16706,13 +16716,13 @@ static const mki_valued_effect phoible_valued_effects[] = {
 };
 
 const mki_builtin_system mki_builtin_systems[] = {
-    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "d45832d9c0dfaf4ce28444bc0b814f7cc59faccc5a8b6c362bc695f64a19aa3f", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "0d0078ff66245da98d2e44a5c1d3b7ec0e481e0cece53594282fc8c2cd8ebce7", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "pbase-hc", .version = "2.0.0", .model_sha256 = "e3c586ea82621516c3056dda1bfcde3a2c0f523ff2afc4ce085e8bb8f5c4fd44", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_HC_ENTRY_COUNT, .entry_graphemes = pbase_hc_entry_graphemes, .entry_feature_at = pbase_hc_entry_feature_at, .entry_feature_n = pbase_hc_entry_feature_n, .feature_ids = pbase_hc_feature_ids, .geometry_map = pbase_hc_geometry_map, .geometry_map_count = PBASE_HC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_hc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_hc_valued_effects, .valued_effect_count = 20},
-    {.name = "pbase-jfh", .version = "2.0.0", .model_sha256 = "c2c4d288c4702c2a9958f51952abdaa0df452fade5084ad02452e9937847d116", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_JFH_ENTRY_COUNT, .entry_graphemes = pbase_jfh_entry_graphemes, .entry_feature_at = pbase_jfh_entry_feature_at, .entry_feature_n = pbase_jfh_entry_feature_n, .feature_ids = pbase_jfh_feature_ids, .geometry_map = pbase_jfh_geometry_map, .geometry_map_count = PBASE_JFH_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_jfh_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_jfh_valued_effects, .valued_effect_count = 22},
-    {.name = "pbase-spe", .version = "2.0.0", .model_sha256 = "994e67e1837ea3b5da4c85d315c02e2d3af4cd24a7b1f40985b53bd1af4756bf", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_SPE_ENTRY_COUNT, .entry_graphemes = pbase_spe_entry_graphemes, .entry_feature_at = pbase_spe_entry_feature_at, .entry_feature_n = pbase_spe_entry_feature_n, .feature_ids = pbase_spe_feature_ids, .geometry_map = pbase_spe_geometry_map, .geometry_map_count = PBASE_SPE_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_spe_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_spe_valued_effects, .valued_effect_count = 20},
-    {.name = "pbase-uftc", .version = "2.0.0", .model_sha256 = "4db500b2d8f6236c54feff057bcf63ef775842df2de17c97dd22a8299ad267c3", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_UFTC_ENTRY_COUNT, .entry_graphemes = pbase_uftc_entry_graphemes, .entry_feature_at = pbase_uftc_entry_feature_at, .entry_feature_n = pbase_uftc_entry_feature_n, .feature_ids = pbase_uftc_feature_ids, .geometry_map = pbase_uftc_geometry_map, .geometry_map_count = PBASE_UFTC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_uftc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_uftc_valued_effects, .valued_effect_count = 23},
-    {.name = "phoible", .version = "3.0.0", .model_sha256 = "6d3e20949f9358b0869cfcd3a37f1f82b626671c55fafae5006578bafa52873c", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PHOIBLE_ENTRY_COUNT, .entry_graphemes = phoible_entry_graphemes, .entry_feature_at = phoible_entry_feature_at, .entry_feature_n = phoible_entry_feature_n, .feature_ids = phoible_feature_ids, .geometry_map = phoible_geometry_map, .geometry_map_count = PHOIBLE_GEOMETRY_MAP_COUNT, .dimension_weights = phoible_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = phoible_valued_effects, .valued_effect_count = 33},
+    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "4831467ab835ad19d3ad1157bdd6eabbc82483a1c49af630b11ffdfff3939cf4", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "f6e5546c599f9db9e6f12897d81357a6f980c6b82e51f17741c8dc1e84b05a45", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "pbase-hc", .version = "2.0.0", .model_sha256 = "54e8e569de6e8803ffc7907de7eec0e5021f73ad3f3e5cce0b0d4d4381cbf953", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_HC_ENTRY_COUNT, .entry_graphemes = pbase_hc_entry_graphemes, .entry_feature_at = pbase_hc_entry_feature_at, .entry_feature_n = pbase_hc_entry_feature_n, .feature_ids = pbase_hc_feature_ids, .geometry_map = pbase_hc_geometry_map, .geometry_map_count = PBASE_HC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_hc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_hc_valued_effects, .valued_effect_count = 20},
+    {.name = "pbase-jfh", .version = "2.0.0", .model_sha256 = "fab23475bfc452d38ed7498daa0de9bd26267ff9e0231fdaaf986f172eb1a7cf", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_JFH_ENTRY_COUNT, .entry_graphemes = pbase_jfh_entry_graphemes, .entry_feature_at = pbase_jfh_entry_feature_at, .entry_feature_n = pbase_jfh_entry_feature_n, .feature_ids = pbase_jfh_feature_ids, .geometry_map = pbase_jfh_geometry_map, .geometry_map_count = PBASE_JFH_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_jfh_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_jfh_valued_effects, .valued_effect_count = 22},
+    {.name = "pbase-spe", .version = "2.0.0", .model_sha256 = "292ee75d4e4fbe5e7437be8494a0fb3deaceb8d1942d72cb176f666614506635", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_SPE_ENTRY_COUNT, .entry_graphemes = pbase_spe_entry_graphemes, .entry_feature_at = pbase_spe_entry_feature_at, .entry_feature_n = pbase_spe_entry_feature_n, .feature_ids = pbase_spe_feature_ids, .geometry_map = pbase_spe_geometry_map, .geometry_map_count = PBASE_SPE_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_spe_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_spe_valued_effects, .valued_effect_count = 20},
+    {.name = "pbase-uftc", .version = "2.0.0", .model_sha256 = "bc035c953d09d747b7ffafa2f0ae97a57afb1546a584c67b09798bab43f0e0ae", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_UFTC_ENTRY_COUNT, .entry_graphemes = pbase_uftc_entry_graphemes, .entry_feature_at = pbase_uftc_entry_feature_at, .entry_feature_n = pbase_uftc_entry_feature_n, .feature_ids = pbase_uftc_feature_ids, .geometry_map = pbase_uftc_geometry_map, .geometry_map_count = PBASE_UFTC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_uftc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_uftc_valued_effects, .valued_effect_count = 23},
+    {.name = "phoible", .version = "3.0.0", .model_sha256 = "b4c9c771f4194b9a3d60d9999160c47a69f5c3dd7afe7889a3e19a3f09e9e888", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PHOIBLE_ENTRY_COUNT, .entry_graphemes = phoible_entry_graphemes, .entry_feature_at = phoible_entry_feature_at, .entry_feature_n = phoible_entry_feature_n, .feature_ids = phoible_feature_ids, .geometry_map = phoible_geometry_map, .geometry_map_count = PHOIBLE_GEOMETRY_MAP_COUNT, .dimension_weights = phoible_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = phoible_valued_effects, .valued_effect_count = 33},
 };
 
 const size_t mki_builtin_system_count =

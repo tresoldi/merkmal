@@ -148,7 +148,7 @@ comparisons is not.
 
 The cross-tier cost is part of the data, not of the code: it is
 `tier_policy.cross_tier_cost` in
-[`data/geometries/clements-hume.json`](../../data/geometries/clements-hume.json),
+[`data/geometries/merkmal-default.json`](../../data/geometries/merkmal-default.json),
 so a change to it is a versioned data change. Its value is 1.0, meaning
 incomparable. The reasons are given in the note beside it in that file: expert
 alignments never place a tone in the same column as a segment, the alignment
@@ -490,8 +490,9 @@ included, since that set is unbounded.
 
 `node_weights` may be `NULL` (the default weights) or one of the presets
 `"flat"`, `"ignore-length"`, `"ignore-prosodic"`, `"ignore-secondary"`,
-`"ignore-tone"`, `"segmental"`, `"tone-heavy"` and `"tone-only"`, defined in
-[`data/geometries/clements-hume.json`](../../data/geometries/clements-hume.json).
+`"ignore-tone"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` and `"balanced"`,
+defined in
+[`data/geometries/merkmal-default.json`](../../data/geometries/merkmal-default.json).
 An unknown preset returns `MK_ERR_INVALID_ARGUMENT`.
 
 In the categorical systems (among the built-in ones, `distinctive` and

@@ -15,7 +15,7 @@
     "classes.tsv": "0e89f4bfbc3d2479ab06bbef2546fac5ec38ba6b0391b05837e0e2b581ba4dca",
     "features.tsv": "e287e44cbdedcb0a2b25548de91dc3e12f785138657f23d1f867f166fc0e128e",
     "inventory.tsv": "539f2e2817e3c5806b2467be3ce252193c003b2c3e4763fa33aeb90822b553c6",
-    "model.json": "2bc3d301adf3bf35bd3bb4224df19f80738c3458abc86d901bca613742cd3adf"
+    "model.json": "4c28d70b60b0c539319950c2b6a9da1ddf1fa2c4c6b4ca30fcf90dcd1e572cd7"
   },
   "generator": "tools/generate_c_data.py"
 }

@@ -1,9 +1,17 @@
 {
   "schema_version": 1,
-  "name": "merkmal-clements-hume-inspired-v1",
+  "name": "merkmal-default",
   "version": "4.4.0",
   "description": "Merkmal's project-specific articulatory tree, inspired by Clements & Hume (1995) but not an implementation of that theory. See docs/method/geometry.md.",
   "weight_presets": {
+    "balanced": {
+      "Laryngeal": 0.190476,
+      "Manner": 0.11215,
+      "Place": 0.118577,
+      "Prosodic": 0.285714,
+      "Tonal": 0.37037,
+      "TongueRoot": 1.0
+    },
     "flat": "__flat__",
     "ignore-length": {
       "Length": 0.0
@@ -429,7 +437,8 @@
     ]
   },
   "compatibility_names": [
-    "clements-hume"
+    "clements-hume",
+    "merkmal-clements-hume-inspired-v1"
   ],
   "inspired_by": "Clements, G.N. & Hume, E.V. (1995). The internal organization of speech sounds.",
   "theory_fidelity": "inspired-by",

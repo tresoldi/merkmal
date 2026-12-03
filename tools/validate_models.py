@@ -86,8 +86,8 @@ def walk_geometry(node: dict, nodes: set[str], features: set[str], leaves: set[s
 
 
 def validate_geometry() -> None:
-    print("\n[Geometry: clements-hume.json]")
-    path = GEOM_DIR / "clements-hume.json"
+    print("\n[Geometry: merkmal-default.json]")
+    path = GEOM_DIR / "merkmal-default.json"
     if not path.exists():
         error(f"Missing {path}")
         return
@@ -520,7 +520,7 @@ def check_scalar_weight_agreement() -> None:
         sys.path.pop(0)
 
     geometry_obj = json.loads(
-        (ROOT / "data" / "geometries" / "clements-hume.json").read_text(encoding="utf-8")
+        (ROOT / "data" / "geometries" / "merkmal-default.json").read_text(encoding="utf-8")
     )
     # The depth convention also comes from the generator: `geometry_leaves`
     # counts from the root's children, not from the root, and a separate
@@ -584,6 +584,29 @@ def validate_cross_model_parity() -> None:
                 error(f"  descriptive vs distinctive: {len(diff)} differences")
 
 
+def check_balanced_preset() -> None:
+    """The `balanced` preset stored in the geometry is the one its tree implies.
+
+    It is data, like every preset, so that a change to it is a versioned data
+    change; the generator's `geometry_balanced_preset` says how it is derived,
+    and this check fails when the tree changes and the preset is not rederived.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import generate_c_data
+    finally:
+        sys.path.pop(0)
+    geometry = json.loads(
+        (ROOT / "data" / "geometries" / "merkmal-default.json").read_text(encoding="utf-8")
+    )
+    expected = generate_c_data.geometry_balanced_preset(geometry)
+    stored = geometry.get("weight_presets", {}).get("balanced")
+    if stored != expected:
+        error(f"weight preset 'balanced' is {stored!r}; the tree implies {expected!r}")
+    else:
+        ok("weight preset 'balanced' matches the tree")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -607,6 +630,7 @@ def main() -> None:
             validate_model(name)
         validate_cross_model_parity()
         check_scalar_weight_agreement()
+        check_balanced_preset()
 
     print("\n" + "=" * 60)
     if errors:

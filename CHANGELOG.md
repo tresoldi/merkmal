@@ -19,6 +19,15 @@ the commit history and in [docs/](docs/README.md).
   side, on both, and those compared, and the joint specification (both over
   either), alongside the existing coverage. See docs/guide/c-api.md,
   "Comparison detail and missing values".
+- The compiled geometry is named `merkmal-default` (file
+  `data/geometries/merkmal-default.json`): it is inspired by Clements and Hume
+  (1995) and does not implement their theory. `clements-hume` is accepted as a
+  deprecated alias in `@geometry` and `default_geometry`. The deeper variant is
+  `merkmal-deep`. Semantic fingerprints change, since the geometry's identity
+  and file are part of them; distances do not.
+- A `balanced` weight preset scales each top-level node of the geometry so
+  that, fully specified, every node weighs the same, whatever its number of
+  dimensions.
 
 ## 0.18.0 (2026-12-03)
 

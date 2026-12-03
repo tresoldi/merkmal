@@ -122,7 +122,7 @@ MK_API mk_status mk_registry_get_system(
  * docs/guide/runtime-model-format.md). The text is copied; it need not outlive the
  * call. A name already registered returns MK_ERR_DUPLICATE_SYSTEM, malformed
  * or invalid text MK_ERR_PARSE, and a model type or geometry other than
- * categorical or valued over clements-hume MK_ERR_UNSUPPORTED_MODEL. On any
+ * categorical or valued over merkmal-default MK_ERR_UNSUPPORTED_MODEL. On any
  * failure the registry is unchanged.
  *
  * Validation is strict unless the model says '@validation permissive': every
