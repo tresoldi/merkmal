@@ -266,7 +266,7 @@ static mk_status mk_score_resolved(
      * stops matching the two. Gold alignments never put them in one column.
      * See docs/guide/c-api.md, Distance with coverage. */
     if (mki_view_is_tone(mki_view_of(a)) != mki_view_is_tone(mki_view_of(b))) {
-        *out = mki_clements_hume_cross_tier_cost;
+        *out = mki_geometry_cross_tier_cost;
         if (composite != NULL) {
             *composite = true;
         }

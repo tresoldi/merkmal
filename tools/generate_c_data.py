@@ -809,7 +809,7 @@ def emit_tier_policy(geometry: dict[str, object]) -> str:
     policy = geometry.get("tier_policy", {})
     cost = float(policy.get("cross_tier_cost", 1.0))
     return (
-        "const double mki_clements_hume_cross_tier_cost = "
+        "const double mki_geometry_cross_tier_cost = "
         f"{cost:.17g};"
     )
 
@@ -833,7 +833,7 @@ def emit_cluster_policy(geometry: dict[str, object]) -> str:
         ("segment_share", 0.2),
     )
     return "\n".join(
-        f"const double mki_clements_hume_cluster_{name} = "
+        f"const double mki_geometry_cluster_{name} = "
         f"{float(policy.get(name, default)):.17g};"
         for name, default in fields
     )
@@ -849,7 +849,7 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     presets = geometry.get("weight_presets", {})
     lines: list[str] = []
 
-    lines.append("const mki_geometry_leaf mki_clements_hume_leaves[] = {")
+    lines.append("const mki_geometry_leaf mki_geometry_leaves[] = {")
     for name, positive, negative, depth, parent, weight in leaves:
         # A leaf's cost is its declared weight, or the reciprocal of its depth
         # where it declares none. Resolved here so the emitted field is the
@@ -867,12 +867,12 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_leaf_count =\n"
-        "    sizeof(mki_clements_hume_leaves) / sizeof(mki_clements_hume_leaves[0]);"
+        "const size_t mki_geometry_leaf_count =\n"
+        "    sizeof(mki_geometry_leaves) / sizeof(mki_geometry_leaves[0]);"
     )
     lines.append("")
 
-    lines.append("const mki_feature_node_map mki_clements_hume_feature_to_node[] = {")
+    lines.append("const mki_feature_node_map mki_geometry_feature_to_node[] = {")
     for feature, node in ftn:
         lines.append(
             "    " + c_struct("mki_feature_node_map", {
@@ -883,12 +883,12 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_feature_to_node_count =\n"
-        "    sizeof(mki_clements_hume_feature_to_node) / sizeof(mki_clements_hume_feature_to_node[0]);"
+        "const size_t mki_geometry_feature_to_node_count =\n"
+        "    sizeof(mki_geometry_feature_to_node) / sizeof(mki_geometry_feature_to_node[0]);"
     )
     lines.append("")
 
-    lines.append("const mki_node_depth mki_clements_hume_node_depths[] = {")
+    lines.append("const mki_node_depth mki_geometry_node_depths[] = {")
     for node, depth in node_depths:
         lines.append(
             "    " + c_struct("mki_node_depth", {
@@ -899,12 +899,12 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_node_depth_count =\n"
-        "    sizeof(mki_clements_hume_node_depths) / sizeof(mki_clements_hume_node_depths[0]);"
+        "const size_t mki_geometry_node_depth_count =\n"
+        "    sizeof(mki_geometry_node_depths) / sizeof(mki_geometry_node_depths[0]);"
     )
     lines.append("")
 
-    lines.append("const mki_node_parent mki_clements_hume_node_parents[] = {")
+    lines.append("const mki_node_parent mki_geometry_node_parents[] = {")
     for node, parent in node_parents:
         lines.append(
             "    " + c_struct("mki_node_parent", {
@@ -915,8 +915,8 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_node_parent_count =\n"
-        "    sizeof(mki_clements_hume_node_parents) / sizeof(mki_clements_hume_node_parents[0]);"
+        "const size_t mki_geometry_node_parent_count =\n"
+        "    sizeof(mki_geometry_node_parents) / sizeof(mki_geometry_node_parents[0]);"
     )
     lines.append("")
 
@@ -925,7 +925,7 @@ def emit_geometry(geometry: dict[str, object]) -> str:
         if value == "__flat__":
             preset_entries.append((preset_name, None, 0, 1))
             continue
-        weight_symbol = f"mk_clements_hume_weight_preset_{index}"
+        weight_symbol = f"mk_geometry_weight_preset_{index}"
         assert isinstance(value, dict)
         weights = sorted(value.items())
         lines.append(f"static const mki_node_weight {weight_symbol}[] = {{")
@@ -940,7 +940,7 @@ def emit_geometry(geometry: dict[str, object]) -> str:
         lines.append("")
         preset_entries.append((preset_name, weight_symbol, len(weights), 0))
 
-    lines.append("const mki_node_weight_preset mki_clements_hume_weight_presets[] = {")
+    lines.append("const mki_node_weight_preset mki_geometry_weight_presets[] = {")
     for preset_name, weight_symbol, weight_count, flat in preset_entries:
         weights_expr = weight_symbol if weight_symbol is not None else "NULL"
         lines.append(
@@ -954,32 +954,32 @@ def emit_geometry(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_weight_preset_count =\n"
-        "    sizeof(mki_clements_hume_weight_presets) / sizeof(mki_clements_hume_weight_presets[0]);"
+        "const size_t mki_geometry_weight_preset_count =\n"
+        "    sizeof(mki_geometry_weight_presets) / sizeof(mki_geometry_weight_presets[0]);"
     )
     lines.append("")
 
     for index, (_, path) in enumerate(feature_paths):
-        lines.append(f"static const char *const mk_clements_hume_feature_path_{index}[] = {{")
+        lines.append(f"static const char *const mk_geometry_feature_path_{index}[] = {{")
         for part in path:
             lines.append(f"    {c_string(part)},")
         lines.append("};")
         lines.append("")
 
-    lines.append("const mki_feature_path mki_clements_hume_feature_paths[] = {")
+    lines.append("const mki_feature_path mki_geometry_feature_paths[] = {")
     for index, (feature, path) in enumerate(feature_paths):
         lines.append(
             "    " + c_struct("mki_feature_path", {
                 "feature": c_string(feature),
-                "path": f"mk_clements_hume_feature_path_{index}",
+                "path": f"mk_geometry_feature_path_{index}",
                 "path_count": str(len(path)),
             }) + ","
         )
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_feature_path_count =\n"
-        "    sizeof(mki_clements_hume_feature_paths) / sizeof(mki_clements_hume_feature_paths[0]);"
+        "const size_t mki_geometry_feature_path_count =\n"
+        "    sizeof(mki_geometry_feature_paths) / sizeof(mki_geometry_feature_paths[0]);"
     )
     lines.append("")
     return "\n".join(lines)
@@ -1059,14 +1059,14 @@ def emit_ordinal_scales(geometry: dict[str, object]) -> str:
     lines: list[str] = []
 
     for index, scale in enumerate(scales):
-        symbol = f"mk_clements_hume_ordinal_levels_{index}"
+        symbol = f"mk_geometry_ordinal_levels_{index}"
         lines.append(f"static const char *const {symbol}[] = {{")
         for level in scale["levels"]:
             lines.append(f"    {c_string(str(level))},")
         lines.append("};")
         lines.append("")
 
-    lines.append("const mki_ordinal_scale mki_clements_hume_ordinal_scales[] = {")
+    lines.append("const mki_ordinal_scale mki_geometry_ordinal_scales[] = {")
     for index, scale in enumerate(scales):
         default = scale.get("default_level")
         default_expr = "MKI_ORDINAL_UNDEFINED" if default is None else str(int(default))
@@ -1074,7 +1074,7 @@ def emit_ordinal_scales(geometry: dict[str, object]) -> str:
             "    " + c_struct("mki_ordinal_scale", {
                 "name": c_string(str(scale["name"])),
                 "node": c_string(str(scale["node"])),
-                "levels": f"mk_clements_hume_ordinal_levels_{index}",
+                "levels": f"mk_geometry_ordinal_levels_{index}",
                 "level_count": str(len(scale["levels"])),
                 "default_level": str(default_expr),
                 "weight": f"{float(scale['weight']):.17g}",
@@ -1083,8 +1083,8 @@ def emit_ordinal_scales(geometry: dict[str, object]) -> str:
     lines.append("};")
     lines.append("")
     lines.append(
-        "const size_t mki_clements_hume_ordinal_scale_count =\n"
-        "    sizeof(mki_clements_hume_ordinal_scales) / sizeof(mki_clements_hume_ordinal_scales[0]);"
+        "const size_t mki_geometry_ordinal_scale_count =\n"
+        "    sizeof(mki_geometry_ordinal_scales) / sizeof(mki_geometry_ordinal_scales[0]);"
     )
     lines.append("")
     return "\n".join(lines)

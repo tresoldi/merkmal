@@ -68,19 +68,19 @@ static size_t mk_basis_count(const mki_builtin_system *builtin, mki_scorer_kind 
     if (scorer == MKI_SCORER_VALUED) {
         return builtin->geometry_map_count;
     }
-    n = scorer == MKI_SCORER_SCALAR ? builtin->scalar_dimension_count : mki_clements_hume_leaf_count;
-    n += mki_clements_hume_ordinal_scale_count;
+    n = scorer == MKI_SCORER_SCALAR ? builtin->scalar_dimension_count : mki_geometry_leaf_count;
+    n += mki_geometry_ordinal_scale_count;
     if (scorer == MKI_SCORER_LEAF) {
-        for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-            const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
+        for (i = 0; i < mki_geometry_feature_to_node_count; i++) {
+            const mki_feature_node_map *map = &mki_geometry_feature_to_node[i];
             int first = 1;
 
             if (!mki_is_node_group_feature(map->feature)) {
                 continue;
             }
             for (j = 0; j < i; j++) {
-                if (mki_is_node_group_feature(mki_clements_hume_feature_to_node[j].feature) &&
-                    mki_streq(mki_clements_hume_feature_to_node[j].node, map->node)) {
+                if (mki_is_node_group_feature(mki_geometry_feature_to_node[j].feature) &&
+                    mki_streq(mki_geometry_feature_to_node[j].node, map->node)) {
                     first = 0;
                     break;
                 }
@@ -152,8 +152,8 @@ mk_status mki_basis_build(const mki_builtin_system *builtin, mki_basis *out)
                 d->scalar = sd;
             }
         } else {
-            for (i = 0; i < mki_clements_hume_leaf_count; i++) {
-                const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
+            for (i = 0; i < mki_geometry_leaf_count; i++) {
+                const mki_geometry_leaf *leaf = &mki_geometry_leaves[i];
                 mki_dimension *d = &dims[n++];
 
                 d->kind = MKI_DIM_BINARY;
@@ -164,8 +164,8 @@ mk_status mki_basis_build(const mki_builtin_system *builtin, mki_basis *out)
                 d->leaf = leaf;
             }
         }
-        for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-            const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+        for (i = 0; i < mki_geometry_ordinal_scale_count; i++) {
+            const mki_ordinal_scale *scale = &mki_geometry_ordinal_scales[i];
             mki_dimension *d = &dims[n++];
 
             if (scale->level_count > 63) {
@@ -179,8 +179,8 @@ mk_status mki_basis_build(const mki_builtin_system *builtin, mki_basis *out)
             d->scale = scale;
         }
         if (scorer == MKI_SCORER_LEAF) {
-            for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-                const mki_feature_node_map *map = &mki_clements_hume_feature_to_node[i];
+            for (i = 0; i < mki_geometry_feature_to_node_count; i++) {
+                const mki_feature_node_map *map = &mki_geometry_feature_to_node[i];
                 mki_dimension *d;
 
                 if (!mki_is_node_group_feature(map->feature)) {
@@ -238,15 +238,15 @@ size_t mki_basis_segment_vector_width(const mki_builtin_system *builtin)
         return builtin->geometry_map_count;
     }
     if (scorer == MKI_SCORER_SCALAR) {
-        return builtin->scalar_dimension_count + mki_clements_hume_ordinal_scale_count;
+        return builtin->scalar_dimension_count + mki_geometry_ordinal_scale_count;
     }
     if (scorer != MKI_SCORER_LEAF) {
         return 0;
     }
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        if (mki_is_node_group_feature(mki_clements_hume_feature_to_node[i].feature)) {
+    for (i = 0; i < mki_geometry_feature_to_node_count; i++) {
+        if (mki_is_node_group_feature(mki_geometry_feature_to_node[i].feature)) {
             group_labels++;
         }
     }
-    return mki_clements_hume_leaf_count + mki_clements_hume_ordinal_scale_count + group_labels;
+    return mki_geometry_leaf_count + mki_geometry_ordinal_scale_count + group_labels;
 }

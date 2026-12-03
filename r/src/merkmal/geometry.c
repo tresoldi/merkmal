@@ -20,8 +20,8 @@ static bool mk_is_leaf_feature(const char *feature)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_leaf_count; i++) {
-        const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
+    for (i = 0; i < mki_geometry_leaf_count; i++) {
+        const mki_geometry_leaf *leaf = &mki_geometry_leaves[i];
         if ((leaf->positive[0] != '\0' && mki_streq(leaf->positive, feature)) ||
             (leaf->negative[0] != '\0' && mki_streq(leaf->negative, feature))) {
             return true;
@@ -34,9 +34,9 @@ static const char *mk_feature_node(const char *feature)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        if (mki_streq(mki_clements_hume_feature_to_node[i].feature, feature)) {
-            return mki_clements_hume_feature_to_node[i].node;
+    for (i = 0; i < mki_geometry_feature_to_node_count; i++) {
+        if (mki_streq(mki_geometry_feature_to_node[i].feature, feature)) {
+            return mki_geometry_feature_to_node[i].node;
         }
     }
     return NULL;
@@ -46,9 +46,9 @@ static const mki_feature_path *mk_find_feature_path(const char *feature)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_feature_path_count; i++) {
-        if (mki_streq(mki_clements_hume_feature_paths[i].feature, feature)) {
-            return &mki_clements_hume_feature_paths[i];
+    for (i = 0; i < mki_geometry_feature_path_count; i++) {
+        if (mki_streq(mki_geometry_feature_paths[i].feature, feature)) {
+            return &mki_geometry_feature_paths[i];
         }
     }
     return NULL;
@@ -59,8 +59,8 @@ static bool mk_is_ordinal_level_feature(const char *feature)
     size_t i;
     size_t j;
 
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+    for (i = 0; i < mki_geometry_ordinal_scale_count; i++) {
+        const mki_ordinal_scale *scale = &mki_geometry_ordinal_scales[i];
         for (j = 0; j < scale->level_count; j++) {
             if (mki_streq(scale->levels[j], feature)) {
                 return true;
@@ -84,8 +84,8 @@ bool mki_ordinal_conflict(
     size_t i;
     size_t j;
 
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+    for (i = 0; i < mki_geometry_ordinal_scale_count; i++) {
+        const mki_ordinal_scale *scale = &mki_geometry_ordinal_scales[i];
         const char *found = NULL;
 
         for (j = 0; j < scale->level_count; j++) {
@@ -181,9 +181,9 @@ static double mk_node_depth_value(const char *node)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_node_depth_count; i++) {
-        if (mki_streq(mki_clements_hume_node_depths[i].node, node)) {
-            return mki_clements_hume_node_depths[i].depth;
+    for (i = 0; i < mki_geometry_node_depth_count; i++) {
+        if (mki_streq(mki_geometry_node_depths[i].node, node)) {
+            return mki_geometry_node_depths[i].depth;
         }
     }
     return 2.0;
@@ -193,9 +193,9 @@ static const char *mk_geometry_node_parent(const char *node)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_node_parent_count; i++) {
-        if (mki_streq(mki_clements_hume_node_parents[i].node, node)) {
-            return mki_clements_hume_node_parents[i].parent;
+    for (i = 0; i < mki_geometry_node_parent_count; i++) {
+        if (mki_streq(mki_geometry_node_parents[i].node, node)) {
+            return mki_geometry_node_parents[i].parent;
         }
     }
     return "";
@@ -208,9 +208,9 @@ static const mki_node_weight_preset *mk_find_weight_preset(const char *name)
     if (name == NULL) {
         return NULL;
     }
-    for (i = 0; i < mki_clements_hume_weight_preset_count; i++) {
-        if (mki_streq(mki_clements_hume_weight_presets[i].name, name)) {
-            return &mki_clements_hume_weight_presets[i];
+    for (i = 0; i < mki_geometry_weight_preset_count; i++) {
+        if (mki_streq(mki_geometry_weight_presets[i].name, name)) {
+            return &mki_geometry_weight_presets[i];
         }
     }
     return NULL;
@@ -256,13 +256,13 @@ mk_status mk_weight_presets(mk_string_list **out)
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = NULL;
-    if (mki_clements_hume_weight_preset_count > sizeof(names) / sizeof(names[0])) {
+    if (mki_geometry_weight_preset_count > sizeof(names) / sizeof(names[0])) {
         return MK_ERR_OOM;
     }
-    for (i = 0; i < mki_clements_hume_weight_preset_count; i++) {
-        names[i] = mki_clements_hume_weight_presets[i].name;
+    for (i = 0; i < mki_geometry_weight_preset_count; i++) {
+        names[i] = mki_geometry_weight_presets[i].name;
     }
-    return mki_string_list_from_borrowed(names, mki_clements_hume_weight_preset_count, out);
+    return mki_string_list_from_borrowed(names, mki_geometry_weight_preset_count, out);
 }
 
 static double mk_direct_node_weight(
@@ -316,7 +316,7 @@ static double mk_dimension_weight(
 
 /* Finds or appends the group for `node`, without a bounds check. Groups are
  * made only for nodes mk_feature_node returns, so `groups` needs one slot per
- * distinct node in mki_clements_hume_feature_to_node; the 128 in mk_score_leaf
+ * distinct node in mki_geometry_feature_to_node; the 128 in mk_score_leaf
  * is far above what the compiled geometry has. */
 static mk_node_group *mk_get_group(
     mk_node_group *groups,
@@ -494,8 +494,8 @@ static void mk_accumulate_ordinal_scales(
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+    for (i = 0; i < mki_geometry_ordinal_scale_count; i++) {
+        const mki_ordinal_scale *scale = &mki_geometry_ordinal_scales[i];
         int level_a = mk_ordinal_level(a, scale);
         int level_b = mk_ordinal_level(b, scale);
         bool marked = mki_ordinal_marked(a, scale) || mki_ordinal_marked(b, scale);
@@ -617,15 +617,15 @@ static size_t mk_group_node_count(void)
     size_t j;
     size_t count = 0;
 
-    for (i = 0; i < mki_clements_hume_feature_to_node_count; i++) {
-        const mki_feature_node_map *entry = &mki_clements_hume_feature_to_node[i];
+    for (i = 0; i < mki_geometry_feature_to_node_count; i++) {
+        const mki_feature_node_map *entry = &mki_geometry_feature_to_node[i];
         bool seen = false;
 
         if (!mki_is_node_group_feature(entry->feature)) {
             continue;
         }
         for (j = 0; j < i; j++) {
-            const mki_feature_node_map *earlier = &mki_clements_hume_feature_to_node[j];
+            const mki_feature_node_map *earlier = &mki_geometry_feature_to_node[j];
             if (mki_is_node_group_feature(earlier->feature) && mki_streq(earlier->node, entry->node)) {
                 seen = true;
                 break;
@@ -676,7 +676,7 @@ static mk_status mk_score_scalar(
 
     mk_accumulate_ordinal_scales(a, b, preset, &t);
 
-    mk_score_end(&t, system->scalar_dimension_count + mki_clements_hume_ordinal_scale_count, out, detail);
+    mk_score_end(&t, system->scalar_dimension_count + mki_geometry_ordinal_scale_count, out, detail);
     if (coverage != NULL) {
         *coverage = mk_categorical_coverage(t.weight);
     }
@@ -708,8 +708,8 @@ static mk_status mk_score_leaf(
     }
 
     memset(&t, 0, sizeof(t));
-    for (i = 0; i < mki_clements_hume_leaf_count; i++) {
-        const mki_geometry_leaf *leaf = &mki_clements_hume_leaves[i];
+    for (i = 0; i < mki_geometry_leaf_count; i++) {
+        const mki_geometry_leaf *leaf = &mki_geometry_leaves[i];
         bool a_pos = leaf->positive[0] != '\0' && mki_view_has(a, leaf->positive);
         bool a_neg = leaf->negative[0] != '\0' && mki_view_has(a, leaf->negative);
         bool b_pos = leaf->positive[0] != '\0' && mki_view_has(b, leaf->positive);
@@ -767,7 +767,7 @@ static mk_status mk_score_leaf(
     mk_score_end(
         &t,
         detail != NULL
-            ? mki_clements_hume_leaf_count + mk_group_node_count() + mki_clements_hume_ordinal_scale_count
+            ? mki_geometry_leaf_count + mk_group_node_count() + mki_geometry_ordinal_scale_count
             : 0,
         out,
         detail

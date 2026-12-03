@@ -393,9 +393,9 @@ static bool mk_lookup_node_depth(const char *node, double *depth_out)
 {
     size_t i;
 
-    for (i = 0; i < mki_clements_hume_node_depth_count; i++) {
-        if (mki_streq(mki_clements_hume_node_depths[i].node, node)) {
-            *depth_out = mki_clements_hume_node_depths[i].depth;
+    for (i = 0; i < mki_geometry_node_depth_count; i++) {
+        if (mki_streq(mki_geometry_node_depths[i].node, node)) {
+            *depth_out = mki_geometry_node_depths[i].depth;
             return true;
         }
     }

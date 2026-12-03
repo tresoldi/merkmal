@@ -1221,8 +1221,8 @@ static mk_status mk_apply_place_modifier(
     if (target == NULL) {
         return MK_OK;
     }
-    for (i = 0; i < mki_clements_hume_ordinal_scale_count; i++) {
-        const mki_ordinal_scale *scale = &mki_clements_hume_ordinal_scales[i];
+    for (i = 0; i < mki_geometry_ordinal_scale_count; i++) {
+        const mki_ordinal_scale *scale = &mki_geometry_ordinal_scales[i];
         int on_scale = 0;
 
         for (j = 0; j < scale->level_count; j++) {
