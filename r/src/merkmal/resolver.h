@@ -96,6 +96,9 @@ typedef struct mki_resolution {
      * grapheme without its modifiers resolved; MKI_RESOLVED_NONE otherwise. The
      * tokenizer reads it to keep `tʃʰ` one segment because `tʃ` is one. */
     mki_resolution_path base_path;
+    /* Whether the source conventions were applied: the written form, without
+     * them, matched no row. Read by mk_system_reading. */
+    bool source_conventions;
     const char *grapheme;
     const char *const *features;
     size_t feature_count;

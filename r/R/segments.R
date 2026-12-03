@@ -22,6 +22,7 @@
 #' is_segment(c("tʰ", "pʰ1", "<?>"))
 #' get_features("tʰ")
 #' diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>"))
+#' reading(c("ʧ", "tˢ", "’w"))
 is_segment <- function(x, system = "descriptive", registry = NULL) {
   .Call(r_mk_is_segment, .registry_ptr(registry), system, .strings(x))
 }
@@ -47,6 +48,27 @@ diagnose <- function(x, system = "descriptive", registry = NULL) {
     valid_prefix = res[[2]], offset = res[[3]], offending = res[[4]],
     stringsAsFactors = FALSE
   )
+}
+
+#' @rdname is_segment
+#' @details `reading()` reports how each grapheme was read: `path` (an
+#'   inventory row, `"inventory"`, `"tie-stripped"` or `"affricate-retracted"`;
+#'   a synthesized reading, `"diacritics"`, `"vowel-cluster"`, `"complex"`,
+#'   `"consonant-cluster"` or `"tone"`; `"none"` for a refusal), `read_as`
+#'   (the spelling looked up), and, as list columns, `steps` (each
+#'   transformation as `"kind: description"`) and `kinds` (those that occur:
+#'   `"encoding"`, `"alias"`, `"policy"`, `"projection"`).
+#' @export
+reading <- function(x, system = "descriptive", registry = NULL) {
+  x <- .strings(x)
+  res <- .Call(r_mk_reading, .registry_ptr(registry), system, x)
+  out <- data.frame(
+    grapheme = x, status = res[[1]], ok = res[[1]] == "ok", path = res[[2]],
+    read_as = res[[3]], stringsAsFactors = FALSE
+  )
+  out$kinds <- res[[4]]
+  out$steps <- res[[5]]
+  out
 }
 
 #' Feature vectors

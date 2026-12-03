@@ -637,6 +637,85 @@ done:
     return result;
 }
 
+static PyObject *py_reading(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"grapheme", "system", "registry", NULL};
+    static const mk_reading_kind kinds[] = {
+        MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
+    };
+    PyObject *grapheme_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *grapheme = NULL;
+    const char *system_name = mk_default_system();
+    mk_registry *registry;
+    const mk_system *system;
+    mk_reading reading;
+    PyObject *steps = NULL;
+    PyObject *kind_list = NULL;
+    PyObject *result = NULL;
+    mk_status status;
+    size_t i;
+
+    (void)self;
+    memset(&reading, 0, sizeof(reading));
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O|OO:reading", keywords, &grapheme_obj, &system_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take(&bag, grapheme_obj, "grapheme", &grapheme) < 0 ||
+        py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "reading");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "reading");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_reading(system, grapheme, &reading);
+    if (status != MK_OK) {
+        status_error(status, "reading");
+        goto done;
+    }
+    steps = py_string_list_to_list(reading.steps);
+    kind_list = PyList_New(0);
+    if (steps == NULL || kind_list == NULL) {
+        goto done;
+    }
+    for (i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++) {
+        if (reading.kinds & (unsigned)kinds[i]) {
+            PyObject *name = PyUnicode_FromString(mk_reading_kind_string(kinds[i]));
+
+            if (name == NULL || PyList_Append(kind_list, name) < 0) {
+                Py_XDECREF(name);
+                goto done;
+            }
+            Py_DECREF(name);
+        }
+    }
+    result = Py_BuildValue(
+        "{s:s,s:O,s:s,s:z,s:O,s:O}",
+        "status", mk_status_string(reading.status),
+        "ok", reading.status == MK_OK ? Py_True : Py_False,
+        "path", reading.path,
+        "read_as", reading.read_as,
+        "kinds", kind_list,
+        "steps", steps
+    );
+
+done:
+    Py_XDECREF(steps);
+    Py_XDECREF(kind_list);
+    mk_reading_clear(&reading);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_vector_labels(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {"system", "registry", NULL};
@@ -1670,6 +1749,8 @@ static PyMethodDef methods[] = {
      "inventory(system=None, registry=None) -> list[str]"},
     {"diagnose", (PyCFunction)py_diagnose, METH_VARARGS | METH_KEYWORDS,
      "diagnose(grapheme, system=None, registry=None) -> dict"},
+    {"reading", (PyCFunction)py_reading, METH_VARARGS | METH_KEYWORDS,
+     "reading(grapheme, system=None, registry=None) -> dict"},
     {"compare", (PyCFunction)py_compare, METH_VARARGS | METH_KEYWORDS,
      "compare(a, b, system=None, node_weights=None, missing=None, registry=None)"
      " -> tuple"},

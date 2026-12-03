@@ -1,0 +1,11 @@
+test_that("reading() classifies each transformation", {
+  r <- reading(c("p", "ʧ", "tˢ", "’w", "nɔ"))
+  expect_equal(r$path, c("inventory", "inventory", "inventory", "diacritics", "none"))
+  expect_equal(r$read_as[1:4], c("p", "tʃ", "ts", "ˀw"))
+  expect_equal(r$kinds[[1]], character(0))
+  expect_equal(r$kinds[[2]], "encoding")
+  expect_equal(r$kinds[[3]], "alias")
+  expect_equal(r$kinds[[4]], "policy")
+  expect_false(r$ok[5])
+  expect_match(r$steps[[2]], "^encoding: ")
+})

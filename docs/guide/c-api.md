@@ -95,6 +95,58 @@ The library does not suggest a "nearest valid grapheme". An edit-distance
 search over the inventory would present a guess as an answer; the prefix is
 cheaper to compute and does not claim more than is known.
 
+## How a grapheme was read
+
+```c
+typedef struct mk_reading {
+    mk_status status;      /* as in mk_diagnosis */
+    unsigned kinds;        /* OR of mk_reading_kind */
+    const char *path;      /* static */
+    char *read_as;         /* owned */
+    mk_string_list *steps; /* owned */
+} mk_reading;
+
+mk_status mk_system_reading(const mk_system *system, const char *utf8_grapheme,
+                            mk_reading *out);
+void mk_reading_clear(mk_reading *reading);
+```
+
+Before a grapheme is scored it is normalized, looked up and, when no row
+matches, synthesized from its parts. `mk_system_reading` reports what happened:
+`path` says how it resolved (`inventory`, `tie-stripped` or
+`affricate-retracted` for an attested row; `diacritics`, `vowel-cluster`,
+`complex`, `consonant-cluster` or `tone` for a synthesized reading; `none` for
+a refusal), `read_as` is the spelling that was looked up, and `steps` lists
+every transformation on the way, each classified as one of four kinds:
+
+| kind | what it is | examples |
+| --- | --- | --- |
+| `encoding` | the same symbol written with other code points | `ǎ` decomposed; `ʧ` read as `tʃ`; `:` as `ː`; `ɡ` as `g`; `ε` as `ɛ` |
+| `alias` | another notation of the same segment, by a convention CLTS documents | the macron below as retraction (`a̱` as `a̠`); `tˢ` as `ts`; `ɫ` as `lˠ`; a tie bar removed to match a row; `tʃ` matched to a retracted row |
+| `policy` | a decision of this library about what a spelling means | an apostrophe before the letter as glottalization (`’w` as `ˀw`); the form after the last `/`; a leading stress mark dropped |
+| `projection` | information the system's scorer cannot read | a label of the reading that no dimension of the system compares, directly or through a class label derived from it |
+
+```
+ʧ    inventory     tʃ   encoding: 'ʧ' is read as 'tʃ'
+tˢ   inventory     ts   alias: 'tˢ' is read as 'ts'
+’w   diacritics    ˀw   policy: an apostrophe before the letter is read as glottalization (ˀ)
+ai   vowel-cluster ai   (none)
+```
+
+Encoding and alias steps do not change what is compared; policy steps do, and
+a user who disagrees with one should rewrite the input instead. A source
+convention applies only when the written form matches no row of the system, so
+the same grapheme can read differently in two systems: `tʃ` is a row of the
+categorical systems and an alias of the retracted row `t̠ʃ` in `phoible`.
+Projection is reported for single segments of the categorical systems. A
+valued system refuses a mark it has no effect for, so its readings report
+none; an effect on a feature the base row leaves without a value is not applied
+and is not reported.
+
+Python has `merkmal.reading(grapheme, system=None)`, returning a dict with the
+same fields and `kinds` as a list of names, and R has `reading()`, returning a
+data frame with `kinds` and `steps` as list columns.
+
 ## Distance with coverage
 
 ```c

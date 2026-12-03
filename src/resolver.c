@@ -2804,6 +2804,7 @@ mk_status mki_resolve(
         }
     }
 
+    out->source_conventions = true;
     status = mki_normalize_input_grapheme(utf8_grapheme, &normalized);
     if (status != MK_OK) {
         return status;

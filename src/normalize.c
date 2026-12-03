@@ -127,6 +127,65 @@ static const mki_decomposition mk_source_conventions[] = {
     {"ð̞", "ɹ̪"}
 };
 
+/* The kind of each entry above, in the same order: ENCODING where the two
+ * spellings are one symbol written with different code points (a ligature, a
+ * lookalike letter, an ASCII stand-in, a precomposed letter), ALIAS where they
+ * are two notations of one segment, by a convention CLTS documents. */
+static const mk_reading_kind mk_source_convention_kinds[] = {
+    MK_READING_ENCODING, /* ɡ */
+    MK_READING_ENCODING, /* ʣ */
+    MK_READING_ENCODING, /* ʤ */
+    MK_READING_ENCODING, /* ʥ */
+    MK_READING_ENCODING, /* ʦ */
+    MK_READING_ENCODING, /* ʧ */
+    MK_READING_ENCODING, /* ʨ */
+    MK_READING_ENCODING, /* ç */
+    MK_READING_ENCODING, /* ṛ */
+    MK_READING_ENCODING, /* ’ */
+    MK_READING_ENCODING, /* ' */
+    MK_READING_ENCODING, /* : */
+    MK_READING_ALIAS, /* macron below */
+    MK_READING_ALIAS, /* tie bar below */
+    MK_READING_ALIAS, /* tˢ */
+    MK_READING_ALIAS, /* dᶻ */
+    MK_READING_ALIAS, /* pᶠ */
+    MK_READING_ALIAS, /* bᵛ */
+    MK_READING_ALIAS, /* kˣ */
+    MK_READING_ALIAS, /* qᵡ */
+    MK_READING_ALIAS, /* ɫ */
+    MK_READING_ENCODING, /* ǝ */
+    MK_READING_ENCODING, /* ɚ */
+    MK_READING_ENCODING, /* ɝ */
+    MK_READING_ENCODING, /* ˁ */
+    MK_READING_ENCODING, /* ε */
+    MK_READING_ALIAS /* ð̞ */
+};
+
+/* Fails to compile when the two tables differ in length. */
+typedef char mk_source_convention_kinds_match[sizeof(mk_source_convention_kinds) / sizeof(mk_source_convention_kinds[0]) == sizeof(mk_source_conventions) / sizeof(mk_source_conventions[0]) ? 1 : -1];
+
+bool mki_source_convention(
+    size_t index,
+    const char **written,
+    const char **read,
+    mk_reading_kind *kind
+)
+{
+    if (index >= sizeof(mk_source_conventions) / sizeof(mk_source_conventions[0])) {
+        return false;
+    }
+    if (written != NULL) {
+        *written = mk_source_conventions[index].composed;
+    }
+    if (read != NULL) {
+        *read = mk_source_conventions[index].decomposed;
+    }
+    if (kind != NULL) {
+        *kind = mk_source_convention_kinds[index];
+    }
+    return true;
+}
+
 /* Decompose a token using the compiled table.
  *
  * `source_conventions` also applies the mappings above. Lookup wants them --
@@ -146,7 +205,8 @@ static const char *const mk_leading_apostrophes[] = {"’", "'", "ʼ"};
 static mk_status mk_decompose(
     const char *utf8_in,
     int source_conventions,
-    char **utf8_out
+    char **utf8_out,
+    mki_read_trace *trace
 )
 {
     const char *p = utf8_in;
@@ -165,6 +225,9 @@ static mk_status mk_decompose(
             if (status != MK_OK) {
                 return status;
             }
+            if (trace != NULL) {
+                trace->leading_apostrophe = true;
+            }
             p += n;
             break;
         }
@@ -178,10 +241,19 @@ static mk_status mk_decompose(
          * rejected while the NFD spelling of the same character is accepted,
          * and mk_normalize_grapheme (which returns NFC) would turn accepted
          * input into rejected input. */
+        if (rule != NULL && trace != NULL) {
+            trace->canonical = true;
+        }
         if (rule == NULL && source_conventions) {
             for (i = 0; i < sizeof(mk_source_conventions) / sizeof(mk_source_conventions[0]); i++) {
                 if (mki_has_prefix(p, mk_source_conventions[i].composed)) {
                     rule = &mk_source_conventions[i];
+                    if (trace != NULL) {
+                        if (trace->convention_count < MKI_READ_TRACE_MAX) {
+                            trace->conventions[trace->convention_count] = i;
+                        }
+                        trace->convention_count++;
+                    }
                     break;
                 }
             }
@@ -217,10 +289,14 @@ static mk_status mk_decompose(
         char *ordered = NULL;
 
         status = mki_unicode_reorder(tmp, &ordered);
-        free(tmp);
         if (status != MK_OK) {
+            free(tmp);
             return status;
         }
+        if (trace != NULL && strcmp(tmp, ordered) != 0) {
+            trace->canonical = true;
+        }
+        free(tmp);
         tmp = ordered;
     }
     *utf8_out = tmp;
@@ -239,7 +315,8 @@ mk_status mki_normalize_input_grapheme(
     return mk_decompose(
         mk_strip_leading_stress(mk_resolve_slash(utf8_in)),
         1,
-        utf8_out
+        utf8_out,
+        NULL
     );
 }
 
@@ -255,8 +332,31 @@ mk_status mki_normalize_input_grapheme_literal(
     return mk_decompose(
         mk_strip_leading_stress(mk_resolve_slash(utf8_in)),
         0,
-        utf8_out
+        utf8_out,
+        NULL
     );
+}
+
+mk_status mki_normalize_traced(
+    const char *utf8_in,
+    bool source_conventions,
+    char **utf8_out,
+    mki_read_trace *trace
+)
+{
+    const char *unslashed;
+    const char *unstressed;
+
+    if (utf8_in == NULL || utf8_out == NULL || trace == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *utf8_out = NULL;
+    memset(trace, 0, sizeof(*trace));
+    unslashed = mk_resolve_slash(utf8_in);
+    unstressed = mk_strip_leading_stress(unslashed);
+    trace->slash = unslashed != utf8_in;
+    trace->stress = unstressed != unslashed;
+    return mk_decompose(unstressed, source_conventions ? 1 : 0, utf8_out, trace);
 }
 
 mk_status mk_normalize_grapheme(
@@ -384,7 +484,7 @@ mk_status mki_segmentation_nfd(
      * from it. The source conventions are not applied here: a token is
      * reported as the caller wrote it. Full NFD follows, from the compiled
      * Unicode tables. */
-    status = mk_decompose(utf8_in, 0, &tmp);
+    status = mk_decompose(utf8_in, 0, &tmp, NULL);
     if (status != MK_OK) {
         return status;
     }

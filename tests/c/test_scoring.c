@@ -346,6 +346,76 @@ static void check_compare(mk_registry *registry)
     }
 }
 
+/* mk_system_reading: the path, the spelling looked up and the classified
+ * steps, on one case per kind. */
+static bool has_step(const mk_reading *r, const char *prefix)
+{
+    size_t i;
+
+    for (i = 0; i < mk_string_list_size(r->steps); i++) {
+        if (strncmp(mk_string_list_get(r->steps, i), prefix, strlen(prefix)) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void check_reading(mk_registry *registry)
+{
+    static const struct {
+        const char *grapheme;
+        unsigned kinds;
+        const char *path;
+        const char *read_as;
+        const char *step;
+    } cases[] = {
+        {"p", 0u, "inventory", "p", NULL},
+        {"ʧ", MK_READING_ENCODING, "inventory", "tʃ", "encoding: 'ʧ' is read as 'tʃ'"},
+        {"t͡ʃ", MK_READING_ALIAS, "tie-stripped", NULL, "alias: a tie bar is removed"},
+        {"tˢ", MK_READING_ALIAS, "inventory", "ts", "alias: 'tˢ' is read as 'ts'"},
+        {"’w", MK_READING_POLICY, "diacritics", "ˀw", "policy: an apostrophe"},
+        {"ˈp", MK_READING_POLICY, "inventory", "p", "policy: a leading stress mark"},
+        {"a/b", MK_READING_POLICY, "inventory", "b", "policy: the form after"},
+        {"ai", 0u, "vowel-cluster", "ai", NULL},
+    };
+    const mk_system *descriptive = NULL;
+    mk_reading r;
+    size_t i;
+
+    if (mk_registry_get_system(registry, "descriptive", &descriptive) != MK_OK) {
+        fail("reading", "no descriptive system");
+        return;
+    }
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        if (mk_system_reading(descriptive, cases[i].grapheme, &r) != MK_OK) {
+            fail(cases[i].grapheme, "reading status");
+            continue;
+        }
+        if (r.status != MK_OK || r.kinds != cases[i].kinds || strcmp(r.path, cases[i].path) != 0 ||
+            (cases[i].read_as != NULL && (r.read_as == NULL || strcmp(r.read_as, cases[i].read_as) != 0)) ||
+            (cases[i].step != NULL && !has_step(&r, cases[i].step)) ||
+            (cases[i].step == NULL && mk_string_list_size(r.steps) != 0)) {
+            fail(cases[i].grapheme, "reading differs from what was expected");
+        }
+        mk_reading_clear(&r);
+    }
+    if (mk_system_reading(descriptive, "nɔ", &r) != MK_OK || r.status != MK_ERR_UNKNOWN_GRAPHEME ||
+        strcmp(r.path, "none") != 0) {
+        fail("nɔ", "a refusal is reported in the status");
+    }
+    mk_reading_clear(&r);
+    mk_reading_clear(&r);
+    mk_reading_clear(NULL);
+    if (mk_system_reading(descriptive, NULL, &r) != MK_ERR_INVALID_ARGUMENT ||
+        mk_system_reading(descriptive, "p", NULL) != MK_ERR_INVALID_ARGUMENT) {
+        fail("reading", "NULL arguments");
+    }
+    if (strcmp(mk_reading_kind_string(MK_READING_PROJECTION), "projection") != 0 ||
+        strcmp(mk_reading_kind_string((mk_reading_kind)0), "unknown") != 0) {
+        fail("reading", "kind labels");
+    }
+}
+
 static void check_basis_consistency(const mk_registry *registry)
 {
     mk_string_list *systems = NULL;
@@ -416,6 +486,7 @@ int main(void)
     check_coverage(registry);
     check_basis_consistency(registry);
     check_compare(registry);
+    check_reading(registry);
 
     mk_registry_free(registry);
     if (failures > 0) {

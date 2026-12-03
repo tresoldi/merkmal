@@ -417,6 +417,59 @@ MK_API mk_status mk_system_diagnose(
     mk_diagnosis *out
 );
 
+/** The kinds of transformation a reading can apply, as bits of
+ * mk_reading.kinds. See docs/guide/c-api.md, How a grapheme was read. */
+typedef enum mk_reading_kind {
+    /** The same symbol written with other code points: canonical decomposition
+     *  or mark order, a ligature, a lookalike letter, an ASCII stand-in. */
+    MK_READING_ENCODING = 1u << 0,
+    /** Another notation of the same segment, by a documented convention: the
+     *  macron below for retraction, a tie bar removed, `tˢ` for `ts`. */
+    MK_READING_ALIAS = 1u << 1,
+    /** A decision of this library about what a spelling means: an apostrophe
+     *  before the letter as glottalization, the form after a slash, a dropped
+     *  stress mark. */
+    MK_READING_POLICY = 1u << 2,
+    /** Information the system's scorer cannot read: labels of the reading
+     *  that no dimension of the system compares. */
+    MK_READING_PROJECTION = 1u << 3
+} mk_reading_kind;
+
+/** How a grapheme was read: what was looked up, by which path, and every
+ * transformation on the way, classified.
+ *
+ * `status` is what resolving the grapheme returns, as in mk_diagnosis.
+ * `path` is a static string: "inventory" (a row, as written after
+ * normalization), "tie-stripped", "affricate-retracted", "vowel-cluster",
+ * "diacritics", "complex", "consonant-cluster", "tone", or "none" for a
+ * refusal. The three inventory paths are attested rows; the others are
+ * synthesized from parts. `read_as` is the spelling that was looked up (owned,
+ * NULL when normalization failed). `steps` lists the transformations in order,
+ * each as "kind: description" with kind one of "encoding", "alias", "policy",
+ * "projection"; `kinds` is the OR of their mk_reading_kind bits. */
+typedef struct mk_reading {
+    mk_status status;
+    unsigned kinds;
+    const char *path;
+    char *read_as;
+    mk_string_list *steps;
+} mk_reading;
+
+/** Fills `out`; release it with mk_reading_clear, on any status. A refused
+ * grapheme is reported in `out->status` with MK_OK returned. NULL arguments
+ * return MK_ERR_INVALID_ARGUMENT and a failed allocation MK_ERR_OOM. */
+MK_API mk_status mk_system_reading(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_reading *out
+);
+
+/** Frees what mk_system_reading allocated and zeroes the struct. NULL-safe. */
+MK_API void mk_reading_clear(mk_reading *reading);
+
+/** "encoding", "alias", "policy", "projection", or "unknown". */
+MK_API const char *mk_reading_kind_string(mk_reading_kind kind);
+
 /** Whether two segments were comparable at all, and if not, why not. */
 typedef enum mk_comparability {
     /** They share a tier and dimensions; the score means what it says. */

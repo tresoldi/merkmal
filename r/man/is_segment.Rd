@@ -4,6 +4,7 @@
 \alias{is_segment}
 \alias{get_features}
 \alias{diagnose}
+\alias{reading}
 \title{Reading segments}
 \usage{
 is_segment(x, system = "descriptive", registry = NULL)
@@ -11,6 +12,8 @@ is_segment(x, system = "descriptive", registry = NULL)
 get_features(x, system = "descriptive", registry = NULL)
 
 diagnose(x, system = "descriptive", registry = NULL)
+
+reading(x, system = "descriptive", registry = NULL)
 }
 \arguments{
 \item{x}{A character vector of graphemes, one segment each.}
@@ -38,9 +41,18 @@ and obsolete letters, a leading stress mark, the standardized side of a
 segments the table does not list (a base with diacritics or tones, a
 diphthong, an affricate without a tie bar, a cluster). A valued system
 derives a marked segment only if its own table shows what the mark does.
+
+\code{reading()} reports how each grapheme was read: \code{path} (an
+inventory row, \code{"inventory"}, \code{"tie-stripped"} or \code{"affricate-retracted"};
+a synthesized reading, \code{"diacritics"}, \code{"vowel-cluster"}, \code{"complex"},
+\code{"consonant-cluster"} or \code{"tone"}; \code{"none"} for a refusal), \code{read_as}
+(the spelling looked up), and, as list columns, \code{steps} (each
+transformation as \code{"kind: description"}) and \code{kinds} (those that occur:
+\code{"encoding"}, \code{"alias"}, \code{"policy"}, \code{"projection"}).
 }
 \examples{
 is_segment(c("tʰ", "pʰ1", "<?>"))
 get_features("tʰ")
 diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>"))
+reading(c("ʧ", "tˢ", "’w"))
 }

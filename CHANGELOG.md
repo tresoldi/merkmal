@@ -25,6 +25,11 @@ the commit history and in [docs/](docs/README.md).
   deprecated alias in `@geometry` and `default_geometry`. The deeper variant is
   `merkmal-deep`. Semantic fingerprints change, since the geometry's identity
   and file are part of them; distances do not.
+- `mk_system_reading` (C), `merkmal.reading` (Python) and `reading()` (R)
+  report how a grapheme was read: the path (an attested row or a synthesized
+  reading), the spelling looked up, and every transformation on the way,
+  classified as encoding, alias, policy or projection. See
+  docs/guide/c-api.md, "How a grapheme was read".
 - A `balanced` weight preset scales each top-level node of the geometry so
   that, fully specified, every node weighs the same, whatever its number of
   dimensions.

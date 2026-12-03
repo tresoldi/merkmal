@@ -53,6 +53,21 @@ DEFAULT_SYSTEM: str = _native.DEFAULT_SYSTEM
 # in. Kept for code that checks it. Key caches on UNICODE_VERSION instead.
 HAVE_UTF8PROC = True
 diagnose = _native.diagnose
+
+
+def reading(grapheme: str, *, system: str | None = None) -> dict[str, Any]:
+    """Return how ``grapheme`` was read in ``system``.
+
+    A dict with ``status`` and ``ok`` (as ``diagnose``), ``path`` (how it
+    resolved: ``"inventory"``, ``"tie-stripped"``, ``"affricate-retracted"``
+    for attested rows; ``"diacritics"``, ``"vowel-cluster"``, ``"complex"``,
+    ``"consonant-cluster"``, ``"tone"`` for synthesized readings; ``"none"``
+    for a refusal), ``read_as`` (the spelling looked up), ``steps`` (each
+    transformation as ``"kind: description"``) and ``kinds`` (the kinds that
+    occur among them: ``"encoding"``, ``"alias"``, ``"policy"``,
+    ``"projection"``).
+    """
+    return cast("dict[str, Any]", _native.reading(grapheme, system=system))
 distance = _native.distance
 
 
@@ -363,6 +378,13 @@ class Registry:
         return cast(
             "dict[str, Any]",
             _native.diagnose(grapheme, system=system, registry=self._handle),
+        )
+
+    def reading(self, grapheme: str, *, system: str | None = None) -> dict[str, Any]:
+        """Return how ``grapheme`` was read in ``system``; see ``merkmal.reading``."""
+        return cast(
+            "dict[str, Any]",
+            _native.reading(grapheme, system=system, registry=self._handle),
         )
 
     def distance(
@@ -762,6 +784,7 @@ __all__ = [
     "Registry",
     "__version__",
     "diagnose",
+    "reading",
     "distance",
     "distance_with_coverage",
     "feature_distance",

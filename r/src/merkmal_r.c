@@ -327,6 +327,71 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
     return out;
 }
 
+/* list(status, path, read_as, kinds, steps); kinds and steps are lists of
+ * character vectors, one per grapheme. */
+SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
+{
+    static const mk_reading_kind kinds[] = {
+        MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
+    };
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(x);
+    SEXP status = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP path = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP read_as = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP kind_col = PROTECT(Rf_allocVector(VECSXP, n));
+    SEXP step_col = PROTECT(Rf_allocVector(VECSXP, n));
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 5));
+    for (R_xlen_t i = 0; i < n; i++) {
+        mk_reading r;
+        mk_status rc;
+        size_t k;
+        size_t count = 0;
+        SEXP ks;
+        SEXP st;
+        if (STRING_ELT(x, i) == NA_STRING) {
+            SET_STRING_ELT(status, i, NA_STRING);
+            SET_STRING_ELT(path, i, NA_STRING);
+            SET_STRING_ELT(read_as, i, NA_STRING);
+            SET_VECTOR_ELT(kind_col, i, Rf_allocVector(STRSXP, 0));
+            SET_VECTOR_ELT(step_col, i, Rf_allocVector(STRSXP, 0));
+            continue;
+        }
+        rc = mk_system_reading(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &r);
+        if (rc != MK_OK) {
+            mk_reading_clear(&r);
+            fail_status(rc, "reading");
+        }
+        SET_STRING_ELT(status, i, status_label(r.status));
+        SET_STRING_ELT(path, i, Rf_mkChar(r.path));
+        SET_STRING_ELT(read_as, i, r.read_as != NULL ? mkutf8(r.read_as) : NA_STRING);
+        for (k = 0; k < sizeof(kinds) / sizeof(kinds[0]); k++) {
+            count += (r.kinds & (unsigned)kinds[k]) ? 1u : 0u;
+        }
+        ks = Rf_allocVector(STRSXP, (R_xlen_t)count);
+        SET_VECTOR_ELT(kind_col, i, ks);
+        count = 0;
+        for (k = 0; k < sizeof(kinds) / sizeof(kinds[0]); k++) {
+            if (r.kinds & (unsigned)kinds[k]) {
+                SET_STRING_ELT(ks, (R_xlen_t)count++, Rf_mkChar(mk_reading_kind_string(kinds[k])));
+            }
+        }
+        st = Rf_allocVector(STRSXP, (R_xlen_t)mk_string_list_size(r.steps));
+        SET_VECTOR_ELT(step_col, i, st);
+        for (k = 0; k < mk_string_list_size(r.steps); k++) {
+            SET_STRING_ELT(st, (R_xlen_t)k, mkutf8(mk_string_list_get(r.steps, k)));
+        }
+        mk_reading_clear(&r);
+    }
+    SET_VECTOR_ELT(out, 0, status);
+    SET_VECTOR_ELT(out, 1, path);
+    SET_VECTOR_ELT(out, 2, read_as);
+    SET_VECTOR_ELT(out, 3, kind_col);
+    SET_VECTOR_ELT(out, 4, step_col);
+    UNPROTECT(6);
+    return out;
+}
+
 /* The missing-value policy from an optional string; NULL is the system's own. */
 static mk_missing_policy missing_policy(SEXP missing)
 {

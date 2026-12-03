@@ -21,9 +21,15 @@
 
 #include "diagnose.h"
 
+#include "basis.h"
+#include "classes.h"
+#include "normalize.h"
 #include "resolver.h"
+#include "string_list.h"
 #include "strings.h"
 #include "utf8.h"
+
+#include <stdio.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -99,5 +105,306 @@ mk_status mk_system_diagnose(
             out->offending[step] = '\0';
         }
     }
+    return MK_OK;
+}
+
+/* How a grapheme was read. The trace is taken from the same normalization
+ * and resolution that scoring runs, not re-derived: mki_normalize_traced is
+ * the lookup normalization with a log, and the resolution reports whether the
+ * source conventions were needed and which path matched. */
+
+const char *mk_reading_kind_string(mk_reading_kind kind)
+{
+    switch (kind) {
+    case MK_READING_ENCODING:
+        return "encoding";
+    case MK_READING_ALIAS:
+        return "alias";
+    case MK_READING_POLICY:
+        return "policy";
+    case MK_READING_PROJECTION:
+        return "projection";
+    default:
+        return "unknown";
+    }
+}
+
+void mk_reading_clear(mk_reading *reading)
+{
+    if (reading == NULL) {
+        return;
+    }
+    mk_string_free(reading->read_as);
+    mk_string_list_free(reading->steps);
+    memset(reading, 0, sizeof(*reading));
+}
+
+typedef struct mk_step_log {
+    char **items;
+    size_t count;
+    size_t cap;
+    unsigned kinds;
+} mk_step_log;
+
+static mk_status mk_log_step(mk_step_log *log, mk_reading_kind kind, const char *text)
+{
+    char *line;
+    size_t n;
+
+    if (log->count == log->cap) {
+        size_t cap = log->cap == 0 ? 8 : log->cap * 2;
+        char **items = realloc(log->items, cap * sizeof(*items));
+
+        if (items == NULL) {
+            return MK_ERR_OOM;
+        }
+        log->items = items;
+        log->cap = cap;
+    }
+    n = strlen(mk_reading_kind_string(kind)) + 2 + strlen(text) + 1;
+    line = malloc(n);
+    if (line == NULL) {
+        return MK_ERR_OOM;
+    }
+    snprintf(line, n, "%s: %s", mk_reading_kind_string(kind), text);
+    log->items[log->count++] = line;
+    log->kinds |= (unsigned)kind;
+    return MK_OK;
+}
+
+static void mk_log_free(mk_step_log *log)
+{
+    size_t i;
+
+    for (i = 0; i < log->count; i++) {
+        free(log->items[i]);
+    }
+    free(log->items);
+    memset(log, 0, sizeof(*log));
+}
+
+static mk_status mk_log_trace(mk_step_log *log, const mki_read_trace *trace)
+{
+    mk_status status = MK_OK;
+    size_t i;
+
+    if (trace->slash) {
+        status = mk_log_step(log, MK_READING_POLICY, "the form after the last '/' is read");
+    }
+    if (status == MK_OK && trace->stress) {
+        status = mk_log_step(log, MK_READING_POLICY, "a leading stress mark is dropped");
+    }
+    if (status == MK_OK && trace->leading_apostrophe) {
+        status = mk_log_step(
+            log, MK_READING_POLICY, "an apostrophe before the letter is read as glottalization (ˀ)"
+        );
+    }
+    if (status == MK_OK && trace->canonical) {
+        status = mk_log_step(
+            log, MK_READING_ENCODING, "canonical decomposition and mark order (Unicode NFD)"
+        );
+    }
+    for (i = 0; status == MK_OK && i < trace->convention_count && i < MKI_READ_TRACE_MAX; i++) {
+        const char *written = NULL;
+        const char *read = NULL;
+        mk_reading_kind kind = MK_READING_ENCODING;
+        char text[96];
+
+        if (!mki_source_convention(trace->conventions[i], &written, &read, &kind)) {
+            continue;
+        }
+        if (read[0] == '\0') {
+            snprintf(text, sizeof(text), "'%s' is dropped", written);
+        } else {
+            snprintf(text, sizeof(text), "'%s' is read as '%s'", written, read);
+        }
+        status = mk_log_step(log, kind, text);
+    }
+    return status;
+}
+
+static bool mk_basis_reads(const mki_basis *basis, const char *label)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < basis->count; i++) {
+        const mki_dimension *d = &basis->dimensions[i];
+
+        switch (d->kind) {
+        case MKI_DIM_BINARY:
+            if (d->leaf != NULL &&
+                (mki_streq(d->leaf->positive, label) || mki_streq(d->leaf->negative, label))) {
+                return true;
+            }
+            if (d->scalar != NULL) {
+                for (j = 0; j < d->scalar->positive_count; j++) {
+                    if (mki_streq(d->scalar->positive[j], label)) {
+                        return true;
+                    }
+                }
+                for (j = 0; j < d->scalar->negative_count; j++) {
+                    if (mki_streq(d->scalar->negative[j], label)) {
+                        return true;
+                    }
+                }
+            }
+            break;
+        case MKI_DIM_ORDINAL:
+            for (j = 0; d->scale != NULL && j < d->scale->level_count; j++) {
+                if (mki_streq(d->scale->levels[j], label)) {
+                    return true;
+                }
+            }
+            break;
+        case MKI_DIM_GROUP:
+            for (j = 0; j < d->label_count; j++) {
+                if (mki_streq(d->labels[j], label)) {
+                    return true;
+                }
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+/* Whether `label` is carried by a class label it implies that the system
+ * reads: a source label such as `stop` or `consonant` is not compared itself,
+ * but `non-continuant` or `consonantal`, derived from it (classes.h), is, and
+ * the reading carries that. */
+static bool mk_carried_by_class(const mki_basis *basis, const mki_resolution *r, const char *label)
+{
+    static const char *const majors[] = {"consonant", "vowel"};
+    size_t m;
+
+    for (m = 0; m < sizeof(majors) / sizeof(majors[0]); m++) {
+        const char *with[2];
+        const char *added[MKI_MAX_CLASS_FEATURES];
+        size_t n;
+        size_t k;
+        size_t i;
+
+        with[0] = majors[m];
+        with[1] = label;
+        n = mki_class_features(with, mki_streq(label, majors[m]) ? 1 : 2, added);
+        for (k = 0; k < n; k++) {
+            if (!mk_basis_reads(basis, added[k])) {
+                continue;
+            }
+            for (i = 0; i < r->feature_count; i++) {
+                if (mki_streq(r->features[i], added[k])) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/* Labels of a single categorical segment that no dimension of the system
+ * reads, directly or through a class label it implies. A cluster's whole-segment labels (`diphthong`, positions) describe
+ * its parts, and a tone is on its own tier; neither is reported. */
+static mk_status mk_log_projection(mk_step_log *log, const mk_system *system, const mki_resolution *r)
+{
+    mki_basis basis;
+    mk_status status;
+    size_t i;
+    mki_scorer_kind scorer = mki_scorer_kind_of(system->builtin);
+
+    if ((scorer != MKI_SCORER_LEAF && scorer != MKI_SCORER_SCALAR) ||
+        mki_resolution_component_count(r) > 0 || mki_resolution_path_of(r) == MKI_RESOLVED_TONE) {
+        return MK_OK;
+    }
+    status = mki_basis_build(system->builtin, &basis);
+    if (status != MK_OK) {
+        return status;
+    }
+    for (i = 0; status == MK_OK && i < r->feature_count; i++) {
+        if (!mk_basis_reads(&basis, r->features[i]) &&
+            !mk_carried_by_class(&basis, r, r->features[i])) {
+            char text[96];
+
+            snprintf(text, sizeof(text), "'%s' is not compared by this system", r->features[i]);
+            status = mk_log_step(log, MK_READING_PROJECTION, text);
+        }
+    }
+    mki_basis_clear(&basis);
+    return status;
+}
+
+mk_status mk_system_reading(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_reading *out
+)
+{
+    mki_resolution resolution;
+    mki_read_trace trace;
+    mk_step_log log;
+    char *read_as = NULL;
+    mk_status status;
+    mk_status resolved;
+
+    if (out != NULL) {
+        memset(out, 0, sizeof(*out));
+    }
+    if (system == NULL || system->builtin == NULL || utf8_grapheme == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    out->path = mki_resolution_path_name(MKI_RESOLVED_NONE);
+    memset(&log, 0, sizeof(log));
+
+    resolved = mki_resolve(system, utf8_grapheme, &resolution);
+    if (resolved == MK_ERR_OOM) {
+        return MK_ERR_OOM;
+    }
+    out->status = resolved;
+
+    /* The normalization the resolver used last: the written form, or the form
+     * with the source conventions when the written one matched nothing. A
+     * refusal is traced as the resolver last tried it. */
+    status = mki_normalize_traced(
+        utf8_grapheme,
+        resolved != MK_OK || resolution.source_conventions,
+        &read_as,
+        &trace
+    );
+    if (status == MK_OK) {
+        status = mk_log_trace(&log, &trace);
+    } else if (status != MK_ERR_OOM && resolved != MK_OK) {
+        status = MK_OK;
+    }
+    if (status == MK_OK && resolved == MK_OK) {
+        mki_resolution_path path = mki_resolution_path_of(&resolution);
+
+        out->path = mki_resolution_path_name(path);
+        if (path == MKI_RESOLVED_TIE_STRIPPED) {
+            status = mk_log_step(&log, MK_READING_ALIAS, "a tie bar is removed to match a row");
+        } else if (path == MKI_RESOLVED_AFFRICATE_RETRACTED) {
+            status = mk_log_step(
+                &log, MK_READING_ALIAS, "the affricate is matched to its retracted row (tʃ as t̠ʃ)"
+            );
+        }
+        if (status == MK_OK) {
+            status = mk_log_projection(&log, system, &resolution);
+        }
+    }
+    if (resolved == MK_OK) {
+        mki_resolution_clear(&resolution);
+    }
+    if (status == MK_OK) {
+        status = mki_string_list_adopt(log.items, log.count, &out->steps);
+    }
+    if (status != MK_OK) {
+        mk_log_free(&log);
+        mk_string_free(read_as);
+        memset(out, 0, sizeof(*out));
+        return status;
+    }
+    out->kinds = log.kinds;
+    out->read_as = read_as;
     return MK_OK;
 }
