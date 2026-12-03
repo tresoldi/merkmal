@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "name": "deep-clements-hume",
+  "name": "merkmal-deep",
   "version": "1.0.0",
-  "description": "Deeper variant of Clements & Hume (1995) feature geometry with 4 effective depth levels",
+  "description": "A deeper variant of merkmal-default with 4 effective depth levels, closer to the node structure of Clements & Hume (1995)",
   "reference": "Clements, G.N. & Hume, E.V. (1995). The internal organization of speech sounds.",
   "weight_presets": {
     "ignore-tone": {

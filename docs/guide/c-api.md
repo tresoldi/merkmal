@@ -95,6 +95,58 @@ The library does not suggest a "nearest valid grapheme". An edit-distance
 search over the inventory would present a guess as an answer; the prefix is
 cheaper to compute and does not claim more than is known.
 
+## How a grapheme was read
+
+```c
+typedef struct mk_reading {
+    mk_status status;      /* as in mk_diagnosis */
+    unsigned kinds;        /* OR of mk_reading_kind */
+    const char *path;      /* static */
+    char *read_as;         /* owned */
+    mk_string_list *steps; /* owned */
+} mk_reading;
+
+mk_status mk_system_reading(const mk_system *system, const char *utf8_grapheme,
+                            mk_reading *out);
+void mk_reading_clear(mk_reading *reading);
+```
+
+Before a grapheme is scored it is normalized, looked up and, when no row
+matches, synthesized from its parts. `mk_system_reading` reports what happened:
+`path` says how it resolved (`inventory`, `tie-stripped` or
+`affricate-retracted` for an attested row; `diacritics`, `vowel-cluster`,
+`complex`, `consonant-cluster` or `tone` for a synthesized reading; `none` for
+a refusal), `read_as` is the spelling that was looked up, and `steps` lists
+every transformation on the way, each classified as one of four kinds:
+
+| kind | what it is | examples |
+| --- | --- | --- |
+| `encoding` | the same symbol written with other code points | `ǎ` decomposed; `ʧ` read as `tʃ`; `:` as `ː`; `ɡ` as `g`; `ε` as `ɛ` |
+| `alias` | another notation of the same segment, by a convention CLTS documents | the macron below as retraction (`a̱` as `a̠`); `tˢ` as `ts`; `ɫ` as `lˠ`; a tie bar removed to match a row; `tʃ` matched to a retracted row |
+| `policy` | a decision of this library about what a spelling means | an apostrophe before the letter as glottalization (`’w` as `ˀw`); the form after the last `/`; a leading stress mark dropped |
+| `projection` | information the system's scorer cannot read | a label of the reading that no dimension of the system compares, directly or through a class label derived from it |
+
+```
+ʧ    inventory     tʃ   encoding: 'ʧ' is read as 'tʃ'
+tˢ   inventory     ts   alias: 'tˢ' is read as 'ts'
+’w   diacritics    ˀw   policy: an apostrophe before the letter is read as glottalization (ˀ)
+ai   vowel-cluster ai   (none)
+```
+
+Encoding and alias steps do not change what is compared; policy steps do, and
+a user who disagrees with one should rewrite the input instead. A source
+convention applies only when the written form matches no row of the system, so
+the same grapheme can read differently in two systems: `tʃ` is a row of the
+categorical systems and an alias of the retracted row `t̠ʃ` in `phoible`.
+Projection is reported for single segments of the categorical systems. A
+valued system refuses a mark it has no effect for, so its readings report
+none; an effect on a feature the base row leaves without a value is not applied
+and is not reported.
+
+Python has `merkmal.reading(grapheme, system=None)`, returning a dict with the
+same fields and `kinds` as a list of names, and R has `reading()`, returning a
+data frame with `kinds` and `steps` as list columns.
+
 ## Distance with coverage
 
 ```c
@@ -148,7 +200,7 @@ comparisons is not.
 
 The cross-tier cost is part of the data, not of the code: it is
 `tier_policy.cross_tier_cost` in
-[`data/geometries/clements-hume.json`](../../data/geometries/clements-hume.json),
+[`data/geometries/merkmal-default.json`](../../data/geometries/merkmal-default.json),
 so a change to it is a versioned data change. Its value is 1.0, meaning
 incomparable. The reasons are given in the note beside it in that file: expert
 alignments never place a tone in the same column as a segment, the alignment
@@ -156,6 +208,74 @@ sweep in `bench/sweep_tone_distance.py` does not distinguish costs above about
 0.7 from refusing to compare, and a cost computed through the geometry would
 depend on how many features the other segment has rather than on any property
 of tone.
+
+## Comparison detail and missing values
+
+```c
+typedef enum mk_missing_policy {
+    MK_MISSING_SYSTEM = 0, MK_MISSING_JOINT, MK_MISSING_HALF, MK_MISSING_FULL
+} mk_missing_policy;
+
+typedef struct mk_score_options {
+    const char *node_weights;     /* NULL for the default weights */
+    mk_missing_policy missing;    /* MK_MISSING_SYSTEM for the system's own rule */
+} mk_score_options;
+
+mk_status mk_system_segment_compare(const mk_system *system,
+                                    const char *utf8_a, const char *utf8_b,
+                                    const mk_score_options *options,
+                                    mk_comparison_detail *out);
+```
+
+A distance is a ratio: the weighted differences over the weight of the
+dimensions compared. `mk_system_segment_compare` returns both terms with the
+counts they rest on, so that a caller can see what a score was computed from,
+and lets the caller choose how a dimension with a value on one side only (a
+missing value) is scored. `options` may be NULL for the defaults, under which
+`out->distance`, `out->coverage` and `out->why` are exactly what
+`mk_system_segment_distance_ex` returns.
+
+| policy | label | a dimension with a value on one side only |
+| --- | --- | --- |
+| `MK_MISSING_SYSTEM` | `system` | the system's own rule: categorical systems charge half the weight of a binary dimension (one pole against neither) and the full weight of a privative leaf or a node group; valued systems do not compare it |
+| `MK_MISSING_JOINT` | `joint` | not compared: only dimensions both segments specify enter the ratio |
+| `MK_MISSING_HALF` | `half` | half its weight |
+| `MK_MISSING_FULL` | `full` | its full weight |
+
+An ordered scale (vowel height, tone level) that does not apply to one of the
+two segments is never compared, under any policy, and is not counted as
+specified on one side: a consonant has no vowel height, and the major class
+already carries that difference. Abstract segments keep unknown values open and
+report bounds instead; they ignore the policy.
+`mk_missing_policy_string` and `mk_missing_policy_from_string` convert between
+a policy and its label.
+
+`mk_comparison_detail` holds:
+
+| field | meaning |
+| --- | --- |
+| `distance` | the score, `numerator / denominator` for a pair of single segments |
+| `numerator`, `denominator` | the weighted differences and the weight of the dimensions compared |
+| `dimensions_declared` | the dimensions the system's scorer can read (as many as an abstract segment of the system has columns) |
+| `dimensions_either` | those with a value on at least one side |
+| `dimensions_both` | those with a value on both sides |
+| `dimensions_compared` | those in the denominator: `dimensions_both` under `joint`, `dimensions_either` under `half` and `full` |
+| `joint_specification` | `dimensions_both / dimensions_either`: how much of what the two segments specify is specified by both |
+| `coverage`, `why` | as in `mk_system_segment_distance_ex` |
+| `composite` | true for a cluster, a cross-tier pair or an abstract segment, whose score combines several comparisons; the terms and counts are then 0 |
+
+The three shares answer different questions. `coverage` (`dimensions_both`
+over the system's declared dimensions, for the valued systems) says how much of
+the system a comparison reached; `joint_specification` says how much of what
+the segments themselves specify both of them specify; `dimensions_compared`
+over `dimensions_either` says how much of that the score rests on, which is
+what the policy changes. In `phoible`, `p` against itself has coverage 27/38
+and joint specification 1.
+
+The Python binding exposes the same as `merkmal.compare(a, b, system=None,
+node_weights=None, missing=None)`, returning a `SegmentComparison`, and takes
+`missing=` in `merkmal.distance`; R has `compare()` and a `missing` argument in
+`distance()`, `distance_with_coverage()` and `distance_matrix()`.
 
 ## Feature vectors
 
@@ -280,6 +400,57 @@ into bundles (`MK_ERR_UNSUPPORTED_MODEL`). The cell grammar and semantics are
 described in [docs/method/abstract-segments.md](../method/abstract-segments.md).
 A bundle borrows its system and must be freed before the registry.
 
+## Candidate sets
+
+```c
+typedef struct mk_candidate_comparison {
+    double minimum, maximum, mean;
+    size_t argmin_a, argmin_b, argmax_a, argmax_b;
+    size_t pairs;
+} mk_candidate_comparison;
+
+mk_status mk_candidates_new(const mk_system *system, const char *const *utf8_graphemes,
+                            size_t count, mk_candidates **out, size_t *failed_index);
+void mk_candidates_free(mk_candidates *candidates);
+size_t mk_candidates_size(const mk_candidates *candidates);
+const char *mk_candidates_get(const mk_candidates *candidates, size_t index);
+mk_status mk_candidates_compare_segment(const mk_candidates *candidates, const char *utf8_segment,
+                                        const mk_score_options *options,
+                                        mk_candidate_comparison *out);
+mk_status mk_candidates_compare(const mk_candidates *a, const mk_candidates *b,
+                                const mk_score_options *options,
+                                mk_candidate_comparison *out);
+```
+
+A candidate set is a finite list of segments a position may stand for: the
+reflexes a reconstruction allows, the alternatives of an uncertain
+transcription, or the realizations of an archiphoneme such as a homorganic
+nasal. Where an abstract segment keeps a value open and bounds the distance
+over every completion, a candidate set bounds it over the listed segments only:
+its `minimum` and `maximum` are attained by actual candidates, named by the
+`argmin_*` and `argmax_*` indexes, and are never wider than the bounds of the
+abstract segment that covers the same list. `mean` is the unweighted mean over
+the `pairs` compared.
+
+Every candidate must resolve in the system; `mk_candidates_new` returns the
+status of the first that does not, with its index in `*failed_index`. A
+repeated candidate is kept once, in first-seen order. Comparisons go through
+`mk_system_segment_compare`, so `options` selects the weights and the
+missing-value policy as there. Two sets compared with `mk_candidates_compare`
+must belong to the same system. A set borrows its system and must be freed
+before the registry.
+
+In the descriptive system, the nasals {m, n, ŋ} against `p` range from 0.5
+(`m`) to 0.683 (`ŋ`); the abstract nasal covering all three, with place left
+open, bounds the same comparison at 0.5 to 0.711, because it also admits
+places none of the candidates has.
+
+Python has `merkmal.CandidateSet(graphemes, system=None, registry=None)`,
+whose `compare(other, node_weights=None, missing=None)` takes a segment or
+another set and returns a `CandidateComparison` (minimum, maximum, mean,
+nearest and farthest pair, pairs). R has `compare_candidates(candidates,
+other, other_is_set = FALSE, ...)`.
+
 ## Status codes
 
 `mk_status` values are:
@@ -329,9 +500,9 @@ const char *mk_status_string(mk_status status);
 
 ```c
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 18
+#define MK_VERSION_MINOR 19
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.18.0"
+#define MK_VERSION_STRING "0.19.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */
@@ -422,8 +593,9 @@ included, since that set is unbounded.
 
 `node_weights` may be `NULL` (the default weights) or one of the presets
 `"flat"`, `"ignore-length"`, `"ignore-prosodic"`, `"ignore-secondary"`,
-`"ignore-tone"`, `"segmental"`, `"tone-heavy"` and `"tone-only"`, defined in
-[`data/geometries/clements-hume.json`](../../data/geometries/clements-hume.json).
+`"ignore-tone"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` and `"balanced"`,
+defined in
+[`data/geometries/merkmal-default.json`](../../data/geometries/merkmal-default.json).
 An unknown preset returns `MK_ERR_INVALID_ARGUMENT`.
 
 In the categorical systems (among the built-in ones, `distinctive` and

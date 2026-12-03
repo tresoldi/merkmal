@@ -5,7 +5,7 @@
   "type": "valued",
   "description": "PHOIBLE binary features (38 dimensions)",
   "license": "CC-BY-SA-3.0",
-  "default_geometry": "clements-hume",
+  "default_geometry": "merkmal-default",
   "state_symbols": {
     "+": 1.0,
     "-": -1.0,

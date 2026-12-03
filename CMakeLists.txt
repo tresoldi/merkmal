@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(merkmal
-    VERSION 0.18.0
+    VERSION 0.19.0
     DESCRIPTION "C99 phonological feature library"
     LANGUAGES C
 )
@@ -62,6 +62,7 @@ set(MERKMAL_SOURCES
     src/array.c
     src/basis.c
     src/bundle.c
+    src/candidates.c
     src/classes.c
     src/cluster.c
     src/diagnose.c

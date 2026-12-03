@@ -3,24 +3,43 @@
 \name{distance}
 \alias{distance}
 \alias{distance_with_coverage}
+\alias{compare}
 \alias{distance_matrix}
 \title{Distances between segments}
 \usage{
-distance(a, b, system = "descriptive", node_weights = NULL, registry = NULL)
+distance(
+  a,
+  b,
+  system = "descriptive",
+  node_weights = NULL,
+  registry = NULL,
+  missing = NULL
+)
 
 distance_with_coverage(
   a,
   b,
   system = "descriptive",
   node_weights = NULL,
-  registry = NULL
+  registry = NULL,
+  missing = NULL
+)
+
+compare(
+  a,
+  b,
+  system = "descriptive",
+  node_weights = NULL,
+  registry = NULL,
+  missing = NULL
 )
 
 distance_matrix(
   x,
   system = "descriptive",
   node_weights = NULL,
-  registry = NULL
+  registry = NULL,
+  missing = NULL
 )
 }
 \arguments{
@@ -30,11 +49,17 @@ distance_matrix(
 
 \item{node_weights}{\code{NULL} for the default weights, or a preset:
 \code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"} or
-\code{"flat"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
+\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
 \item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
 systems.}
+
+\item{missing}{How a dimension with a value on one side only is scored:
+\code{NULL} or \code{"system"} for the system's own rule (half the weight of a
+binary dimension and the full weight of a privative one or a node group
+in the categorical systems; not compared in the valued ones), \code{"joint"}
+(not compared), \code{"half"} or \code{"full"} (half or all of its weight).}
 
 \item{x}{A character vector of graphemes.}
 }
@@ -59,11 +84,22 @@ segment defines, scored through a declared feature geometry. It is not a
 metric in the valued systems, and it measures phonetic dissimilarity under a
 description, not the probability of a sound change. Values are not on a
 common scale across systems; compare orders of distances within a system.
+
+\code{compare()} returns, per pair, the distance with the terms it is
+the ratio of (\code{numerator}, \code{denominator}) and the dimension counts it
+rests on: \code{dimensions_declared} (what the system's scorer can read),
+\code{dimensions_either} (with a value on at least one side),
+\code{dimensions_both} (on both) and \code{dimensions_compared} (in the
+denominator, which depends on \code{missing}); \code{joint_specification} is
+\code{dimensions_both / dimensions_either}. \code{composite} is \code{TRUE} for a
+cluster, a cross-tier pair or an abstract segment, whose score combines
+several comparisons; its terms and counts are then 0.
 }
 \examples{
 distance("p", c("b", "t", "a"))
 distance("p", "b", system = "phoible")
 distance_with_coverage("ai", "au", system = "phoible")
+compare("p", "a", missing = "joint")
 d <- distance_matrix(c("p", "b", "t", "d", "a"))
 hclust(as.dist(d))
 }

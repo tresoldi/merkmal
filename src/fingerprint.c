@@ -351,7 +351,7 @@ mk_status mki_system_semantic_fingerprint(
     if (status == MK_OK)
         status = mk_append_pair(&payload, &length, &capacity, "scorer", scorer);
     if (status == MK_OK)
-        status = mk_append_pair(&payload, &length, &capacity, "geometry", "merkmal-clements-hume-inspired-v1");
+        status = mk_append_pair(&payload, &length, &capacity, "geometry", "merkmal-default");
     if (status == MK_OK)
         status = mk_append_pair(&payload, &length, &capacity, "geometry_sha256", mki_fingerprint_geometry_sha256);
     if (status == MK_OK)

@@ -86,17 +86,17 @@ static void check_parts_carry_features(const mk_system *system)
 /* The five numbers are the geometry file's, not a tree edit's. */
 static void check_policy_is_data(void)
 {
-    if (!(fabs(mki_clements_hume_cluster_nucleus_share - 0.7) < 1e-12) ||
-        !(fabs(mki_clements_hume_cluster_offglide_share - 0.3) < 1e-12) ||
-        !(fabs(mki_clements_hume_cluster_length_penalty - 0.15) < 1e-12) ||
-        !(fabs(mki_clements_hume_cluster_component_share - 0.8) < 1e-12) ||
-        !(fabs(mki_clements_hume_cluster_segment_share - 0.2) < 1e-12)) {
+    if (!(fabs(mki_geometry_cluster_nucleus_share - 0.7) < 1e-12) ||
+        !(fabs(mki_geometry_cluster_offglide_share - 0.3) < 1e-12) ||
+        !(fabs(mki_geometry_cluster_length_penalty - 0.15) < 1e-12) ||
+        !(fabs(mki_geometry_cluster_component_share - 0.8) < 1e-12) ||
+        !(fabs(mki_geometry_cluster_segment_share - 0.2) < 1e-12)) {
         fail("cluster policy", "the compiled shares are not the declared ones");
     }
-    if (fabs(mki_clements_hume_cluster_component_share + mki_clements_hume_cluster_segment_share - 1.0) > 1e-12) {
+    if (fabs(mki_geometry_cluster_component_share + mki_geometry_cluster_segment_share - 1.0) > 1e-12) {
         fail("cluster policy", "component and segment shares do not sum to 1");
     }
-    if (fabs(mki_clements_hume_cluster_nucleus_share + mki_clements_hume_cluster_offglide_share - 1.0) > 1e-12) {
+    if (fabs(mki_geometry_cluster_nucleus_share + mki_geometry_cluster_offglide_share - 1.0) > 1e-12) {
         fail("cluster policy", "nucleus and offglide shares do not sum to 1");
     }
 }

@@ -35,7 +35,7 @@ order:
 | `system`, `system_kind` | The system and its declared kind |
 | `model_version`, `model_sha256` | The model version and a hash of its source files, or of the canonical inventory of a runtime model |
 | `scorer` | The scorer the system uses (`leaf`, `scalar` or `valued`) |
-| `geometry`, `geometry_sha256` | The geometry's identity and a hash of `data/geometries/clements-hume.json` |
+| `geometry`, `geometry_sha256` | The geometry's identity and a hash of `data/geometries/merkmal-default.json` |
 | `diacritics_sha256` | A hash of the diacritic data, `data/diacritics/ipa-clts.json` |
 | `resolver_policy` | The resolver and normalization policy (`ipa-resolver-v1`) |
 | `tone_policy` | The Chao tone grammar (`chao-tone-v1`) |

@@ -327,64 +327,182 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
     return out;
 }
 
-/* Pairwise over equal-length a and b (recycled in R).
- * list(distance, coverage, comparability, status) */
-SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights)
+/* list(status, path, read_as, kinds, steps); kinds and steps are lists of
+ * character vectors, one per grapheme. */
+SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
 {
+    static const mk_reading_kind kinds[] = {
+        MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
+    };
     const mk_system *sys = get_system(reg, system);
-    const char *preset = optional_string(weights, "node_weights");
+    R_xlen_t n = XLENGTH(x);
+    SEXP status = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP path = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP read_as = PROTECT(Rf_allocVector(STRSXP, n));
+    SEXP kind_col = PROTECT(Rf_allocVector(VECSXP, n));
+    SEXP step_col = PROTECT(Rf_allocVector(VECSXP, n));
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 5));
+    for (R_xlen_t i = 0; i < n; i++) {
+        mk_reading r;
+        mk_status rc;
+        size_t k;
+        size_t count = 0;
+        SEXP ks;
+        SEXP st;
+        if (STRING_ELT(x, i) == NA_STRING) {
+            SET_STRING_ELT(status, i, NA_STRING);
+            SET_STRING_ELT(path, i, NA_STRING);
+            SET_STRING_ELT(read_as, i, NA_STRING);
+            SET_VECTOR_ELT(kind_col, i, Rf_allocVector(STRSXP, 0));
+            SET_VECTOR_ELT(step_col, i, Rf_allocVector(STRSXP, 0));
+            continue;
+        }
+        rc = mk_system_reading(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &r);
+        if (rc != MK_OK) {
+            mk_reading_clear(&r);
+            fail_status(rc, "reading");
+        }
+        SET_STRING_ELT(status, i, status_label(r.status));
+        SET_STRING_ELT(path, i, Rf_mkChar(r.path));
+        SET_STRING_ELT(read_as, i, r.read_as != NULL ? mkutf8(r.read_as) : NA_STRING);
+        for (k = 0; k < sizeof(kinds) / sizeof(kinds[0]); k++) {
+            count += (r.kinds & (unsigned)kinds[k]) ? 1u : 0u;
+        }
+        ks = Rf_allocVector(STRSXP, (R_xlen_t)count);
+        SET_VECTOR_ELT(kind_col, i, ks);
+        count = 0;
+        for (k = 0; k < sizeof(kinds) / sizeof(kinds[0]); k++) {
+            if (r.kinds & (unsigned)kinds[k]) {
+                SET_STRING_ELT(ks, (R_xlen_t)count++, Rf_mkChar(mk_reading_kind_string(kinds[k])));
+            }
+        }
+        st = Rf_allocVector(STRSXP, (R_xlen_t)mk_string_list_size(r.steps));
+        SET_VECTOR_ELT(step_col, i, st);
+        for (k = 0; k < mk_string_list_size(r.steps); k++) {
+            SET_STRING_ELT(st, (R_xlen_t)k, mkutf8(mk_string_list_get(r.steps, k)));
+        }
+        mk_reading_clear(&r);
+    }
+    SET_VECTOR_ELT(out, 0, status);
+    SET_VECTOR_ELT(out, 1, path);
+    SET_VECTOR_ELT(out, 2, read_as);
+    SET_VECTOR_ELT(out, 3, kind_col);
+    SET_VECTOR_ELT(out, 4, step_col);
+    UNPROTECT(6);
+    return out;
+}
+
+/* The missing-value policy from an optional string; NULL is the system's own. */
+static mk_missing_policy missing_policy(SEXP missing)
+{
+    const char *label = optional_string(missing, "missing");
+    mk_missing_policy policy = MK_MISSING_SYSTEM;
+
+    if (label != NULL && mk_missing_policy_from_string(label, &policy) != MK_OK) {
+        Rf_error("merkmal: unknown missing-value policy '%s' (system, joint, half, full)", label);
+    }
+    return policy;
+}
+
+/* Pairwise over equal-length a and b (recycled in R). list(distance, coverage,
+ * comparability, status, numerator, denominator, dimensions_declared,
+ * dimensions_either, dimensions_both, dimensions_compared,
+ * joint_specification, composite) */
+SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP missing)
+{
+    static const char *const names[] = {
+        "distance",
+        "coverage",
+        "comparability",
+        "status",
+        "numerator",
+        "denominator",
+        "dimensions_declared",
+        "dimensions_either",
+        "dimensions_both",
+        "dimensions_compared",
+        "joint_specification",
+        "composite",
+    };
+    const mk_system *sys = get_system(reg, system);
+    mk_score_options options;
     R_xlen_t n = XLENGTH(a);
-    SEXP dist;
-    SEXP cov;
-    SEXP cmp;
-    SEXP st;
     SEXP out;
-    if (preset != NULL && !mk_weight_preset_valid(preset)) {
-        Rf_error("merkmal: unknown weight preset '%s'", preset);
+    SEXP col[12];
+    int k;
+
+    options.node_weights = optional_string(weights, "node_weights");
+    options.missing = missing_policy(missing);
+    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
+        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
     }
     if (XLENGTH(b) != n) {
         Rf_error("merkmal: a and b must have the same length");
     }
-    dist = PROTECT(Rf_allocVector(REALSXP, n));
-    cov = PROTECT(Rf_allocVector(REALSXP, n));
-    cmp = PROTECT(Rf_allocVector(STRSXP, n));
-    st = PROTECT(Rf_allocVector(STRSXP, n));
-    out = PROTECT(Rf_allocVector(VECSXP, 4));
-    for (R_xlen_t i = 0; i < n; i++) {
-        double d = 0.0;
-        double c = 0.0;
-        mk_comparability why = MK_CMP_OK;
-        mk_status status;
-        if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
-            REAL(dist)
-            [i] = NA_REAL;
-            REAL(cov)
-            [i] = NA_REAL;
-            SET_STRING_ELT(cmp, i, NA_STRING);
-            SET_STRING_ELT(st, i, NA_STRING);
-            continue;
-        }
-        status = mk_system_segment_distance_ex(sys, Rf_translateCharUTF8(STRING_ELT(a, i)), Rf_translateCharUTF8(STRING_ELT(b, i)), preset, &d, &c, &why);
-        REAL(dist)
-        [i] = status == MK_OK ? d : NA_REAL;
-        REAL(cov)
-        [i] = status == MK_OK ? c : NA_REAL;
-        SET_STRING_ELT(cmp, i, status == MK_OK ? Rf_mkChar(mk_comparability_string(why)) : NA_STRING);
-        SET_STRING_ELT(st, i, status_label(status));
+    out = PROTECT(Rf_allocVector(VECSXP, 12));
+    for (k = 0; k < 12; k++) {
+        SEXPTYPE type = (k == 2 || k == 3) ? STRSXP : (k >= 6 && k <= 9) ? INTSXP
+            : k == 11                                                    ? LGLSXP
+                                                                         : REALSXP;
+        col[k] = Rf_allocVector(type, n);
+        SET_VECTOR_ELT(out, k, col[k]);
     }
-    SET_VECTOR_ELT(out, 0, dist);
-    SET_VECTOR_ELT(out, 1, cov);
-    SET_VECTOR_ELT(out, 2, cmp);
-    SET_VECTOR_ELT(out, 3, st);
-    UNPROTECT(5);
+    {
+        SEXP nm = PROTECT(Rf_allocVector(STRSXP, 12));
+        for (k = 0; k < 12; k++) {
+            SET_STRING_ELT(nm, k, Rf_mkChar(names[k]));
+        }
+        Rf_setAttrib(out, R_NamesSymbol, nm);
+        UNPROTECT(1);
+    }
+    for (R_xlen_t i = 0; i < n; i++) {
+        mk_comparison_detail d;
+        mk_status status = MK_OK;
+        bool ok;
+
+        memset(&d, 0, sizeof d);
+        if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
+            ok = false;
+            SET_STRING_ELT(col[3], i, NA_STRING);
+        } else {
+            status = mk_system_segment_compare(
+                sys, Rf_translateCharUTF8(STRING_ELT(a, i)), Rf_translateCharUTF8(STRING_ELT(b, i)), &options, &d
+            );
+            ok = status == MK_OK;
+            SET_STRING_ELT(col[3], i, status_label(status));
+        }
+        REAL(col[0])
+        [i] = ok ? d.distance : NA_REAL;
+        REAL(col[1])
+        [i] = ok ? d.coverage : NA_REAL;
+        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.why)) : NA_STRING);
+        REAL(col[4])
+        [i] = ok ? d.numerator : NA_REAL;
+        REAL(col[5])
+        [i] = ok ? d.denominator : NA_REAL;
+        INTEGER(col[6])
+        [i] = ok ? (int)d.dimensions_declared : NA_INTEGER;
+        INTEGER(col[7])
+        [i] = ok ? (int)d.dimensions_either : NA_INTEGER;
+        INTEGER(col[8])
+        [i] = ok ? (int)d.dimensions_both : NA_INTEGER;
+        INTEGER(col[9])
+        [i] = ok ? (int)d.dimensions_compared : NA_INTEGER;
+        REAL(col[10])
+        [i] = ok ? d.joint_specification : NA_REAL;
+        LOGICAL(col[11])
+        [i] = ok ? (int)d.composite : NA_LOGICAL;
+    }
+    UNPROTECT(1);
     return out;
 }
 
 /* Every pair of x, as a symmetric matrix. list(matrix, status per grapheme) */
-SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
+SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP missing)
 {
     const mk_system *sys = get_system(reg, system);
     const char *preset = optional_string(weights, "node_weights");
+    mk_score_options options;
     R_xlen_t n = XLENGTH(x);
     if (preset != NULL && !mk_weight_preset_valid(preset)) {
         Rf_error("merkmal: unknown weight preset '%s'", preset);
@@ -392,6 +510,8 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
     if (n > INT_MAX) {
         Rf_error("merkmal: input exceeds R matrix row limit");
     }
+    options.node_weights = preset;
+    options.missing = missing_policy(missing);
     SEXP m = PROTECT(Rf_allocMatrix(REALSXP, (int)n, (int)n));
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
@@ -418,12 +538,11 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
             double d = NA_REAL;
             if (STRING_ELT(st, i) != NA_STRING && STRING_ELT(st, j) != NA_STRING &&
                 strcmp(CHAR(STRING_ELT(st, i)), "ok") == 0 && strcmp(CHAR(STRING_ELT(st, j)), "ok") == 0) {
-                mk_status status = mk_system_segment_distance_with_weights(
-                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), preset, &d
+                mk_comparison_detail detail;
+                mk_status status = mk_system_segment_compare(
+                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), &options, &detail
                 );
-                if (status != MK_OK) {
-                    d = NA_REAL;
-                }
+                d = status == MK_OK ? detail.distance : NA_REAL;
             }
             v[i + j * n] = d;
             v[j + i * n] = d;
@@ -920,5 +1039,105 @@ SEXP r_mk_sha256(SEXP x)
     }
     out = Rf_mkString(digest);
     mk_string_free(digest);
+    return out;
+}
+
+/* A candidate set from a character vector, or an R error naming the first
+ * candidate the system cannot read. */
+static mk_candidates *r_candidates_new(const mk_system *sys, SEXP x, const char *what)
+{
+    R_xlen_t n = XLENGTH(x);
+    const char **items;
+    mk_candidates *set = NULL;
+    size_t failed = 0;
+    mk_status rc;
+
+    if (n == 0) {
+        Rf_error("merkmal: %s: no candidates", what);
+    }
+    items = (const char **)R_alloc((size_t)n, sizeof(*items));
+    for (R_xlen_t i = 0; i < n; i++) {
+        if (STRING_ELT(x, i) == NA_STRING) {
+            Rf_error("merkmal: %s: NA candidate", what);
+        }
+        items[i] = Rf_translateCharUTF8(STRING_ELT(x, i));
+    }
+    rc = mk_candidates_new(sys, items, (size_t)n, &set, &failed);
+    if (rc != MK_OK) {
+        if (rc != MK_ERR_OOM && (R_xlen_t)failed < n) {
+            Rf_error("merkmal: %s: candidate '%s': %s", what, items[failed], mk_status_string(rc));
+        }
+        fail_status(rc, what);
+    }
+    return set;
+}
+
+/* list(minimum, maximum, mean, nearest_a, nearest_b, farthest_a, farthest_b,
+ * pairs, candidates). `other` is a character vector: one segment when
+ * `as_set` is FALSE, a second candidate set otherwise. */
+SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_set, SEXP weights, SEXP missing)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_score_options options;
+    mk_candidates *a;
+    mk_candidates *b = NULL;
+    mk_candidate_comparison c;
+    mk_status rc;
+    SEXP out;
+    SEXP cands;
+    const char *seg;
+
+    options.node_weights = optional_string(weights, "node_weights");
+    options.missing = missing_policy(missing);
+    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
+        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
+    }
+    if (XLENGTH(other) < 1 || STRING_ELT(other, 0) == NA_STRING) {
+        Rf_error("merkmal: other must be a segment or candidates");
+    }
+    seg = Rf_translateCharUTF8(STRING_ELT(other, 0));
+    a = r_candidates_new(sys, x, "candidates");
+    if (Rf_asLogical(as_set) == TRUE) {
+        size_t failed = 0;
+        R_xlen_t n = XLENGTH(other);
+        const char **items = (const char **)R_alloc((size_t)n, sizeof(*items));
+
+        for (R_xlen_t i = 0; i < n; i++) {
+            items[i] = STRING_ELT(other, i) == NA_STRING ? NULL : Rf_translateCharUTF8(STRING_ELT(other, i));
+        }
+        rc = mk_candidates_new(sys, items, (size_t)n, &b, &failed);
+        if (rc != MK_OK) {
+            mk_candidates_free(a);
+            if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
+                Rf_error("merkmal: other: candidate '%s': %s", items[failed], mk_status_string(rc));
+            }
+            fail_status(rc, "other");
+        }
+        rc = mk_candidates_compare(a, b, &options, &c);
+    } else {
+        rc = mk_candidates_compare_segment(a, seg, &options, &c);
+    }
+    if (rc != MK_OK) {
+        mk_candidates_free(a);
+        mk_candidates_free(b);
+        fail_status(rc, "candidates");
+    }
+    out = PROTECT(Rf_allocVector(VECSXP, 9));
+    SET_VECTOR_ELT(out, 0, Rf_ScalarReal(c.minimum));
+    SET_VECTOR_ELT(out, 1, Rf_ScalarReal(c.maximum));
+    SET_VECTOR_ELT(out, 2, Rf_ScalarReal(c.mean));
+    SET_VECTOR_ELT(out, 3, Rf_ScalarString(mkutf8(mk_candidates_get(a, c.argmin_a))));
+    SET_VECTOR_ELT(out, 4, Rf_ScalarString(mkutf8(b != NULL ? mk_candidates_get(b, c.argmin_b) : seg)));
+    SET_VECTOR_ELT(out, 5, Rf_ScalarString(mkutf8(mk_candidates_get(a, c.argmax_a))));
+    SET_VECTOR_ELT(out, 6, Rf_ScalarString(mkutf8(b != NULL ? mk_candidates_get(b, c.argmax_b) : seg)));
+    SET_VECTOR_ELT(out, 7, Rf_ScalarInteger((int)c.pairs));
+    cands = Rf_allocVector(STRSXP, (R_xlen_t)mk_candidates_size(a));
+    SET_VECTOR_ELT(out, 8, cands);
+    for (size_t i = 0; i < mk_candidates_size(a); i++) {
+        SET_STRING_ELT(cands, (R_xlen_t)i, mkutf8(mk_candidates_get(a, i)));
+    }
+    mk_candidates_free(a);
+    mk_candidates_free(b);
+    UNPROTECT(1);
     return out;
 }

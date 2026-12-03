@@ -6,6 +6,46 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 0.19.0 (2026-12-03)
+
+Behavior version 8. Default distances are unchanged except in the last bit
+of a floating-point sum: the geometry-leaf scorer (`descriptive`) no longer
+adds and then subtracts the weight of a dimension neither segment specifies, so
+some distances move by one unit in the last place (0.9000000000000001 becomes
+0.9). Comparisons that test exact ties can change; `bench/cross_theory.py`
+counts 29,053 claims instead of 29,035. Semantic fingerprints change.
+
+- Missing-value policies: `mk_system_segment_compare` (C), `merkmal.compare`
+  and `missing=` on `merkmal.distance` (Python), and `compare()` with a
+  `missing` argument on the distance functions (R) choose how a dimension with a
+  value on one side only is scored: by the system's own rule (the default,
+  unchanged), not at all (`joint`), at half or at full weight. Default results
+  do not change.
+- A comparison reports what its score rests on: the numerator and denominator
+  of the ratio, the dimensions the system declares, those specified on either
+  side, on both, and those compared, and the joint specification (both over
+  either), alongside the existing coverage. See docs/guide/c-api.md,
+  "Comparison detail and missing values".
+- The compiled geometry is named `merkmal-default` (file
+  `data/geometries/merkmal-default.json`): it is inspired by Clements and Hume
+  (1995) and does not implement their theory. `clements-hume` is accepted as a
+  deprecated alias in `@geometry` and `default_geometry`. The deeper variant is
+  `merkmal-deep`. Semantic fingerprints change, since the geometry's identity
+  and file are part of them; distances do not.
+- `mk_system_reading` (C), `merkmal.reading` (Python) and `reading()` (R)
+  report how a grapheme was read: the path (an attested row or a synthesized
+  reading), the spelling looked up, and every transformation on the way,
+  classified as encoding, alias, policy or projection. See
+  docs/guide/c-api.md, "How a grapheme was read".
+- A `balanced` weight preset scales each top-level node of the geometry so
+  that, fully specified, every node weighs the same, whatever its number of
+  dimensions.
+- Candidate sets: `mk_candidates_new` and `mk_candidates_compare(_segment)`
+  (C), `merkmal.CandidateSet` (Python) and `compare_candidates()` (R) compare a
+  finite list of segments a position may stand for, reporting the least,
+  greatest and mean distance and the candidates that reach them. The bounds
+  are exact for the list. See docs/guide/c-api.md, "Candidate sets".
+
 ## 0.18.0 (2026-12-03)
 
 Behavior version 7. A hand check of 300 difficult segment types of the

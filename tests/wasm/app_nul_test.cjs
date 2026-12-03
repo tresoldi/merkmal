@@ -50,7 +50,7 @@ async function main() {
 
   const call = context.call;
   const model =
-    "@model toy\n@type categorical\n@geometry clements-hume\n" +
+    "@model toy\n@type categorical\n@geometry merkmal-default\n" +
     "grapheme X consonant voiceless bilabial stop\n";
   let failures = 0;
   const check = (ok, label, result) => {

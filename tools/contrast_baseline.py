@@ -47,7 +47,7 @@ from pathlib import Path
 import merkmal
 
 ROOT = Path(__file__).resolve().parent.parent
-GEOMETRY = ROOT / "data" / "geometries" / "clements-hume.json"
+GEOMETRY = ROOT / "data" / "geometries" / "merkmal-default.json"
 BASELINE = ROOT / "tests" / "golden" / "contrast_baseline.tsv"
 
 CATEGORICAL = ["descriptive", "distinctive"]

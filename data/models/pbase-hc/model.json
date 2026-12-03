@@ -5,7 +5,7 @@
   "type": "valued",
   "description": "P-base feature system, HC family",
   "license": "CC-BY-NC-SA-4.0",
-  "default_geometry": "clements-hume",
+  "default_geometry": "merkmal-default",
   "state_symbols": {
     "+": 1.0,
     "-": -1.0,

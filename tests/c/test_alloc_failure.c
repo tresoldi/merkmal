@@ -57,7 +57,7 @@ static const mk_system *phoible = NULL;
 static const char toy_model[] =
     "@model toy\n"
     "@type categorical\n"
-    "@geometry clements-hume\n"
+    "@geometry merkmal-default\n"
     "# a comment\n"
     "feature readability row\n"
     "grapheme X consonant voiceless bilabial stop\n"
@@ -67,7 +67,7 @@ static const char toy_model[] =
 static const char toy_valued_model[] =
     "@model toy-valued\n"
     "@type valued\n"
-    "@geometry clements-hume\n"
+    "@geometry merkmal-default\n"
     "@feature voice Laryngeal\n"
     "@feature spreadGlottis Laryngeal\n"
     "@feature labial Labial\n"

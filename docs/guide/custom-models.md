@@ -37,7 +37,7 @@ Both `@type categorical` and `@type valued` models are supported at run time:
 @format_version 1
 @model proto-abc
 @type categorical
-@geometry clements-hume
+@geometry merkmal-default
 
 grapheme p consonant voiceless bilabial stop
 grapheme b consonant voiced bilabial stop
@@ -49,7 +49,7 @@ grapheme a vowel open front unrounded
 @format_version 1
 @model laryngeal-sketch
 @type valued
-@geometry clements-hume
+@geometry merkmal-default
 
 @feature syllabic Root
 @feature voice Laryngeal

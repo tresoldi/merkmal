@@ -134,10 +134,12 @@ static mk_status mk_score_resolved(
     const mk_system *system,
     const mki_resolution *a,
     const mki_resolution *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage,
-    mk_comparability *why
+    mk_comparability *why,
+    mki_score_detail *detail,
+    bool *composite
 );
 
 /* U+02D0 MODIFIER LETTER TRIANGULAR COLON, the length mark. */
@@ -173,10 +175,12 @@ static mk_status mk_score_geminate_as_long(
     const mk_system *system,
     const mki_resolution *a,
     const mki_resolution *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage,
     mk_comparability *why,
+    mki_score_detail *detail,
+    bool *composite,
     bool *handled
 )
 {
@@ -221,29 +225,37 @@ static mk_status mk_score_geminate_as_long(
         return MK_OK;
     }
     status = doubled == a
-        ? mk_score_resolved(system, &long_form, single, node_weights, out, coverage, why)
-        : mk_score_resolved(system, single, &long_form, node_weights, out, coverage, why);
+        ? mk_score_resolved(system, &long_form, single, params, out, coverage, why, detail, composite)
+        : mk_score_resolved(system, single, &long_form, params, out, coverage, why, detail, composite);
     mki_resolution_clear(&long_form);
     *handled = status == MK_OK;
     return status;
 }
 
 /* The score for two resolved segments, with coverage and comparability when
- * asked for. The caller owns and clears both resolutions. */
+ * asked for. The caller owns and clears both resolutions.
+ *
+ * `detail` and `composite` may be NULL. When the score comes from one scorer
+ * call on two single segments, `detail` receives that call's terms and
+ * *composite is left as it is; any other path (cross-tier, a cluster, an
+ * abstract segment) sets *composite to true and leaves `detail` zeroed. */
 static mk_status mk_score_resolved(
     const mk_system *system,
     const mki_resolution *a,
     const mki_resolution *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage,
-    mk_comparability *why
+    mk_comparability *why,
+    mki_score_detail *detail,
+    bool *composite
 )
 {
     mki_scorer scorer;
     mk_status status;
 
-    if (!mki_weight_preset_valid(node_weights)) {
+    if (!mki_weight_preset_valid(params->node_weights) ||
+        params->missing < MK_MISSING_SYSTEM || params->missing > MK_MISSING_FULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
 
@@ -254,7 +266,10 @@ static mk_status mk_score_resolved(
      * stops matching the two. Gold alignments never put them in one column.
      * See docs/guide/c-api.md, Distance with coverage. */
     if (mki_view_is_tone(mki_view_of(a)) != mki_view_is_tone(mki_view_of(b))) {
-        *out = mki_clements_hume_cross_tier_cost;
+        *out = mki_geometry_cross_tier_cost;
+        if (composite != NULL) {
+            *composite = true;
+        }
         if (coverage != NULL) {
             *coverage = 0.0;
         }
@@ -283,14 +298,17 @@ static mk_status mk_score_resolved(
         bool handled;
 
         status = mk_score_geminate_as_long(
-            system, a, b, node_weights, out, coverage, why, &handled
+            system, a, b, params, out, coverage, why, detail, composite, &handled
         );
         if (status != MK_OK || handled) {
             return status;
         }
         /* Only a categorical system synthesizes clusters, so this never runs
          * for a valued one. See mk_admits_synthesized_clusters in the resolver. */
-        status = mki_cluster_distance(system, a, b, node_weights, out, coverage);
+        if (composite != NULL) {
+            *composite = true;
+        }
+        status = mki_cluster_distance(system, a, b, params, out, coverage);
     } else if ((mki_view_is_underspecified(mki_view_of(a)) ||
                 mki_view_is_underspecified(mki_view_of(b))) &&
                !mki_view_is_tone(mki_view_of(a)) && !mki_view_is_tone(mki_view_of(b))) {
@@ -299,10 +317,13 @@ static mk_status mk_score_resolved(
          * its coverage. Checked here rather than in mk_distance_with_coverage so
          * a doubled placeholder rewritten by mk_score_geminate_as_long (`ØØ` ->
          * `Øː`) also reaches it. */
+        if (composite != NULL) {
+            *composite = true;
+        }
         return mki_bundle_score_views(
-            system, mki_view_of(a), mki_view_of(b), node_weights, out, coverage, why
+            system, mki_view_of(a), mki_view_of(b), params->node_weights, out, coverage, why
         );
-    } else if (coverage == NULL && mki_streq(a->grapheme, b->grapheme)) {
+    } else if (coverage == NULL && detail == NULL && mki_streq(a->grapheme, b->grapheme)) {
         /* Two spellings of one segment. The scorer would reach 0.0 anyway; this
          * skips the walk over every leaf, group, and scale.
          *
@@ -315,7 +336,7 @@ static mk_status mk_score_resolved(
         status = MK_OK;
     } else {
         status = scorer(
-            system->builtin, mki_view_of(a), mki_view_of(b), node_weights, out, coverage
+            system->builtin, mki_view_of(a), mki_view_of(b), params, out, coverage, detail
         );
     }
 
@@ -331,10 +352,12 @@ static mk_status mk_distance_with_coverage(
     const mk_system *system,
     const char *utf8_a,
     const char *utf8_b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage,
-    mk_comparability *why
+    mk_comparability *why,
+    mki_score_detail *detail,
+    bool *composite
 )
 {
     mki_resolution resolved_a;
@@ -360,7 +383,7 @@ static mk_status mk_distance_with_coverage(
     }
 
     status = mk_score_resolved(
-        system, &resolved_a, &resolved_b, node_weights, out, coverage, why
+        system, &resolved_a, &resolved_b, params, out, coverage, why, detail, composite
     );
     mki_resolution_clear(&resolved_a);
     mki_resolution_clear(&resolved_b);
@@ -381,7 +404,10 @@ mk_status mk_system_segment_distance_with_weights(
     double *out
 )
 {
-    return mk_distance_with_coverage(system, utf8_a, utf8_b, node_weights, out, NULL, NULL);
+    mki_score_params params = MKI_SCORE_DEFAULTS;
+
+    params.node_weights = node_weights;
+    return mk_distance_with_coverage(system, utf8_a, utf8_b, &params, out, NULL, NULL, NULL, NULL);
 }
 
 mk_status mk_system_segment_distance_ex(
@@ -394,15 +420,98 @@ mk_status mk_system_segment_distance_ex(
     mk_comparability *why
 )
 {
+    mki_score_params params = MKI_SCORE_DEFAULTS;
+
     if (coverage == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     if (why != NULL) {
         *why = MK_CMP_OK;
     }
+    params.node_weights = node_weights;
     /* Not seeded here: every scorer reports its own coverage, and a value set
      * by this caller would speak for a scorer it never looked inside. */
-    return mk_distance_with_coverage(system, utf8_a, utf8_b, node_weights, out, coverage, why);
+    return mk_distance_with_coverage(
+        system, utf8_a, utf8_b, &params, out, coverage, why, NULL, NULL
+    );
+}
+
+const char *mk_missing_policy_string(mk_missing_policy policy)
+{
+    switch (policy) {
+    case MK_MISSING_SYSTEM:
+        return "system";
+    case MK_MISSING_JOINT:
+        return "joint";
+    case MK_MISSING_HALF:
+        return "half";
+    case MK_MISSING_FULL:
+        return "full";
+    default:
+        return "unknown";
+    }
+}
+
+mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out)
+{
+    int i;
+
+    if (label == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    for (i = (int)MK_MISSING_SYSTEM; i <= (int)MK_MISSING_FULL; i++) {
+        if (mki_streq(label, mk_missing_policy_string((mk_missing_policy)i))) {
+            *out = (mk_missing_policy)i;
+            return MK_OK;
+        }
+    }
+    return MK_ERR_INVALID_ARGUMENT;
+}
+
+mk_status mk_system_segment_compare(
+    const mk_system *system,
+    const char *utf8_a,
+    const char *utf8_b,
+    const mk_score_options *options,
+    mk_comparison_detail *out
+)
+{
+    mki_score_params params = MKI_SCORE_DEFAULTS;
+    mki_score_detail detail;
+    bool composite = false;
+    mk_status status;
+
+    if (out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    memset(out, 0, sizeof(*out));
+    out->why = MK_CMP_OK;
+    if (options != NULL) {
+        params.node_weights = options->node_weights;
+        params.missing = options->missing;
+    }
+    memset(&detail, 0, sizeof(detail));
+    status = mk_distance_with_coverage(
+        system, utf8_a, utf8_b, &params, &out->distance, &out->coverage, &out->why,
+        &detail, &composite
+    );
+    if (status != MK_OK) {
+        memset(out, 0, sizeof(*out));
+        return status;
+    }
+    out->composite = composite;
+    if (!composite) {
+        out->numerator = detail.numerator;
+        out->denominator = detail.denominator;
+        out->dimensions_declared = detail.declared;
+        out->dimensions_either = detail.either;
+        out->dimensions_both = detail.both;
+        out->dimensions_compared = detail.compared;
+        out->joint_specification = detail.either > 0
+            ? (double)detail.both / (double)detail.either
+            : 0.0;
+    }
+    return MK_OK;
 }
 
 /* The most tokens a single system segment can span. "iau³³" already needs

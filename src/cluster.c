@@ -91,13 +91,13 @@ static mk_status mk_score_views(
     const mk_system *system,
     mk_feature_view a,
     mk_feature_view b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 )
 {
     return mki_scorer_for(system->builtin)(
-        system->builtin, a, b, node_weights, out, coverage
+        system->builtin, a, b, params, out, coverage, NULL
     );
 }
 
@@ -120,7 +120,7 @@ static mk_status mk_part_to_segment(
     const mk_system *system,
     const mki_cluster_component *part,
     const mki_resolution *segment,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 )
@@ -133,7 +133,7 @@ static mk_status mk_part_to_segment(
         system,
         mki_view_of_component(part),
         mki_view_of(segment),
-        node_weights,
+        params,
         out,
         coverage
     );
@@ -144,7 +144,7 @@ static mk_status mk_part_to_part(
     const mk_system *system,
     const mki_cluster_component *a,
     const mki_cluster_component *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 )
@@ -157,7 +157,7 @@ static mk_status mk_part_to_part(
         system,
         mki_view_of_component(a),
         mki_view_of_component(b),
-        node_weights,
+        params,
         out,
         coverage
     );
@@ -170,7 +170,7 @@ static mk_status mk_cluster_to_segment(
     const mk_system *system,
     const mki_resolution *cluster,
     const mki_resolution *segment,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 )
@@ -193,13 +193,13 @@ static mk_status mk_cluster_to_segment(
     }
     nucleus = mk_nucleus_index(cluster);
     status = mk_part_to_segment(
-        system, mki_resolution_component_at(cluster, nucleus), segment, node_weights, &part,
+        system, mki_resolution_component_at(cluster, nucleus), segment, params, &part,
         coverage == NULL ? NULL : &nucleus_coverage
     );
     if (status != MK_OK) {
         return status;
     }
-    score = mki_clements_hume_cluster_nucleus_share * part;
+    score = mki_geometry_cluster_nucleus_share * part;
     if (coverage != NULL) {
         *coverage = nucleus_coverage;
     }
@@ -211,7 +211,7 @@ static mk_status mk_cluster_to_segment(
                 continue;
             }
             status = mk_part_to_segment(
-                system, mki_resolution_component_at(cluster, i), segment, node_weights, &part,
+                system, mki_resolution_component_at(cluster, i), segment, params, &part,
                 coverage == NULL ? NULL : &part_coverage
             );
             if (status != MK_OK) {
@@ -222,11 +222,11 @@ static mk_status mk_cluster_to_segment(
         }
         rest /= (double)(count - 1);
         rest_coverage /= (double)(count - 1);
-        score += mki_clements_hume_cluster_offglide_share * rest;
+        score += mki_geometry_cluster_offglide_share * rest;
         if (coverage != NULL) {
             *coverage = mk_weighted(
-                mki_clements_hume_cluster_nucleus_share, nucleus_coverage,
-                mki_clements_hume_cluster_offglide_share, rest_coverage
+                mki_geometry_cluster_nucleus_share, nucleus_coverage,
+                mki_geometry_cluster_offglide_share, rest_coverage
             );
         }
     }
@@ -243,7 +243,7 @@ static mk_status mk_cluster_to_segment(
      * (`cluster_policy` in the geometry file). */
     if (!(mki_view_has(mki_view_of(cluster), "geminate") &&
           mk_segment_carries_length(mki_view_of(segment)))) {
-        score += mki_clements_hume_cluster_length_penalty *
+        score += mki_geometry_cluster_length_penalty *
             (double)(count - 1);
     }
     *out = mk_min_double(score, 1.0);
@@ -254,7 +254,7 @@ mk_status mki_cluster_distance(
     const mk_system *system,
     const mki_resolution *a,
     const mki_resolution *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 )
@@ -290,14 +290,14 @@ mk_status mki_cluster_distance(
         }
         if (count_a > 0 && count_b == 0) {
             status = mk_cluster_to_segment(
-                system, a, b, node_weights, &component_score, want_component
+                system, a, b, params, &component_score, want_component
             );
             if (status != MK_OK) {
                 return status;
             }
         } else if (count_a == 0 && count_b > 0) {
             status = mk_cluster_to_segment(
-                system, b, a, node_weights, &component_score, want_component
+                system, b, a, params, &component_score, want_component
             );
             if (status != MK_OK) {
                 return status;
@@ -311,7 +311,7 @@ mk_status mki_cluster_distance(
                     system,
                     mki_resolution_component_at(a, i),
                     mki_resolution_component_at(b, i),
-                    node_weights,
+                    params,
                     &part,
                     want_component == NULL ? NULL : &part_coverage
                 );
@@ -324,11 +324,11 @@ mk_status mki_cluster_distance(
             component_score = common > 0 ? component_score / (double)common : 1.0;
             component_coverage = common > 0 ? component_coverage / (double)common : 0.0;
             if (count_a > common) {
-                component_score += mki_clements_hume_cluster_length_penalty *
+                component_score += mki_geometry_cluster_length_penalty *
                     (double)(count_a - common);
             }
             if (count_b > common) {
-                component_score += mki_clements_hume_cluster_length_penalty *
+                component_score += mki_geometry_cluster_length_penalty *
                     (double)(count_b - common);
             }
             component_score = mk_min_double(component_score, 1.0);
@@ -357,19 +357,19 @@ mk_status mki_cluster_distance(
     }
 
     status = mk_score_views(
-        system, mki_view_of(a), mki_view_of(b), node_weights, &segment_score,
+        system, mki_view_of(a), mki_view_of(b), params, &segment_score,
         coverage == NULL ? NULL : &segment_coverage
     );
     if (status != MK_OK) {
         return status;
     }
-    score = mki_clements_hume_cluster_component_share * component_score +
-        mki_clements_hume_cluster_segment_share * segment_score;
+    score = mki_geometry_cluster_component_share * component_score +
+        mki_geometry_cluster_segment_share * segment_score;
     *out = mk_min_double(score, 1.0);
     if (coverage != NULL) {
         *coverage = mk_weighted(
-            mki_clements_hume_cluster_component_share, component_coverage,
-            mki_clements_hume_cluster_segment_share, segment_coverage
+            mki_geometry_cluster_component_share, component_coverage,
+            mki_geometry_cluster_segment_share, segment_coverage
         );
     }
     return MK_OK;

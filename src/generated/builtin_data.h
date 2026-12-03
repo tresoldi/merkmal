@@ -221,31 +221,31 @@ extern const size_t mki_builtin_system_count;
 /* Hashes of the data inputs shared by every built-in fingerprint. */
 extern const char *const mki_fingerprint_geometry_sha256;
 extern const char *const mki_fingerprint_diacritics_sha256;
-extern const mki_geometry_leaf mki_clements_hume_leaves[];
-extern const size_t mki_clements_hume_leaf_count;
+extern const mki_geometry_leaf mki_geometry_leaves[];
+extern const size_t mki_geometry_leaf_count;
 /* What a tone costs against a segment. Declared in the geometry file; see
  * `tier_policy` there for why it is 1.0 and what the alternatives cost. */
-extern const double mki_clements_hume_cross_tier_cost;
+extern const double mki_geometry_cross_tier_cost;
 /* How a segment written as more than one part composes. Declared in the
  * geometry file; see `cluster_policy` there for what each share does and why
  * these are data. The rules applying them are in src/cluster.c. */
-extern const double mki_clements_hume_cluster_nucleus_share;
-extern const double mki_clements_hume_cluster_offglide_share;
-extern const double mki_clements_hume_cluster_length_penalty;
-extern const double mki_clements_hume_cluster_component_share;
-extern const double mki_clements_hume_cluster_segment_share;
-extern const mki_ordinal_scale mki_clements_hume_ordinal_scales[];
-extern const size_t mki_clements_hume_ordinal_scale_count;
-extern const mki_feature_node_map mki_clements_hume_feature_to_node[];
-extern const size_t mki_clements_hume_feature_to_node_count;
-extern const mki_node_depth mki_clements_hume_node_depths[];
-extern const size_t mki_clements_hume_node_depth_count;
-extern const mki_node_parent mki_clements_hume_node_parents[];
-extern const size_t mki_clements_hume_node_parent_count;
-extern const mki_node_weight_preset mki_clements_hume_weight_presets[];
-extern const size_t mki_clements_hume_weight_preset_count;
-extern const mki_feature_path mki_clements_hume_feature_paths[];
-extern const size_t mki_clements_hume_feature_path_count;
+extern const double mki_geometry_cluster_nucleus_share;
+extern const double mki_geometry_cluster_offglide_share;
+extern const double mki_geometry_cluster_length_penalty;
+extern const double mki_geometry_cluster_component_share;
+extern const double mki_geometry_cluster_segment_share;
+extern const mki_ordinal_scale mki_geometry_ordinal_scales[];
+extern const size_t mki_geometry_ordinal_scale_count;
+extern const mki_feature_node_map mki_geometry_feature_to_node[];
+extern const size_t mki_geometry_feature_to_node_count;
+extern const mki_node_depth mki_geometry_node_depths[];
+extern const size_t mki_geometry_node_depth_count;
+extern const mki_node_parent mki_geometry_node_parents[];
+extern const size_t mki_geometry_node_parent_count;
+extern const mki_node_weight_preset mki_geometry_weight_presets[];
+extern const size_t mki_geometry_weight_preset_count;
+extern const mki_feature_path mki_geometry_feature_paths[];
+extern const size_t mki_geometry_feature_path_count;
 extern const mki_diacritic_map mki_default_combining_diacritics[];
 extern const size_t mki_default_combining_diacritic_count;
 extern const mki_diacritic_map mki_default_suffix_diacritics[];

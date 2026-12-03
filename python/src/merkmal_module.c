@@ -1,6 +1,7 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
+#include <stdio.h>
 #include <string.h>
 
 #include "merkmal.h"
@@ -69,13 +70,11 @@ static int py_utf8_from_unicode(PyObject *obj, const char *name, py_utf8 *out)
  * py_utf8_args_clear at the single exit releases them all; a py_utf8_clear per
  * argument at every early return would be a separate chance to leak each one.
  *
- * Four slots, which is exactly the widest call: distance(a, b, system,
- * node_weights). py_utf8_take checks the bound and raises SystemError rather
- * than overflowing, so adding a fifth string argument to a function is a loud
- * runtime failure rather than a corruption -- and the Python tests
- * exercise the four-argument call, so the widest path is covered. Raise this
- * if a function ever needs more. */
-#define PY_UTF8_SLOTS 4
+ * Six slots; the widest call takes five strings: compare(a, b, system,
+ * node_weights, missing). py_utf8_take checks the bound and raises SystemError
+ * rather than overflowing, so a function that needs more is a loud runtime
+ * failure rather than a corruption. Raise this if one ever does. */
+#define PY_UTF8_SLOTS 6
 
 typedef struct py_utf8_args {
     py_utf8 slots[PY_UTF8_SLOTS];
@@ -639,6 +638,85 @@ done:
     return result;
 }
 
+static PyObject *py_reading(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"grapheme", "system", "registry", NULL};
+    static const mk_reading_kind kinds[] = {
+        MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
+    };
+    PyObject *grapheme_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *grapheme = NULL;
+    const char *system_name = mk_default_system();
+    mk_registry *registry;
+    const mk_system *system;
+    mk_reading reading;
+    PyObject *steps = NULL;
+    PyObject *kind_list = NULL;
+    PyObject *result = NULL;
+    mk_status status;
+    size_t i;
+
+    (void)self;
+    memset(&reading, 0, sizeof(reading));
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O|OO:reading", keywords, &grapheme_obj, &system_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take(&bag, grapheme_obj, "grapheme", &grapheme) < 0 ||
+        py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "reading");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "reading");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_reading(system, grapheme, &reading);
+    if (status != MK_OK) {
+        status_error(status, "reading");
+        goto done;
+    }
+    steps = py_string_list_to_list(reading.steps);
+    kind_list = PyList_New(0);
+    if (steps == NULL || kind_list == NULL) {
+        goto done;
+    }
+    for (i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++) {
+        if (reading.kinds & (unsigned)kinds[i]) {
+            PyObject *name = PyUnicode_FromString(mk_reading_kind_string(kinds[i]));
+
+            if (name == NULL || PyList_Append(kind_list, name) < 0) {
+                Py_XDECREF(name);
+                goto done;
+            }
+            Py_DECREF(name);
+        }
+    }
+    result = Py_BuildValue(
+        "{s:s,s:O,s:s,s:z,s:O,s:O}",
+        "status", mk_status_string(reading.status),
+        "ok", reading.status == MK_OK ? Py_True : Py_False,
+        "path", reading.path,
+        "read_as", reading.read_as,
+        "kinds", kind_list,
+        "steps", steps
+    );
+
+done:
+    Py_XDECREF(steps);
+    Py_XDECREF(kind_list);
+    mk_reading_clear(&reading);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_vector_labels(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {"system", "registry", NULL};
@@ -817,14 +895,248 @@ done:
     return result;
 }
 
+/* A missing-value policy by name; None is the system's own rule. The label
+ * is held in `bag` like the other string arguments. */
+static int py_missing_policy(py_utf8_args *bag, PyObject *obj, const char *where, mk_missing_policy *out)
+{
+    const char *label = NULL;
+
+    *out = MK_MISSING_SYSTEM;
+    if (py_utf8_take_optional(bag, obj, "missing", &label) < 0) {
+        return -1;
+    }
+    if (label != NULL && mk_missing_policy_from_string(label, out) != MK_OK) {
+        PyErr_Format(
+            PyExc_ValueError,
+            "%s: unknown missing-value policy '%s' (system, joint, half, full)",
+            where, label
+        );
+        return -1;
+    }
+    return 0;
+}
+
+static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"a", "b", "system", "node_weights", "missing", "registry", NULL};
+    PyObject *a_obj;
+    PyObject *b_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *weights_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *a = NULL;
+    const char *b = NULL;
+    const char *system_name = mk_default_system();
+    mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+    mk_comparison_detail d;
+    mk_registry *registry;
+    const mk_system *system;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "OO|OOOO:compare", keywords,
+            &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
+        py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
+        py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
+        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "compare", &options.missing) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "compare");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "compare");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_segment_compare(system, a, b, &options, &d);
+    if (status != MK_OK) {
+        status_error(status, "compare");
+        goto done;
+    }
+    result = Py_BuildValue(
+        "(dddnnnnddsO)",
+        d.distance, d.numerator, d.denominator,
+        (Py_ssize_t)d.dimensions_declared, (Py_ssize_t)d.dimensions_either,
+        (Py_ssize_t)d.dimensions_both, (Py_ssize_t)d.dimensions_compared,
+        d.joint_specification, d.coverage, mk_comparability_string(d.why),
+        d.composite ? Py_True : Py_False
+    );
+
+done:
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
+/* Builds a candidate set from a sequence of str, raising with the first
+ * candidate the system cannot read. */
+static mk_candidates *py_candidates_new(const mk_system *system, PyObject *obj, const char *name)
+{
+    py_str_array arr = {NULL, NULL, NULL, 0};
+    mk_candidates *set = NULL;
+    size_t failed = 0;
+    mk_status status;
+
+    if (py_str_array_init(&arr, obj, name) < 0) {
+        return NULL;
+    }
+    if (arr.count == 0) {
+        PyErr_Format(PyExc_ValueError, "%s: no candidates", name);
+        py_str_array_clear(&arr);
+        return NULL;
+    }
+    status = mk_candidates_new(system, arr.items, (size_t)arr.count, &set, &failed);
+    if (status != MK_OK) {
+        char context[128];
+
+        if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr.count) {
+            status_error(status, name);
+        } else {
+            snprintf(context, sizeof(context), "%s: candidate '%.80s'", name, arr.items[failed]);
+            status_error(status, context);
+        }
+        set = NULL;
+    }
+    py_str_array_clear(&arr);
+    return set;
+}
+
+static PyObject *py_candidates_list(const mk_candidates *set)
+{
+    PyObject *list = PyList_New((Py_ssize_t)mk_candidates_size(set));
+    size_t i;
+
+    if (list == NULL) {
+        return NULL;
+    }
+    for (i = 0; i < mk_candidates_size(set); i++) {
+        PyObject *item = PyUnicode_FromString(mk_candidates_get(set, i));
+
+        if (item == NULL || py_list_set_steal(list, (Py_ssize_t)i, item) < 0) {
+            Py_DECREF(list);
+            return NULL;
+        }
+    }
+    return list;
+}
+
+/* candidates_compare(candidates, other, ...): `other` a str (one segment) or a
+ * sequence of str (a second set); None compares nothing and returns only the
+ * distinct candidates, for validation. */
+static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {
+        "candidates", "other", "system", "node_weights", "missing", "registry", NULL
+    };
+    PyObject *cand_obj;
+    PyObject *other_obj = Py_None;
+    PyObject *system_obj = Py_None;
+    PyObject *weights_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *system_name = mk_default_system();
+    const char *segment = NULL;
+    mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+    mk_registry *registry;
+    const mk_system *system;
+    mk_candidates *a = NULL;
+    mk_candidates *b = NULL;
+    mk_candidate_comparison c;
+    PyObject *list_a = NULL;
+    PyObject *list_b = NULL;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O|OOOOO:candidates_compare", keywords,
+            &cand_obj, &other_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
+        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "candidates", &options.missing) < 0) {
+        goto done;
+    }
+    if (PyUnicode_Check(other_obj) && py_utf8_take(&bag, other_obj, "other", &segment) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "candidates");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "candidates");
+    if (system == NULL) {
+        goto done;
+    }
+    a = py_candidates_new(system, cand_obj, "candidates");
+    if (a == NULL) {
+        goto done;
+    }
+    list_a = py_candidates_list(a);
+    if (list_a == NULL) {
+        goto done;
+    }
+    if (other_obj == Py_None) {
+        result = Py_BuildValue("(O)", list_a);
+        goto done;
+    }
+    if (segment != NULL) {
+        status = mk_candidates_compare_segment(a, segment, &options, &c);
+        list_b = Py_None;
+        Py_INCREF(list_b);
+    } else {
+        b = py_candidates_new(system, other_obj, "other");
+        if (b == NULL) {
+            goto done;
+        }
+        list_b = py_candidates_list(b);
+        if (list_b == NULL) {
+            goto done;
+        }
+        status = mk_candidates_compare(a, b, &options, &c);
+    }
+    if (status != MK_OK) {
+        status_error(status, "candidates");
+        goto done;
+    }
+    result = Py_BuildValue(
+        "(OOdddnnnnn)",
+        list_a, list_b, c.minimum, c.maximum, c.mean,
+        (Py_ssize_t)c.argmin_a, (Py_ssize_t)c.argmin_b,
+        (Py_ssize_t)c.argmax_a, (Py_ssize_t)c.argmax_b, (Py_ssize_t)c.pairs
+    );
+
+done:
+    Py_XDECREF(list_a);
+    Py_XDECREF(list_b);
+    mk_candidates_free(a);
+    mk_candidates_free(b);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", NULL};
+    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", "missing", NULL};
     PyObject *a_obj;
     PyObject *b_obj;
     PyObject *system_obj = Py_None;
     PyObject *node_weights_obj = Py_None;
     PyObject *registry_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    mk_missing_policy missing = MK_MISSING_SYSTEM;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
@@ -839,15 +1151,16 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     (void)self;
 
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOO:distance", keywords,
-            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj
+            args, kwargs, "OO|OOOO:distance", keywords,
+            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj, &missing_obj
         )) {
         return NULL;
     }
     if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0) {
+        py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "distance", &missing) < 0) {
         goto done;
     }
     registry = resolve_registry(registry_obj, "distance");
@@ -858,7 +1171,17 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
+    if (missing == MK_MISSING_SYSTEM) {
+        status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
+    } else {
+        mk_score_options options;
+        mk_comparison_detail detail;
+
+        options.node_weights = node_weights;
+        options.missing = missing;
+        status = mk_system_segment_compare(system, a, b, &options, &detail);
+        distance = detail.distance;
+    }
     if (status != MK_OK) {
         status_error(status, "distance");
         goto done;
@@ -873,7 +1196,7 @@ done:
 /* Feature distance is a property of the compiled geometry, which every system
  * shares, so it takes no system. Accepting one and ignoring it would tell a
  * caller passing system="phoible" nothing about having been given
- * clements-hume numbers. */
+ * merkmal-default numbers. */
 static PyObject *py_feature_distance(PyObject *self, PyObject *args)
 {
     PyObject *a_obj;
@@ -1577,6 +1900,14 @@ static PyMethodDef methods[] = {
      "inventory(system=None, registry=None) -> list[str]"},
     {"diagnose", (PyCFunction)py_diagnose, METH_VARARGS | METH_KEYWORDS,
      "diagnose(grapheme, system=None, registry=None) -> dict"},
+    {"reading", (PyCFunction)py_reading, METH_VARARGS | METH_KEYWORDS,
+     "reading(grapheme, system=None, registry=None) -> dict"},
+    {"candidates_compare", (PyCFunction)py_candidates_compare, METH_VARARGS | METH_KEYWORDS,
+     "candidates_compare(candidates, other=None, system=None, node_weights=None,"
+     " missing=None, registry=None) -> tuple"},
+    {"compare", (PyCFunction)py_compare, METH_VARARGS | METH_KEYWORDS,
+     "compare(a, b, system=None, node_weights=None, missing=None, registry=None)"
+     " -> tuple"},
     {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,
      METH_VARARGS | METH_KEYWORDS,
      "distance_with_coverage(a, b, system=None, node_weights=None, registry=None)"

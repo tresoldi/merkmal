@@ -81,9 +81,9 @@ MK_API const char *mk_status_string(mk_status status);
  * mk_system_semantic_fingerprint with any result kept. See docs/guide/c-api.md,
  * Build Identity. */
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 18
+#define MK_VERSION_MINOR 19
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.18.0"
+#define MK_VERSION_STRING "0.19.0"
 
 /** The linked library's version, as "MAJOR.MINOR.PATCH". */
 MK_API const char *mk_version_string(void);
@@ -122,7 +122,7 @@ MK_API mk_status mk_registry_get_system(
  * docs/guide/runtime-model-format.md). The text is copied; it need not outlive the
  * call. A name already registered returns MK_ERR_DUPLICATE_SYSTEM, malformed
  * or invalid text MK_ERR_PARSE, and a model type or geometry other than
- * categorical or valued over clements-hume MK_ERR_UNSUPPORTED_MODEL. On any
+ * categorical or valued over merkmal-default MK_ERR_UNSUPPORTED_MODEL. On any
  * failure the registry is unchanged.
  *
  * Validation is strict unless the model says '@validation permissive': every
@@ -417,6 +417,59 @@ MK_API mk_status mk_system_diagnose(
     mk_diagnosis *out
 );
 
+/** The kinds of transformation a reading can apply, as bits of
+ * mk_reading.kinds. See docs/guide/c-api.md, How a grapheme was read. */
+typedef enum mk_reading_kind {
+    /** The same symbol written with other code points: canonical decomposition
+     *  or mark order, a ligature, a lookalike letter, an ASCII stand-in. */
+    MK_READING_ENCODING = 1u << 0,
+    /** Another notation of the same segment, by a documented convention: the
+     *  macron below for retraction, a tie bar removed, `tˢ` for `ts`. */
+    MK_READING_ALIAS = 1u << 1,
+    /** A decision of this library about what a spelling means: an apostrophe
+     *  before the letter as glottalization, the form after a slash, a dropped
+     *  stress mark. */
+    MK_READING_POLICY = 1u << 2,
+    /** Information the system's scorer cannot read: labels of the reading
+     *  that no dimension of the system compares. */
+    MK_READING_PROJECTION = 1u << 3
+} mk_reading_kind;
+
+/** How a grapheme was read: what was looked up, by which path, and every
+ * transformation on the way, classified.
+ *
+ * `status` is what resolving the grapheme returns, as in mk_diagnosis.
+ * `path` is a static string: "inventory" (a row, as written after
+ * normalization), "tie-stripped", "affricate-retracted", "vowel-cluster",
+ * "diacritics", "complex", "consonant-cluster", "tone", or "none" for a
+ * refusal. The three inventory paths are attested rows; the others are
+ * synthesized from parts. `read_as` is the spelling that was looked up (owned,
+ * NULL when normalization failed). `steps` lists the transformations in order,
+ * each as "kind: description" with kind one of "encoding", "alias", "policy",
+ * "projection"; `kinds` is the OR of their mk_reading_kind bits. */
+typedef struct mk_reading {
+    mk_status status;
+    unsigned kinds;
+    const char *path;
+    char *read_as;
+    mk_string_list *steps;
+} mk_reading;
+
+/** Fills `out`; release it with mk_reading_clear, on any status. A refused
+ * grapheme is reported in `out->status` with MK_OK returned. NULL arguments
+ * return MK_ERR_INVALID_ARGUMENT and a failed allocation MK_ERR_OOM. */
+MK_API mk_status mk_system_reading(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_reading *out
+);
+
+/** Frees what mk_system_reading allocated and zeroes the struct. NULL-safe. */
+MK_API void mk_reading_clear(mk_reading *reading);
+
+/** "encoding", "alias", "policy", "projection", or "unknown". */
+MK_API const char *mk_reading_kind_string(mk_reading_kind kind);
+
 /** Whether two segments were comparable at all, and if not, why not. */
 typedef enum mk_comparability {
     /** They share a tier and dimensions; the score means what it says. */
@@ -457,6 +510,101 @@ MK_API mk_status mk_system_segment_distance_ex(
     double *out,
     double *coverage,
     mk_comparability *why
+);
+
+/** What a comparison does with a dimension that has a value on one side only.
+ *
+ * A dimension both segments leave without a value is never compared. One with
+ * a value on each side is always compared. Between the two, the systems
+ * differ, and this choice is a large part of what makes them differ:
+ *
+ * - MK_MISSING_SYSTEM: the system's own rule. A categorical system charges
+ *   half the weight of a binary dimension (one pole against neither), the
+ *   full weight of a privative one (present against absent) and of a node
+ *   group (a label against none); a valued system compares only the
+ *   dimensions both segments specify.
+ * - MK_MISSING_JOINT: compare only the dimensions both segments specify.
+ * - MK_MISSING_HALF: charge half the dimension's weight.
+ * - MK_MISSING_FULL: charge its full weight.
+ *
+ * The policy applies to binary dimensions, privative leaves, node groups and a
+ * valued system's features. An ordered scale (vowel height, tone level) that
+ * does not apply to one of the two is never compared under any policy: the
+ * major class or tone presence already carries that difference. Abstract
+ * segments, which keep unknown values open and report bounds, ignore it.
+ * See docs/guide/c-api.md, Missing values. */
+typedef enum mk_missing_policy {
+    MK_MISSING_SYSTEM = 0,
+    MK_MISSING_JOINT,
+    MK_MISSING_HALF,
+    MK_MISSING_FULL
+} mk_missing_policy;
+
+/** The stable lowercase label of a policy ("system", "joint", "half",
+ * "full"), in static storage. Total: an out-of-range value reads "unknown". */
+MK_API const char *mk_missing_policy_string(mk_missing_policy policy);
+
+/** The policy for a label written as mk_missing_policy_string writes it.
+ * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
+MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out);
+
+/** How to score. Zero-initialized options (or a NULL pointer) are the defaults:
+ * no weight preset and the system's own missing-value rule. `node_weights` is
+ * a preset name as for mk_system_segment_distance_with_weights. */
+typedef struct mk_score_options {
+    const char *node_weights;
+    mk_missing_policy missing;
+} mk_score_options;
+
+/** A comparison with everything behind its score.
+ *
+ * `distance` is `numerator / denominator`: the weighted differences over the
+ * weight of the dimensions compared (0.0 when nothing was compared). The
+ * dimension counts say what the ratio rests on:
+ *
+ * - `dimensions_declared`: the dimensions the system's scorer can read;
+ * - `dimensions_either`: those with a value on at least one side (an ordered
+ *   scale that does not apply to one of the two is not counted);
+ * - `dimensions_both`: those with a value on both sides;
+ * - `dimensions_compared`: those that entered the denominator, which depends
+ *   on the missing-value policy.
+ *
+ * `joint_specification` is `dimensions_both / dimensions_either` (0.0 when
+ * neither side specifies anything): how much of what the two segments say is
+ * said by both. `coverage` and `why` are what mk_system_segment_distance_ex
+ * reports, kept so the two calls agree.
+ *
+ * `composite` is true when the score combines several feature comparisons
+ * (a cluster or diphthong scored part by part, a doubled spelling scored as
+ * its long counterpart against a cluster) or comes from an abstract segment
+ * or a cross-tier rule. Then the score is not a single ratio: `numerator` and
+ * `denominator` are 0.0 and the dimension counts are 0. See
+ * docs/guide/c-api.md, Missing values. */
+typedef struct mk_comparison_detail {
+    double distance;
+    double numerator;
+    double denominator;
+    size_t dimensions_declared;
+    size_t dimensions_either;
+    size_t dimensions_both;
+    size_t dimensions_compared;
+    double joint_specification;
+    double coverage;
+    mk_comparability why;
+    bool composite;
+} mk_comparison_detail;
+
+/** Resolves two graphemes and compares them under `options` (NULL for the
+ * defaults). The statuses are those of mk_system_segment_distance_ex, plus
+ * MK_ERR_INVALID_ARGUMENT for a NULL `out`, an unknown preset or an
+ * out-of-range policy; on failure `*out` is zeroed. With default options the
+ * distance equals mk_system_segment_distance_ex's. */
+MK_API mk_status mk_system_segment_compare(
+    const mk_system *system,
+    const char *utf8_a,
+    const char *utf8_b,
+    const mk_score_options *options,
+    mk_comparison_detail *out
 );
 
 /** Number of columns a system's feature vectors have. Fixed per system. */
@@ -617,6 +765,68 @@ MK_API mk_status mk_bundle_compatible_graphemes(
     const mk_bundle *bundle,
     const char *node_weights,
     mk_string_list **out
+);
+
+/** A finite set of candidate segments: what a reconstruction, a
+ * transcription with alternatives, or an archiphoneme such as Bantu *N- may
+ * stand for, given as the segments themselves.
+ *
+ * Where an abstract segment (mk_bundle) keeps an unknown value open and bounds
+ * the distance over every completion of it, a candidate set bounds it over the
+ * listed segments only, so its bounds are exact for that list and never wider
+ * than those of the abstract segment covering it. See docs/guide/c-api.md,
+ * Candidate sets. */
+typedef struct mk_candidates mk_candidates;
+
+/** The distance of a segment, or of every pair of two candidate sets, over the
+ * candidates: the least, the greatest and the mean (unweighted) distance, the
+ * indexes of the candidates (in `a`, and in `b` for two sets) that reach the
+ * least and the greatest, first on a tie, and the number of pairs. */
+typedef struct mk_candidate_comparison {
+    double minimum;
+    double maximum;
+    double mean;
+    size_t argmin_a;
+    size_t argmin_b;
+    size_t argmax_a;
+    size_t argmax_b;
+    size_t pairs;
+} mk_candidate_comparison;
+
+/** Builds a set of `count` (at least one) graphemes of `system`, copied. Every
+ * grapheme must resolve: the first that does not returns its status (such as
+ * MK_ERR_UNKNOWN_GRAPHEME) with its index in `*failed_index` when that is not
+ * NULL. A repeated candidate is kept once. Free with mk_candidates_free. */
+MK_API mk_status mk_candidates_new(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_candidates **out,
+    size_t *failed_index
+);
+MK_API void mk_candidates_free(mk_candidates *candidates);
+/** The number of distinct candidates, and candidate `index` (NULL past the
+ *  end); the string is owned by the set. */
+MK_API size_t mk_candidates_size(const mk_candidates *candidates);
+MK_API const char *mk_candidates_get(const mk_candidates *candidates, size_t index);
+
+/** Compares every candidate with `utf8_segment`, under `options` (NULL for
+ * the defaults), as mk_system_segment_compare does. `argmin_b` and `argmax_b`
+ * are 0. */
+MK_API mk_status mk_candidates_compare_segment(
+    const mk_candidates *candidates,
+    const char *utf8_segment,
+    const mk_score_options *options,
+    mk_candidate_comparison *out
+);
+
+/** Compares every candidate of `a` with every candidate of `b`. The two sets
+ * must belong to one system (MK_ERR_INVALID_ARGUMENT otherwise). */
+MK_API mk_status mk_candidates_compare(
+    const mk_candidates *a,
+    const mk_candidates *b,
+    const mk_score_options *options,
+    mk_candidate_comparison *out
 );
 
 /** Creates an owned list holding copies of `count` caller-provided strings;

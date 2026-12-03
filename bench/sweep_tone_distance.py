@@ -1,7 +1,7 @@
 """Sweep the cost of aligning a bare tone with a segment, on BDPA.
 
 This is the evidence for the cross-tier cost (`tier_policy.cross_tier_cost`
-in data/geometries/clements-hume.json; docs/guide/c-api.md, Distance with
+in data/geometries/merkmal-default.json; docs/guide/c-api.md, Distance with
 coverage): the script reports the value above which every cost gives the same
 alignments. If the tone representation changes, it re-derives that value.
 

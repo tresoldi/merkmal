@@ -146,7 +146,7 @@ merkmal.distance_with_coverage("˥", "a")
 
 `node_weights` adjusts branch weights in the geometry (`"ignore-tone"`,
 `"ignore-length"`, `"ignore-secondary"`, `"ignore-prosodic"`, `"segmental"`,
-`"tone-heavy"`, `"tone-only"`, `"flat"`):
+`"tone-heavy"`, `"tone-only"`, `"flat"`, `"balanced"`):
 
 ```python
 merkmal.distance("a⁵⁵", "a¹¹")                                 # 0.1809...

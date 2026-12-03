@@ -6,6 +6,7 @@ OBJECTS = \
 	merkmal/array.o \
 	merkmal/basis.o \
 	merkmal/bundle.o \
+	merkmal/candidates.o \
 	merkmal/classes.o \
 	merkmal/cluster.o \
 	merkmal/diagnose.o \

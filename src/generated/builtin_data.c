@@ -4644,7 +4644,7 @@ const char *mki_feature_name(unsigned short id)
 const size_t mki_feature_name_count =
     sizeof(mk_feature_offsets) / sizeof(mk_feature_offsets[0]);
 
-const mki_geometry_leaf mki_clements_hume_leaves[] = {
+const mki_geometry_leaf mki_geometry_leaves[] = {
     {.name = "voice", .positive = "voiced", .negative = "voiceless", .weight = 0.5, .parent = "Laryngeal"},
     {.name = "spread_glottis", .positive = "aspirated", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
     {.name = "constricted_glottis", .positive = "glottalized", .negative = "", .weight = 0.5, .parent = "Laryngeal"},
@@ -4701,10 +4701,10 @@ const mki_geometry_leaf mki_clements_hume_leaves[] = {
     {.name = "vocoid", .positive = "vocoid", .negative = "consonantal", .weight = 0.80000000000000004, .parent = "Root"},
 };
 
-const size_t mki_clements_hume_leaf_count =
-    sizeof(mki_clements_hume_leaves) / sizeof(mki_clements_hume_leaves[0]);
+const size_t mki_geometry_leaf_count =
+    sizeof(mki_geometry_leaves) / sizeof(mki_geometry_leaves[0]);
 
-const mki_feature_node_map mki_clements_hume_feature_to_node[] = {
+const mki_feature_node_map mki_geometry_feature_to_node[] = {
     {.feature = "advanced-tongue-root", .node = "TongueRoot"},
     {.feature = "affricate", .node = "Manner"},
     {.feature = "approximant", .node = "Manner"},
@@ -4740,10 +4740,10 @@ const mki_feature_node_map mki_clements_hume_feature_to_node[] = {
     {.feature = "voiceless", .node = "Laryngeal"},
 };
 
-const size_t mki_clements_hume_feature_to_node_count =
-    sizeof(mki_clements_hume_feature_to_node) / sizeof(mki_clements_hume_feature_to_node[0]);
+const size_t mki_geometry_feature_to_node_count =
+    sizeof(mki_geometry_feature_to_node) / sizeof(mki_geometry_feature_to_node[0]);
 
-const mki_node_depth mki_clements_hume_node_depths[] = {
+const mki_node_depth mki_geometry_node_depths[] = {
     {.node = "Coronal", .depth = 3.0},
     {.node = "Dorsal", .depth = 3.0},
     {.node = "Labial", .depth = 3.0},
@@ -4764,10 +4764,10 @@ const mki_node_depth mki_clements_hume_node_depths[] = {
     {.node = "TongueRoot", .depth = 2.0},
 };
 
-const size_t mki_clements_hume_node_depth_count =
-    sizeof(mki_clements_hume_node_depths) / sizeof(mki_clements_hume_node_depths[0]);
+const size_t mki_geometry_node_depth_count =
+    sizeof(mki_geometry_node_depths) / sizeof(mki_geometry_node_depths[0]);
 
-const mki_node_parent mki_clements_hume_node_parents[] = {
+const mki_node_parent mki_geometry_node_parents[] = {
     {.node = "Coronal", .parent = "Place"},
     {.node = "Dorsal", .parent = "Place"},
     {.node = "Labial", .parent = "Place"},
@@ -4788,35 +4788,44 @@ const mki_node_parent mki_clements_hume_node_parents[] = {
     {.node = "TongueRoot", .parent = "Root"},
 };
 
-const size_t mki_clements_hume_node_parent_count =
-    sizeof(mki_clements_hume_node_parents) / sizeof(mki_clements_hume_node_parents[0]);
+const size_t mki_geometry_node_parent_count =
+    sizeof(mki_geometry_node_parents) / sizeof(mki_geometry_node_parents[0]);
 
-static const mki_node_weight mk_clements_hume_weight_preset_1[] = {
+static const mki_node_weight mk_geometry_weight_preset_0[] = {
+    {.node = "Laryngeal", .weight = 0.19047600000000001},
+    {.node = "Manner", .weight = 0.11215},
+    {.node = "Place", .weight = 0.118577},
+    {.node = "Prosodic", .weight = 0.28571400000000002},
+    {.node = "Tonal", .weight = 0.37036999999999998},
+    {.node = "TongueRoot", .weight = 1},
+};
+
+static const mki_node_weight mk_geometry_weight_preset_2[] = {
     {.node = "Length", .weight = 0},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_2[] = {
+static const mki_node_weight mk_geometry_weight_preset_3[] = {
     {.node = "Prosodic", .weight = 0},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_3[] = {
+static const mki_node_weight mk_geometry_weight_preset_4[] = {
     {.node = "Secondary", .weight = 0},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_4[] = {
+static const mki_node_weight mk_geometry_weight_preset_5[] = {
     {.node = "Tonal", .weight = 0},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_5[] = {
+static const mki_node_weight mk_geometry_weight_preset_6[] = {
     {.node = "Length", .weight = 0},
     {.node = "Tonal", .weight = 0},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_6[] = {
+static const mki_node_weight mk_geometry_weight_preset_7[] = {
     {.node = "Tonal", .weight = 2},
 };
 
-static const mki_node_weight mk_clements_hume_weight_preset_7[] = {
+static const mki_node_weight mk_geometry_weight_preset_8[] = {
     {.node = "Laryngeal", .weight = 0},
     {.node = "Manner", .weight = 0},
     {.node = "Place", .weight = 0},
@@ -4824,329 +4833,330 @@ static const mki_node_weight mk_clements_hume_weight_preset_7[] = {
     {.node = "TongueRoot", .weight = 0},
 };
 
-const mki_node_weight_preset mki_clements_hume_weight_presets[] = {
+const mki_node_weight_preset mki_geometry_weight_presets[] = {
+    {.name = "balanced", .weights = mk_geometry_weight_preset_0, .weight_count = 6, .flat = 0},
     {.name = "flat", .weights = NULL, .weight_count = 0, .flat = 1},
-    {.name = "ignore-length", .weights = mk_clements_hume_weight_preset_1, .weight_count = 1, .flat = 0},
-    {.name = "ignore-prosodic", .weights = mk_clements_hume_weight_preset_2, .weight_count = 1, .flat = 0},
-    {.name = "ignore-secondary", .weights = mk_clements_hume_weight_preset_3, .weight_count = 1, .flat = 0},
-    {.name = "ignore-tone", .weights = mk_clements_hume_weight_preset_4, .weight_count = 1, .flat = 0},
-    {.name = "segmental", .weights = mk_clements_hume_weight_preset_5, .weight_count = 2, .flat = 0},
-    {.name = "tone-heavy", .weights = mk_clements_hume_weight_preset_6, .weight_count = 1, .flat = 0},
-    {.name = "tone-only", .weights = mk_clements_hume_weight_preset_7, .weight_count = 5, .flat = 0},
+    {.name = "ignore-length", .weights = mk_geometry_weight_preset_2, .weight_count = 1, .flat = 0},
+    {.name = "ignore-prosodic", .weights = mk_geometry_weight_preset_3, .weight_count = 1, .flat = 0},
+    {.name = "ignore-secondary", .weights = mk_geometry_weight_preset_4, .weight_count = 1, .flat = 0},
+    {.name = "ignore-tone", .weights = mk_geometry_weight_preset_5, .weight_count = 1, .flat = 0},
+    {.name = "segmental", .weights = mk_geometry_weight_preset_6, .weight_count = 2, .flat = 0},
+    {.name = "tone-heavy", .weights = mk_geometry_weight_preset_7, .weight_count = 1, .flat = 0},
+    {.name = "tone-only", .weights = mk_geometry_weight_preset_8, .weight_count = 5, .flat = 0},
 };
 
-const size_t mki_clements_hume_weight_preset_count =
-    sizeof(mki_clements_hume_weight_presets) / sizeof(mki_clements_hume_weight_presets[0]);
+const size_t mki_geometry_weight_preset_count =
+    sizeof(mki_geometry_weight_presets) / sizeof(mki_geometry_weight_presets[0]);
 
-static const char *const mk_clements_hume_feature_path_0[] = {
+static const char *const mk_geometry_feature_path_0[] = {
     "Root",
     "Laryngeal",
     "voice",
     "voice",
 };
 
-static const char *const mk_clements_hume_feature_path_1[] = {
+static const char *const mk_geometry_feature_path_1[] = {
     "Root",
     "Laryngeal",
     "voice",
     "voiced",
 };
 
-static const char *const mk_clements_hume_feature_path_2[] = {
+static const char *const mk_geometry_feature_path_2[] = {
     "Root",
     "Laryngeal",
     "voice",
     "voiceless",
 };
 
-static const char *const mk_clements_hume_feature_path_3[] = {
+static const char *const mk_geometry_feature_path_3[] = {
     "Root",
     "Laryngeal",
     "spread_glottis",
     "spread_glottis",
 };
 
-static const char *const mk_clements_hume_feature_path_4[] = {
+static const char *const mk_geometry_feature_path_4[] = {
     "Root",
     "Laryngeal",
     "spread_glottis",
     "aspirated",
 };
 
-static const char *const mk_clements_hume_feature_path_5[] = {
+static const char *const mk_geometry_feature_path_5[] = {
     "Root",
     "Laryngeal",
     "constricted_glottis",
     "constricted_glottis",
 };
 
-static const char *const mk_clements_hume_feature_path_6[] = {
+static const char *const mk_geometry_feature_path_6[] = {
     "Root",
     "Laryngeal",
     "constricted_glottis",
     "glottalized",
 };
 
-static const char *const mk_clements_hume_feature_path_7[] = {
+static const char *const mk_geometry_feature_path_7[] = {
     "Root",
     "Laryngeal",
     "breathy_voice",
     "breathy_voice",
 };
 
-static const char *const mk_clements_hume_feature_path_8[] = {
+static const char *const mk_geometry_feature_path_8[] = {
     "Root",
     "Laryngeal",
     "breathy_voice",
     "breathy",
 };
 
-static const char *const mk_clements_hume_feature_path_9[] = {
+static const char *const mk_geometry_feature_path_9[] = {
     "Root",
     "Laryngeal",
     "creaky_voice",
     "creaky_voice",
 };
 
-static const char *const mk_clements_hume_feature_path_10[] = {
+static const char *const mk_geometry_feature_path_10[] = {
     "Root",
     "Laryngeal",
     "creaky_voice",
     "creaky",
 };
 
-static const char *const mk_clements_hume_feature_path_11[] = {
+static const char *const mk_geometry_feature_path_11[] = {
     "Root",
     "Laryngeal",
     "voice_shift",
     "voice_shift",
 };
 
-static const char *const mk_clements_hume_feature_path_12[] = {
+static const char *const mk_geometry_feature_path_12[] = {
     "Root",
     "Laryngeal",
     "voice_shift",
     "revoiced",
 };
 
-static const char *const mk_clements_hume_feature_path_13[] = {
+static const char *const mk_geometry_feature_path_13[] = {
     "Root",
     "Laryngeal",
     "voice_shift",
     "devoiced",
 };
 
-static const char *const mk_clements_hume_feature_path_14[] = {
+static const char *const mk_geometry_feature_path_14[] = {
     "Root",
     "Laryngeal",
     "pre_aspiration",
     "pre_aspiration",
 };
 
-static const char *const mk_clements_hume_feature_path_15[] = {
+static const char *const mk_geometry_feature_path_15[] = {
     "Root",
     "Laryngeal",
     "pre_aspiration",
     "pre-aspirated",
 };
 
-static const char *const mk_clements_hume_feature_path_16[] = {
+static const char *const mk_geometry_feature_path_16[] = {
     "Root",
     "Laryngeal",
     "pre_glottalization",
     "pre_glottalization",
 };
 
-static const char *const mk_clements_hume_feature_path_17[] = {
+static const char *const mk_geometry_feature_path_17[] = {
     "Root",
     "Laryngeal",
     "pre_glottalization",
     "pre-glottalized",
 };
 
-static const char *const mk_clements_hume_feature_path_18[] = {
+static const char *const mk_geometry_feature_path_18[] = {
     "Root",
     "Laryngeal",
     "strength",
     "strength",
 };
 
-static const char *const mk_clements_hume_feature_path_19[] = {
+static const char *const mk_geometry_feature_path_19[] = {
     "Root",
     "Laryngeal",
     "strength",
     "strong",
 };
 
-static const char *const mk_clements_hume_feature_path_20[] = {
+static const char *const mk_geometry_feature_path_20[] = {
     "Root",
     "Laryngeal",
     "strength",
     "weak",
 };
 
-static const char *const mk_clements_hume_feature_path_21[] = {
+static const char *const mk_geometry_feature_path_21[] = {
     "Root",
     "Laryngeal",
     "ejective_feature",
     "ejective_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_22[] = {
+static const char *const mk_geometry_feature_path_22[] = {
     "Root",
     "Laryngeal",
     "ejective_feature",
     "ejective",
 };
 
-static const char *const mk_clements_hume_feature_path_23[] = {
+static const char *const mk_geometry_feature_path_23[] = {
     "Root",
     "Manner",
     "sonorant",
     "sonorant",
 };
 
-static const char *const mk_clements_hume_feature_path_24[] = {
+static const char *const mk_geometry_feature_path_24[] = {
     "Root",
     "Manner",
     "sonorant",
     "obstruent",
 };
 
-static const char *const mk_clements_hume_feature_path_25[] = {
+static const char *const mk_geometry_feature_path_25[] = {
     "Root",
     "Manner",
     "continuant",
     "continuant",
 };
 
-static const char *const mk_clements_hume_feature_path_26[] = {
+static const char *const mk_geometry_feature_path_26[] = {
     "Root",
     "Manner",
     "continuant",
     "non-continuant",
 };
 
-static const char *const mk_clements_hume_feature_path_27[] = {
+static const char *const mk_geometry_feature_path_27[] = {
     "Root",
     "Manner",
     "nasal",
     "nasal",
 };
 
-static const char *const mk_clements_hume_feature_path_28[] = {
+static const char *const mk_geometry_feature_path_28[] = {
     "Root",
     "Manner",
     "lateral",
     "lateral",
 };
 
-static const char *const mk_clements_hume_feature_path_29[] = {
+static const char *const mk_geometry_feature_path_29[] = {
     "Root",
     "Manner",
     "strident",
     "strident",
 };
 
-static const char *const mk_clements_hume_feature_path_30[] = {
+static const char *const mk_geometry_feature_path_30[] = {
     "Root",
     "Manner",
     "strident",
     "sibilant",
 };
 
-static const char *const mk_clements_hume_feature_path_31[] = {
+static const char *const mk_geometry_feature_path_31[] = {
     "Root",
     "Manner",
     "whistled",
     "whistled",
 };
 
-static const char *const mk_clements_hume_feature_path_32[] = {
+static const char *const mk_geometry_feature_path_32[] = {
     "Root",
     "Manner",
     "delayed_release",
     "delayed_release",
 };
 
-static const char *const mk_clements_hume_feature_path_33[] = {
+static const char *const mk_geometry_feature_path_33[] = {
     "Root",
     "Manner",
     "delayed_release",
     "affricate",
 };
 
-static const char *const mk_clements_hume_feature_path_34[] = {
+static const char *const mk_geometry_feature_path_34[] = {
     "Root",
     "Manner",
     "tap_feature",
     "tap_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_35[] = {
+static const char *const mk_geometry_feature_path_35[] = {
     "Root",
     "Manner",
     "tap_feature",
     "tap",
 };
 
-static const char *const mk_clements_hume_feature_path_36[] = {
+static const char *const mk_geometry_feature_path_36[] = {
     "Root",
     "Manner",
     "airstream",
     "airstream",
 };
 
-static const char *const mk_clements_hume_feature_path_37[] = {
+static const char *const mk_geometry_feature_path_37[] = {
     "Root",
     "Manner",
     "airstream",
     "non-pulmonic",
 };
 
-static const char *const mk_clements_hume_feature_path_38[] = {
+static const char *const mk_geometry_feature_path_38[] = {
     "Root",
     "Manner",
     "syllabic",
     "syllabic",
 };
 
-static const char *const mk_clements_hume_feature_path_39[] = {
+static const char *const mk_geometry_feature_path_39[] = {
     "Root",
     "Manner",
     "syllabic",
     "non-syllabic",
 };
 
-static const char *const mk_clements_hume_feature_path_40[] = {
+static const char *const mk_geometry_feature_path_40[] = {
     "Root",
     "Manner",
     "pre_nasalization",
     "pre_nasalization",
 };
 
-static const char *const mk_clements_hume_feature_path_41[] = {
+static const char *const mk_geometry_feature_path_41[] = {
     "Root",
     "Manner",
     "pre_nasalization",
     "pre-nasalized",
 };
 
-static const char *const mk_clements_hume_feature_path_42[] = {
+static const char *const mk_geometry_feature_path_42[] = {
     "Root",
     "Manner",
     "nasal_click",
     "nasal_click",
 };
 
-static const char *const mk_clements_hume_feature_path_43[] = {
+static const char *const mk_geometry_feature_path_43[] = {
     "Root",
     "Manner",
     "nasal_click",
     "nasal-click",
 };
 
-static const char *const mk_clements_hume_feature_path_44[] = {
+static const char *const mk_geometry_feature_path_44[] = {
     "Root",
     "Manner",
     "Release",
@@ -5154,7 +5164,7 @@ static const char *const mk_clements_hume_feature_path_44[] = {
     "no_release",
 };
 
-static const char *const mk_clements_hume_feature_path_45[] = {
+static const char *const mk_geometry_feature_path_45[] = {
     "Root",
     "Manner",
     "Release",
@@ -5162,7 +5172,7 @@ static const char *const mk_clements_hume_feature_path_45[] = {
     "unreleased",
 };
 
-static const char *const mk_clements_hume_feature_path_46[] = {
+static const char *const mk_geometry_feature_path_46[] = {
     "Root",
     "Manner",
     "Release",
@@ -5170,7 +5180,7 @@ static const char *const mk_clements_hume_feature_path_46[] = {
     "nasal_release",
 };
 
-static const char *const mk_clements_hume_feature_path_47[] = {
+static const char *const mk_geometry_feature_path_47[] = {
     "Root",
     "Manner",
     "Release",
@@ -5178,7 +5188,7 @@ static const char *const mk_clements_hume_feature_path_47[] = {
     "with-nasal-release",
 };
 
-static const char *const mk_clements_hume_feature_path_48[] = {
+static const char *const mk_geometry_feature_path_48[] = {
     "Root",
     "Manner",
     "Release",
@@ -5186,7 +5196,7 @@ static const char *const mk_clements_hume_feature_path_48[] = {
     "lateral_release",
 };
 
-static const char *const mk_clements_hume_feature_path_49[] = {
+static const char *const mk_geometry_feature_path_49[] = {
     "Root",
     "Manner",
     "Release",
@@ -5194,7 +5204,7 @@ static const char *const mk_clements_hume_feature_path_49[] = {
     "with-lateral-release",
 };
 
-static const char *const mk_clements_hume_feature_path_50[] = {
+static const char *const mk_geometry_feature_path_50[] = {
     "Root",
     "Manner",
     "Release",
@@ -5202,7 +5212,7 @@ static const char *const mk_clements_hume_feature_path_50[] = {
     "fricated_release",
 };
 
-static const char *const mk_clements_hume_feature_path_51[] = {
+static const char *const mk_geometry_feature_path_51[] = {
     "Root",
     "Manner",
     "Release",
@@ -5210,7 +5220,7 @@ static const char *const mk_clements_hume_feature_path_51[] = {
     "with-friction",
 };
 
-static const char *const mk_clements_hume_feature_path_52[] = {
+static const char *const mk_geometry_feature_path_52[] = {
     "Root",
     "Manner",
     "Release",
@@ -5218,7 +5228,7 @@ static const char *const mk_clements_hume_feature_path_52[] = {
     "sibilant_release",
 };
 
-static const char *const mk_clements_hume_feature_path_53[] = {
+static const char *const mk_geometry_feature_path_53[] = {
     "Root",
     "Manner",
     "Release",
@@ -5226,35 +5236,35 @@ static const char *const mk_clements_hume_feature_path_53[] = {
     "with-sibilant-release",
 };
 
-static const char *const mk_clements_hume_feature_path_54[] = {
+static const char *const mk_geometry_feature_path_54[] = {
     "Root",
     "Manner",
     "nasalized_feature",
     "nasalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_55[] = {
+static const char *const mk_geometry_feature_path_55[] = {
     "Root",
     "Manner",
     "nasalized_feature",
     "nasalized",
 };
 
-static const char *const mk_clements_hume_feature_path_56[] = {
+static const char *const mk_geometry_feature_path_56[] = {
     "Root",
     "Manner",
     "dorsal_closure",
     "dorsal_closure",
 };
 
-static const char *const mk_clements_hume_feature_path_57[] = {
+static const char *const mk_geometry_feature_path_57[] = {
     "Root",
     "Manner",
     "dorsal_closure",
     "dorsal-closure",
 };
 
-static const char *const mk_clements_hume_feature_path_58[] = {
+static const char *const mk_geometry_feature_path_58[] = {
     "Root",
     "Place",
     "Labial",
@@ -5262,7 +5272,7 @@ static const char *const mk_clements_hume_feature_path_58[] = {
     "round",
 };
 
-static const char *const mk_clements_hume_feature_path_59[] = {
+static const char *const mk_geometry_feature_path_59[] = {
     "Root",
     "Place",
     "Labial",
@@ -5270,7 +5280,7 @@ static const char *const mk_clements_hume_feature_path_59[] = {
     "rounded",
 };
 
-static const char *const mk_clements_hume_feature_path_60[] = {
+static const char *const mk_geometry_feature_path_60[] = {
     "Root",
     "Place",
     "Labial",
@@ -5278,7 +5288,7 @@ static const char *const mk_clements_hume_feature_path_60[] = {
     "unrounded",
 };
 
-static const char *const mk_clements_hume_feature_path_61[] = {
+static const char *const mk_geometry_feature_path_61[] = {
     "Root",
     "Place",
     "Labial",
@@ -5286,7 +5296,7 @@ static const char *const mk_clements_hume_feature_path_61[] = {
     "rounding_degree",
 };
 
-static const char *const mk_clements_hume_feature_path_62[] = {
+static const char *const mk_geometry_feature_path_62[] = {
     "Root",
     "Place",
     "Labial",
@@ -5294,7 +5304,7 @@ static const char *const mk_clements_hume_feature_path_62[] = {
     "more-rounded",
 };
 
-static const char *const mk_clements_hume_feature_path_63[] = {
+static const char *const mk_geometry_feature_path_63[] = {
     "Root",
     "Place",
     "Labial",
@@ -5302,7 +5312,7 @@ static const char *const mk_clements_hume_feature_path_63[] = {
     "less-rounded",
 };
 
-static const char *const mk_clements_hume_feature_path_64[] = {
+static const char *const mk_geometry_feature_path_64[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5310,7 +5320,7 @@ static const char *const mk_clements_hume_feature_path_64[] = {
     "anterior",
 };
 
-static const char *const mk_clements_hume_feature_path_65[] = {
+static const char *const mk_geometry_feature_path_65[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5318,7 +5328,7 @@ static const char *const mk_clements_hume_feature_path_65[] = {
     "non-anterior",
 };
 
-static const char *const mk_clements_hume_feature_path_66[] = {
+static const char *const mk_geometry_feature_path_66[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5326,7 +5336,7 @@ static const char *const mk_clements_hume_feature_path_66[] = {
     "distributed",
 };
 
-static const char *const mk_clements_hume_feature_path_67[] = {
+static const char *const mk_geometry_feature_path_67[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5334,7 +5344,7 @@ static const char *const mk_clements_hume_feature_path_67[] = {
     "non-distributed",
 };
 
-static const char *const mk_clements_hume_feature_path_68[] = {
+static const char *const mk_geometry_feature_path_68[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5342,7 +5352,7 @@ static const char *const mk_clements_hume_feature_path_68[] = {
     "tongue_blade",
 };
 
-static const char *const mk_clements_hume_feature_path_69[] = {
+static const char *const mk_geometry_feature_path_69[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5350,7 +5360,7 @@ static const char *const mk_clements_hume_feature_path_69[] = {
     "apical",
 };
 
-static const char *const mk_clements_hume_feature_path_70[] = {
+static const char *const mk_geometry_feature_path_70[] = {
     "Root",
     "Place",
     "Coronal",
@@ -5358,7 +5368,7 @@ static const char *const mk_clements_hume_feature_path_70[] = {
     "laminal",
 };
 
-static const char *const mk_clements_hume_feature_path_71[] = {
+static const char *const mk_geometry_feature_path_71[] = {
     "Root",
     "Place",
     "Shift",
@@ -5366,7 +5376,7 @@ static const char *const mk_clements_hume_feature_path_71[] = {
     "front_back_shift",
 };
 
-static const char *const mk_clements_hume_feature_path_72[] = {
+static const char *const mk_geometry_feature_path_72[] = {
     "Root",
     "Place",
     "Shift",
@@ -5374,7 +5384,7 @@ static const char *const mk_clements_hume_feature_path_72[] = {
     "advanced",
 };
 
-static const char *const mk_clements_hume_feature_path_73[] = {
+static const char *const mk_geometry_feature_path_73[] = {
     "Root",
     "Place",
     "Shift",
@@ -5382,7 +5392,7 @@ static const char *const mk_clements_hume_feature_path_73[] = {
     "retracted",
 };
 
-static const char *const mk_clements_hume_feature_path_74[] = {
+static const char *const mk_geometry_feature_path_74[] = {
     "Root",
     "Place",
     "Shift",
@@ -5390,7 +5400,7 @@ static const char *const mk_clements_hume_feature_path_74[] = {
     "height_shift",
 };
 
-static const char *const mk_clements_hume_feature_path_75[] = {
+static const char *const mk_geometry_feature_path_75[] = {
     "Root",
     "Place",
     "Shift",
@@ -5398,7 +5408,7 @@ static const char *const mk_clements_hume_feature_path_75[] = {
     "raised",
 };
 
-static const char *const mk_clements_hume_feature_path_76[] = {
+static const char *const mk_geometry_feature_path_76[] = {
     "Root",
     "Place",
     "Shift",
@@ -5406,7 +5416,7 @@ static const char *const mk_clements_hume_feature_path_76[] = {
     "lowered",
 };
 
-static const char *const mk_clements_hume_feature_path_77[] = {
+static const char *const mk_geometry_feature_path_77[] = {
     "Root",
     "Place",
     "Shift",
@@ -5414,7 +5424,7 @@ static const char *const mk_clements_hume_feature_path_77[] = {
     "centralization",
 };
 
-static const char *const mk_clements_hume_feature_path_78[] = {
+static const char *const mk_geometry_feature_path_78[] = {
     "Root",
     "Place",
     "Shift",
@@ -5422,7 +5432,7 @@ static const char *const mk_clements_hume_feature_path_78[] = {
     "centralized",
 };
 
-static const char *const mk_clements_hume_feature_path_79[] = {
+static const char *const mk_geometry_feature_path_79[] = {
     "Root",
     "Place",
     "Shift",
@@ -5430,7 +5440,7 @@ static const char *const mk_clements_hume_feature_path_79[] = {
     "mid_centralization",
 };
 
-static const char *const mk_clements_hume_feature_path_80[] = {
+static const char *const mk_geometry_feature_path_80[] = {
     "Root",
     "Place",
     "Shift",
@@ -5438,84 +5448,84 @@ static const char *const mk_clements_hume_feature_path_80[] = {
     "mid-centralized",
 };
 
-static const char *const mk_clements_hume_feature_path_81[] = {
+static const char *const mk_geometry_feature_path_81[] = {
     "Root",
     "Place",
     "labial_articulator",
     "labial_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_82[] = {
+static const char *const mk_geometry_feature_path_82[] = {
     "Root",
     "Place",
     "labial_articulator",
     "labial",
 };
 
-static const char *const mk_clements_hume_feature_path_83[] = {
+static const char *const mk_geometry_feature_path_83[] = {
     "Root",
     "Place",
     "coronal_articulator",
     "coronal_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_84[] = {
+static const char *const mk_geometry_feature_path_84[] = {
     "Root",
     "Place",
     "coronal_articulator",
     "coronal",
 };
 
-static const char *const mk_clements_hume_feature_path_85[] = {
+static const char *const mk_geometry_feature_path_85[] = {
     "Root",
     "Place",
     "dorsal_articulator",
     "dorsal_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_86[] = {
+static const char *const mk_geometry_feature_path_86[] = {
     "Root",
     "Place",
     "dorsal_articulator",
     "dorsal",
 };
 
-static const char *const mk_clements_hume_feature_path_87[] = {
+static const char *const mk_geometry_feature_path_87[] = {
     "Root",
     "Place",
     "guttural_articulator",
     "guttural_articulator",
 };
 
-static const char *const mk_clements_hume_feature_path_88[] = {
+static const char *const mk_geometry_feature_path_88[] = {
     "Root",
     "Place",
     "guttural_articulator",
     "guttural",
 };
 
-static const char *const mk_clements_hume_feature_path_89[] = {
+static const char *const mk_geometry_feature_path_89[] = {
     "Root",
     "TongueRoot",
     "atr",
     "atr",
 };
 
-static const char *const mk_clements_hume_feature_path_90[] = {
+static const char *const mk_geometry_feature_path_90[] = {
     "Root",
     "TongueRoot",
     "atr",
     "advanced-tongue-root",
 };
 
-static const char *const mk_clements_hume_feature_path_91[] = {
+static const char *const mk_geometry_feature_path_91[] = {
     "Root",
     "TongueRoot",
     "atr",
     "retracted-tongue-root",
 };
 
-static const char *const mk_clements_hume_feature_path_92[] = {
+static const char *const mk_geometry_feature_path_92[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5523,7 +5533,7 @@ static const char *const mk_clements_hume_feature_path_92[] = {
     "labialized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_93[] = {
+static const char *const mk_geometry_feature_path_93[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5531,7 +5541,7 @@ static const char *const mk_clements_hume_feature_path_93[] = {
     "labialized",
 };
 
-static const char *const mk_clements_hume_feature_path_94[] = {
+static const char *const mk_geometry_feature_path_94[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5539,7 +5549,7 @@ static const char *const mk_clements_hume_feature_path_94[] = {
     "palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_95[] = {
+static const char *const mk_geometry_feature_path_95[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5547,7 +5557,7 @@ static const char *const mk_clements_hume_feature_path_95[] = {
     "palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_96[] = {
+static const char *const mk_geometry_feature_path_96[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5555,7 +5565,7 @@ static const char *const mk_clements_hume_feature_path_96[] = {
     "pharyngealized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_97[] = {
+static const char *const mk_geometry_feature_path_97[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5563,7 +5573,7 @@ static const char *const mk_clements_hume_feature_path_97[] = {
     "pharyngealized",
 };
 
-static const char *const mk_clements_hume_feature_path_98[] = {
+static const char *const mk_geometry_feature_path_98[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5571,7 +5581,7 @@ static const char *const mk_clements_hume_feature_path_98[] = {
     "velarized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_99[] = {
+static const char *const mk_geometry_feature_path_99[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5579,7 +5589,7 @@ static const char *const mk_clements_hume_feature_path_99[] = {
     "velarized",
 };
 
-static const char *const mk_clements_hume_feature_path_100[] = {
+static const char *const mk_geometry_feature_path_100[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5587,7 +5597,7 @@ static const char *const mk_clements_hume_feature_path_100[] = {
     "labio_palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_101[] = {
+static const char *const mk_geometry_feature_path_101[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5595,7 +5605,7 @@ static const char *const mk_clements_hume_feature_path_101[] = {
     "labio-palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_102[] = {
+static const char *const mk_geometry_feature_path_102[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5603,7 +5613,7 @@ static const char *const mk_clements_hume_feature_path_102[] = {
     "rhotacized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_103[] = {
+static const char *const mk_geometry_feature_path_103[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5611,7 +5621,7 @@ static const char *const mk_clements_hume_feature_path_103[] = {
     "rhotacized",
 };
 
-static const char *const mk_clements_hume_feature_path_104[] = {
+static const char *const mk_geometry_feature_path_104[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5619,7 +5629,7 @@ static const char *const mk_clements_hume_feature_path_104[] = {
     "pre_labialized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_105[] = {
+static const char *const mk_geometry_feature_path_105[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5627,7 +5637,7 @@ static const char *const mk_clements_hume_feature_path_105[] = {
     "pre-labialized",
 };
 
-static const char *const mk_clements_hume_feature_path_106[] = {
+static const char *const mk_geometry_feature_path_106[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5635,7 +5645,7 @@ static const char *const mk_clements_hume_feature_path_106[] = {
     "pre_palatalized_feature",
 };
 
-static const char *const mk_clements_hume_feature_path_107[] = {
+static const char *const mk_geometry_feature_path_107[] = {
     "Root",
     "Prosodic",
     "Secondary",
@@ -5643,170 +5653,170 @@ static const char *const mk_clements_hume_feature_path_107[] = {
     "pre-palatalized",
 };
 
-static const char *const mk_clements_hume_feature_path_108[] = {
+static const char *const mk_geometry_feature_path_108[] = {
     "Root",
     "Tonal",
     "tone_presence",
     "tone_presence",
 };
 
-static const char *const mk_clements_hume_feature_path_109[] = {
+static const char *const mk_geometry_feature_path_109[] = {
     "Root",
     "Tonal",
     "tone_presence",
     "tone-present",
 };
 
-static const char *const mk_clements_hume_feature_path_110[] = {
+static const char *const mk_geometry_feature_path_110[] = {
     "Root",
     "Tonal",
     "tone_neutral",
     "tone_neutral",
 };
 
-static const char *const mk_clements_hume_feature_path_111[] = {
+static const char *const mk_geometry_feature_path_111[] = {
     "Root",
     "Tonal",
     "tone_neutral",
     "tone-neutral",
 };
 
-static const char *const mk_clements_hume_feature_path_112[] = {
+static const char *const mk_geometry_feature_path_112[] = {
     "Root",
     "vocoid",
     "vocoid",
 };
 
-static const char *const mk_clements_hume_feature_path_113[] = {
+static const char *const mk_geometry_feature_path_113[] = {
     "Root",
     "vocoid",
     "consonantal",
 };
 
-const mki_feature_path mki_clements_hume_feature_paths[] = {
-    {.feature = "voice", .path = mk_clements_hume_feature_path_0, .path_count = 4},
-    {.feature = "voiced", .path = mk_clements_hume_feature_path_1, .path_count = 4},
-    {.feature = "voiceless", .path = mk_clements_hume_feature_path_2, .path_count = 4},
-    {.feature = "spread_glottis", .path = mk_clements_hume_feature_path_3, .path_count = 4},
-    {.feature = "aspirated", .path = mk_clements_hume_feature_path_4, .path_count = 4},
-    {.feature = "constricted_glottis", .path = mk_clements_hume_feature_path_5, .path_count = 4},
-    {.feature = "glottalized", .path = mk_clements_hume_feature_path_6, .path_count = 4},
-    {.feature = "breathy_voice", .path = mk_clements_hume_feature_path_7, .path_count = 4},
-    {.feature = "breathy", .path = mk_clements_hume_feature_path_8, .path_count = 4},
-    {.feature = "creaky_voice", .path = mk_clements_hume_feature_path_9, .path_count = 4},
-    {.feature = "creaky", .path = mk_clements_hume_feature_path_10, .path_count = 4},
-    {.feature = "voice_shift", .path = mk_clements_hume_feature_path_11, .path_count = 4},
-    {.feature = "revoiced", .path = mk_clements_hume_feature_path_12, .path_count = 4},
-    {.feature = "devoiced", .path = mk_clements_hume_feature_path_13, .path_count = 4},
-    {.feature = "pre_aspiration", .path = mk_clements_hume_feature_path_14, .path_count = 4},
-    {.feature = "pre-aspirated", .path = mk_clements_hume_feature_path_15, .path_count = 4},
-    {.feature = "pre_glottalization", .path = mk_clements_hume_feature_path_16, .path_count = 4},
-    {.feature = "pre-glottalized", .path = mk_clements_hume_feature_path_17, .path_count = 4},
-    {.feature = "strength", .path = mk_clements_hume_feature_path_18, .path_count = 4},
-    {.feature = "strong", .path = mk_clements_hume_feature_path_19, .path_count = 4},
-    {.feature = "weak", .path = mk_clements_hume_feature_path_20, .path_count = 4},
-    {.feature = "ejective_feature", .path = mk_clements_hume_feature_path_21, .path_count = 4},
-    {.feature = "ejective", .path = mk_clements_hume_feature_path_22, .path_count = 4},
-    {.feature = "sonorant", .path = mk_clements_hume_feature_path_23, .path_count = 4},
-    {.feature = "obstruent", .path = mk_clements_hume_feature_path_24, .path_count = 4},
-    {.feature = "continuant", .path = mk_clements_hume_feature_path_25, .path_count = 4},
-    {.feature = "non-continuant", .path = mk_clements_hume_feature_path_26, .path_count = 4},
-    {.feature = "nasal", .path = mk_clements_hume_feature_path_27, .path_count = 4},
-    {.feature = "lateral", .path = mk_clements_hume_feature_path_28, .path_count = 4},
-    {.feature = "strident", .path = mk_clements_hume_feature_path_29, .path_count = 4},
-    {.feature = "sibilant", .path = mk_clements_hume_feature_path_30, .path_count = 4},
-    {.feature = "whistled", .path = mk_clements_hume_feature_path_31, .path_count = 4},
-    {.feature = "delayed_release", .path = mk_clements_hume_feature_path_32, .path_count = 4},
-    {.feature = "affricate", .path = mk_clements_hume_feature_path_33, .path_count = 4},
-    {.feature = "tap_feature", .path = mk_clements_hume_feature_path_34, .path_count = 4},
-    {.feature = "tap", .path = mk_clements_hume_feature_path_35, .path_count = 4},
-    {.feature = "airstream", .path = mk_clements_hume_feature_path_36, .path_count = 4},
-    {.feature = "non-pulmonic", .path = mk_clements_hume_feature_path_37, .path_count = 4},
-    {.feature = "syllabic", .path = mk_clements_hume_feature_path_38, .path_count = 4},
-    {.feature = "non-syllabic", .path = mk_clements_hume_feature_path_39, .path_count = 4},
-    {.feature = "pre_nasalization", .path = mk_clements_hume_feature_path_40, .path_count = 4},
-    {.feature = "pre-nasalized", .path = mk_clements_hume_feature_path_41, .path_count = 4},
-    {.feature = "nasal_click", .path = mk_clements_hume_feature_path_42, .path_count = 4},
-    {.feature = "nasal-click", .path = mk_clements_hume_feature_path_43, .path_count = 4},
-    {.feature = "no_release", .path = mk_clements_hume_feature_path_44, .path_count = 5},
-    {.feature = "unreleased", .path = mk_clements_hume_feature_path_45, .path_count = 5},
-    {.feature = "nasal_release", .path = mk_clements_hume_feature_path_46, .path_count = 5},
-    {.feature = "with-nasal-release", .path = mk_clements_hume_feature_path_47, .path_count = 5},
-    {.feature = "lateral_release", .path = mk_clements_hume_feature_path_48, .path_count = 5},
-    {.feature = "with-lateral-release", .path = mk_clements_hume_feature_path_49, .path_count = 5},
-    {.feature = "fricated_release", .path = mk_clements_hume_feature_path_50, .path_count = 5},
-    {.feature = "with-friction", .path = mk_clements_hume_feature_path_51, .path_count = 5},
-    {.feature = "sibilant_release", .path = mk_clements_hume_feature_path_52, .path_count = 5},
-    {.feature = "with-sibilant-release", .path = mk_clements_hume_feature_path_53, .path_count = 5},
-    {.feature = "nasalized_feature", .path = mk_clements_hume_feature_path_54, .path_count = 4},
-    {.feature = "nasalized", .path = mk_clements_hume_feature_path_55, .path_count = 4},
-    {.feature = "dorsal_closure", .path = mk_clements_hume_feature_path_56, .path_count = 4},
-    {.feature = "dorsal-closure", .path = mk_clements_hume_feature_path_57, .path_count = 4},
-    {.feature = "round", .path = mk_clements_hume_feature_path_58, .path_count = 5},
-    {.feature = "rounded", .path = mk_clements_hume_feature_path_59, .path_count = 5},
-    {.feature = "unrounded", .path = mk_clements_hume_feature_path_60, .path_count = 5},
-    {.feature = "rounding_degree", .path = mk_clements_hume_feature_path_61, .path_count = 5},
-    {.feature = "more-rounded", .path = mk_clements_hume_feature_path_62, .path_count = 5},
-    {.feature = "less-rounded", .path = mk_clements_hume_feature_path_63, .path_count = 5},
-    {.feature = "anterior", .path = mk_clements_hume_feature_path_64, .path_count = 5},
-    {.feature = "non-anterior", .path = mk_clements_hume_feature_path_65, .path_count = 5},
-    {.feature = "distributed", .path = mk_clements_hume_feature_path_66, .path_count = 5},
-    {.feature = "non-distributed", .path = mk_clements_hume_feature_path_67, .path_count = 5},
-    {.feature = "tongue_blade", .path = mk_clements_hume_feature_path_68, .path_count = 5},
-    {.feature = "apical", .path = mk_clements_hume_feature_path_69, .path_count = 5},
-    {.feature = "laminal", .path = mk_clements_hume_feature_path_70, .path_count = 5},
-    {.feature = "front_back_shift", .path = mk_clements_hume_feature_path_71, .path_count = 5},
-    {.feature = "advanced", .path = mk_clements_hume_feature_path_72, .path_count = 5},
-    {.feature = "retracted", .path = mk_clements_hume_feature_path_73, .path_count = 5},
-    {.feature = "height_shift", .path = mk_clements_hume_feature_path_74, .path_count = 5},
-    {.feature = "raised", .path = mk_clements_hume_feature_path_75, .path_count = 5},
-    {.feature = "lowered", .path = mk_clements_hume_feature_path_76, .path_count = 5},
-    {.feature = "centralization", .path = mk_clements_hume_feature_path_77, .path_count = 5},
-    {.feature = "centralized", .path = mk_clements_hume_feature_path_78, .path_count = 5},
-    {.feature = "mid_centralization", .path = mk_clements_hume_feature_path_79, .path_count = 5},
-    {.feature = "mid-centralized", .path = mk_clements_hume_feature_path_80, .path_count = 5},
-    {.feature = "labial_articulator", .path = mk_clements_hume_feature_path_81, .path_count = 4},
-    {.feature = "labial", .path = mk_clements_hume_feature_path_82, .path_count = 4},
-    {.feature = "coronal_articulator", .path = mk_clements_hume_feature_path_83, .path_count = 4},
-    {.feature = "coronal", .path = mk_clements_hume_feature_path_84, .path_count = 4},
-    {.feature = "dorsal_articulator", .path = mk_clements_hume_feature_path_85, .path_count = 4},
-    {.feature = "dorsal", .path = mk_clements_hume_feature_path_86, .path_count = 4},
-    {.feature = "guttural_articulator", .path = mk_clements_hume_feature_path_87, .path_count = 4},
-    {.feature = "guttural", .path = mk_clements_hume_feature_path_88, .path_count = 4},
-    {.feature = "atr", .path = mk_clements_hume_feature_path_89, .path_count = 4},
-    {.feature = "advanced-tongue-root", .path = mk_clements_hume_feature_path_90, .path_count = 4},
-    {.feature = "retracted-tongue-root", .path = mk_clements_hume_feature_path_91, .path_count = 4},
-    {.feature = "labialized_feature", .path = mk_clements_hume_feature_path_92, .path_count = 5},
-    {.feature = "labialized", .path = mk_clements_hume_feature_path_93, .path_count = 5},
-    {.feature = "palatalized_feature", .path = mk_clements_hume_feature_path_94, .path_count = 5},
-    {.feature = "palatalized", .path = mk_clements_hume_feature_path_95, .path_count = 5},
-    {.feature = "pharyngealized_feature", .path = mk_clements_hume_feature_path_96, .path_count = 5},
-    {.feature = "pharyngealized", .path = mk_clements_hume_feature_path_97, .path_count = 5},
-    {.feature = "velarized_feature", .path = mk_clements_hume_feature_path_98, .path_count = 5},
-    {.feature = "velarized", .path = mk_clements_hume_feature_path_99, .path_count = 5},
-    {.feature = "labio_palatalized_feature", .path = mk_clements_hume_feature_path_100, .path_count = 5},
-    {.feature = "labio-palatalized", .path = mk_clements_hume_feature_path_101, .path_count = 5},
-    {.feature = "rhotacized_feature", .path = mk_clements_hume_feature_path_102, .path_count = 5},
-    {.feature = "rhotacized", .path = mk_clements_hume_feature_path_103, .path_count = 5},
-    {.feature = "pre_labialized_feature", .path = mk_clements_hume_feature_path_104, .path_count = 5},
-    {.feature = "pre-labialized", .path = mk_clements_hume_feature_path_105, .path_count = 5},
-    {.feature = "pre_palatalized_feature", .path = mk_clements_hume_feature_path_106, .path_count = 5},
-    {.feature = "pre-palatalized", .path = mk_clements_hume_feature_path_107, .path_count = 5},
-    {.feature = "tone_presence", .path = mk_clements_hume_feature_path_108, .path_count = 4},
-    {.feature = "tone-present", .path = mk_clements_hume_feature_path_109, .path_count = 4},
-    {.feature = "tone_neutral", .path = mk_clements_hume_feature_path_110, .path_count = 4},
-    {.feature = "tone-neutral", .path = mk_clements_hume_feature_path_111, .path_count = 4},
-    {.feature = "vocoid", .path = mk_clements_hume_feature_path_112, .path_count = 3},
-    {.feature = "consonantal", .path = mk_clements_hume_feature_path_113, .path_count = 3},
+const mki_feature_path mki_geometry_feature_paths[] = {
+    {.feature = "voice", .path = mk_geometry_feature_path_0, .path_count = 4},
+    {.feature = "voiced", .path = mk_geometry_feature_path_1, .path_count = 4},
+    {.feature = "voiceless", .path = mk_geometry_feature_path_2, .path_count = 4},
+    {.feature = "spread_glottis", .path = mk_geometry_feature_path_3, .path_count = 4},
+    {.feature = "aspirated", .path = mk_geometry_feature_path_4, .path_count = 4},
+    {.feature = "constricted_glottis", .path = mk_geometry_feature_path_5, .path_count = 4},
+    {.feature = "glottalized", .path = mk_geometry_feature_path_6, .path_count = 4},
+    {.feature = "breathy_voice", .path = mk_geometry_feature_path_7, .path_count = 4},
+    {.feature = "breathy", .path = mk_geometry_feature_path_8, .path_count = 4},
+    {.feature = "creaky_voice", .path = mk_geometry_feature_path_9, .path_count = 4},
+    {.feature = "creaky", .path = mk_geometry_feature_path_10, .path_count = 4},
+    {.feature = "voice_shift", .path = mk_geometry_feature_path_11, .path_count = 4},
+    {.feature = "revoiced", .path = mk_geometry_feature_path_12, .path_count = 4},
+    {.feature = "devoiced", .path = mk_geometry_feature_path_13, .path_count = 4},
+    {.feature = "pre_aspiration", .path = mk_geometry_feature_path_14, .path_count = 4},
+    {.feature = "pre-aspirated", .path = mk_geometry_feature_path_15, .path_count = 4},
+    {.feature = "pre_glottalization", .path = mk_geometry_feature_path_16, .path_count = 4},
+    {.feature = "pre-glottalized", .path = mk_geometry_feature_path_17, .path_count = 4},
+    {.feature = "strength", .path = mk_geometry_feature_path_18, .path_count = 4},
+    {.feature = "strong", .path = mk_geometry_feature_path_19, .path_count = 4},
+    {.feature = "weak", .path = mk_geometry_feature_path_20, .path_count = 4},
+    {.feature = "ejective_feature", .path = mk_geometry_feature_path_21, .path_count = 4},
+    {.feature = "ejective", .path = mk_geometry_feature_path_22, .path_count = 4},
+    {.feature = "sonorant", .path = mk_geometry_feature_path_23, .path_count = 4},
+    {.feature = "obstruent", .path = mk_geometry_feature_path_24, .path_count = 4},
+    {.feature = "continuant", .path = mk_geometry_feature_path_25, .path_count = 4},
+    {.feature = "non-continuant", .path = mk_geometry_feature_path_26, .path_count = 4},
+    {.feature = "nasal", .path = mk_geometry_feature_path_27, .path_count = 4},
+    {.feature = "lateral", .path = mk_geometry_feature_path_28, .path_count = 4},
+    {.feature = "strident", .path = mk_geometry_feature_path_29, .path_count = 4},
+    {.feature = "sibilant", .path = mk_geometry_feature_path_30, .path_count = 4},
+    {.feature = "whistled", .path = mk_geometry_feature_path_31, .path_count = 4},
+    {.feature = "delayed_release", .path = mk_geometry_feature_path_32, .path_count = 4},
+    {.feature = "affricate", .path = mk_geometry_feature_path_33, .path_count = 4},
+    {.feature = "tap_feature", .path = mk_geometry_feature_path_34, .path_count = 4},
+    {.feature = "tap", .path = mk_geometry_feature_path_35, .path_count = 4},
+    {.feature = "airstream", .path = mk_geometry_feature_path_36, .path_count = 4},
+    {.feature = "non-pulmonic", .path = mk_geometry_feature_path_37, .path_count = 4},
+    {.feature = "syllabic", .path = mk_geometry_feature_path_38, .path_count = 4},
+    {.feature = "non-syllabic", .path = mk_geometry_feature_path_39, .path_count = 4},
+    {.feature = "pre_nasalization", .path = mk_geometry_feature_path_40, .path_count = 4},
+    {.feature = "pre-nasalized", .path = mk_geometry_feature_path_41, .path_count = 4},
+    {.feature = "nasal_click", .path = mk_geometry_feature_path_42, .path_count = 4},
+    {.feature = "nasal-click", .path = mk_geometry_feature_path_43, .path_count = 4},
+    {.feature = "no_release", .path = mk_geometry_feature_path_44, .path_count = 5},
+    {.feature = "unreleased", .path = mk_geometry_feature_path_45, .path_count = 5},
+    {.feature = "nasal_release", .path = mk_geometry_feature_path_46, .path_count = 5},
+    {.feature = "with-nasal-release", .path = mk_geometry_feature_path_47, .path_count = 5},
+    {.feature = "lateral_release", .path = mk_geometry_feature_path_48, .path_count = 5},
+    {.feature = "with-lateral-release", .path = mk_geometry_feature_path_49, .path_count = 5},
+    {.feature = "fricated_release", .path = mk_geometry_feature_path_50, .path_count = 5},
+    {.feature = "with-friction", .path = mk_geometry_feature_path_51, .path_count = 5},
+    {.feature = "sibilant_release", .path = mk_geometry_feature_path_52, .path_count = 5},
+    {.feature = "with-sibilant-release", .path = mk_geometry_feature_path_53, .path_count = 5},
+    {.feature = "nasalized_feature", .path = mk_geometry_feature_path_54, .path_count = 4},
+    {.feature = "nasalized", .path = mk_geometry_feature_path_55, .path_count = 4},
+    {.feature = "dorsal_closure", .path = mk_geometry_feature_path_56, .path_count = 4},
+    {.feature = "dorsal-closure", .path = mk_geometry_feature_path_57, .path_count = 4},
+    {.feature = "round", .path = mk_geometry_feature_path_58, .path_count = 5},
+    {.feature = "rounded", .path = mk_geometry_feature_path_59, .path_count = 5},
+    {.feature = "unrounded", .path = mk_geometry_feature_path_60, .path_count = 5},
+    {.feature = "rounding_degree", .path = mk_geometry_feature_path_61, .path_count = 5},
+    {.feature = "more-rounded", .path = mk_geometry_feature_path_62, .path_count = 5},
+    {.feature = "less-rounded", .path = mk_geometry_feature_path_63, .path_count = 5},
+    {.feature = "anterior", .path = mk_geometry_feature_path_64, .path_count = 5},
+    {.feature = "non-anterior", .path = mk_geometry_feature_path_65, .path_count = 5},
+    {.feature = "distributed", .path = mk_geometry_feature_path_66, .path_count = 5},
+    {.feature = "non-distributed", .path = mk_geometry_feature_path_67, .path_count = 5},
+    {.feature = "tongue_blade", .path = mk_geometry_feature_path_68, .path_count = 5},
+    {.feature = "apical", .path = mk_geometry_feature_path_69, .path_count = 5},
+    {.feature = "laminal", .path = mk_geometry_feature_path_70, .path_count = 5},
+    {.feature = "front_back_shift", .path = mk_geometry_feature_path_71, .path_count = 5},
+    {.feature = "advanced", .path = mk_geometry_feature_path_72, .path_count = 5},
+    {.feature = "retracted", .path = mk_geometry_feature_path_73, .path_count = 5},
+    {.feature = "height_shift", .path = mk_geometry_feature_path_74, .path_count = 5},
+    {.feature = "raised", .path = mk_geometry_feature_path_75, .path_count = 5},
+    {.feature = "lowered", .path = mk_geometry_feature_path_76, .path_count = 5},
+    {.feature = "centralization", .path = mk_geometry_feature_path_77, .path_count = 5},
+    {.feature = "centralized", .path = mk_geometry_feature_path_78, .path_count = 5},
+    {.feature = "mid_centralization", .path = mk_geometry_feature_path_79, .path_count = 5},
+    {.feature = "mid-centralized", .path = mk_geometry_feature_path_80, .path_count = 5},
+    {.feature = "labial_articulator", .path = mk_geometry_feature_path_81, .path_count = 4},
+    {.feature = "labial", .path = mk_geometry_feature_path_82, .path_count = 4},
+    {.feature = "coronal_articulator", .path = mk_geometry_feature_path_83, .path_count = 4},
+    {.feature = "coronal", .path = mk_geometry_feature_path_84, .path_count = 4},
+    {.feature = "dorsal_articulator", .path = mk_geometry_feature_path_85, .path_count = 4},
+    {.feature = "dorsal", .path = mk_geometry_feature_path_86, .path_count = 4},
+    {.feature = "guttural_articulator", .path = mk_geometry_feature_path_87, .path_count = 4},
+    {.feature = "guttural", .path = mk_geometry_feature_path_88, .path_count = 4},
+    {.feature = "atr", .path = mk_geometry_feature_path_89, .path_count = 4},
+    {.feature = "advanced-tongue-root", .path = mk_geometry_feature_path_90, .path_count = 4},
+    {.feature = "retracted-tongue-root", .path = mk_geometry_feature_path_91, .path_count = 4},
+    {.feature = "labialized_feature", .path = mk_geometry_feature_path_92, .path_count = 5},
+    {.feature = "labialized", .path = mk_geometry_feature_path_93, .path_count = 5},
+    {.feature = "palatalized_feature", .path = mk_geometry_feature_path_94, .path_count = 5},
+    {.feature = "palatalized", .path = mk_geometry_feature_path_95, .path_count = 5},
+    {.feature = "pharyngealized_feature", .path = mk_geometry_feature_path_96, .path_count = 5},
+    {.feature = "pharyngealized", .path = mk_geometry_feature_path_97, .path_count = 5},
+    {.feature = "velarized_feature", .path = mk_geometry_feature_path_98, .path_count = 5},
+    {.feature = "velarized", .path = mk_geometry_feature_path_99, .path_count = 5},
+    {.feature = "labio_palatalized_feature", .path = mk_geometry_feature_path_100, .path_count = 5},
+    {.feature = "labio-palatalized", .path = mk_geometry_feature_path_101, .path_count = 5},
+    {.feature = "rhotacized_feature", .path = mk_geometry_feature_path_102, .path_count = 5},
+    {.feature = "rhotacized", .path = mk_geometry_feature_path_103, .path_count = 5},
+    {.feature = "pre_labialized_feature", .path = mk_geometry_feature_path_104, .path_count = 5},
+    {.feature = "pre-labialized", .path = mk_geometry_feature_path_105, .path_count = 5},
+    {.feature = "pre_palatalized_feature", .path = mk_geometry_feature_path_106, .path_count = 5},
+    {.feature = "pre-palatalized", .path = mk_geometry_feature_path_107, .path_count = 5},
+    {.feature = "tone_presence", .path = mk_geometry_feature_path_108, .path_count = 4},
+    {.feature = "tone-present", .path = mk_geometry_feature_path_109, .path_count = 4},
+    {.feature = "tone_neutral", .path = mk_geometry_feature_path_110, .path_count = 4},
+    {.feature = "tone-neutral", .path = mk_geometry_feature_path_111, .path_count = 4},
+    {.feature = "vocoid", .path = mk_geometry_feature_path_112, .path_count = 3},
+    {.feature = "consonantal", .path = mk_geometry_feature_path_113, .path_count = 3},
 };
 
-const size_t mki_clements_hume_feature_path_count =
-    sizeof(mki_clements_hume_feature_paths) / sizeof(mki_clements_hume_feature_paths[0]);
+const size_t mki_geometry_feature_path_count =
+    sizeof(mki_geometry_feature_paths) / sizeof(mki_geometry_feature_paths[0]);
 
-const char *const mki_fingerprint_geometry_sha256 = "8f2d0570f921b3aa3ac3a643ce67f7b7a3f2ca9b58724d6add45c8655009549c";
+const char *const mki_fingerprint_geometry_sha256 = "d934873c1eb8ec22708006bcc168e59a6e1757b3c6257cfc85eb375048b9ef37";
 const char *const mki_fingerprint_diacritics_sha256 = "ba1aa1635d1cee067d23db0adc7b540f95eaaf2ef97ba2b25ea5aa8d9c7e8142";
 
-static const char *const mk_clements_hume_ordinal_levels_0[] = {
+static const char *const mk_geometry_ordinal_levels_0[] = {
     "close",
     "near-close",
     "close-mid",
@@ -5816,7 +5826,7 @@ static const char *const mk_clements_hume_ordinal_levels_0[] = {
     "open",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_1[] = {
+static const char *const mk_geometry_ordinal_levels_1[] = {
     "front",
     "near-front",
     "central",
@@ -5824,7 +5834,7 @@ static const char *const mk_clements_hume_ordinal_levels_1[] = {
     "back",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_2[] = {
+static const char *const mk_geometry_ordinal_levels_2[] = {
     "palatal",
     "labio-palatal",
     "palatal-velar",
@@ -5833,7 +5843,7 @@ static const char *const mk_clements_hume_ordinal_levels_2[] = {
     "uvular",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_3[] = {
+static const char *const mk_geometry_ordinal_levels_3[] = {
     "linguolabial",
     "dental",
     "alveolar",
@@ -5842,18 +5852,18 @@ static const char *const mk_clements_hume_ordinal_levels_3[] = {
     "alveolo-palatal",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_4[] = {
+static const char *const mk_geometry_ordinal_levels_4[] = {
     "bilabial",
     "labio-dental",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_5[] = {
+static const char *const mk_geometry_ordinal_levels_5[] = {
     "pharyngeal",
     "epiglottal",
     "glottal",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_6[] = {
+static const char *const mk_geometry_ordinal_levels_6[] = {
     "ultra-short",
     "short",
     "mid-long",
@@ -5861,7 +5871,7 @@ static const char *const mk_clements_hume_ordinal_levels_6[] = {
     "ultra-long",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_7[] = {
+static const char *const mk_geometry_ordinal_levels_7[] = {
     "tone-onset-1",
     "tone-onset-2",
     "tone-onset-3",
@@ -5869,7 +5879,7 @@ static const char *const mk_clements_hume_ordinal_levels_7[] = {
     "tone-onset-5",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_8[] = {
+static const char *const mk_geometry_ordinal_levels_8[] = {
     "tone-mid-1",
     "tone-mid-1.5",
     "tone-mid-2",
@@ -5881,7 +5891,7 @@ static const char *const mk_clements_hume_ordinal_levels_8[] = {
     "tone-mid-5",
 };
 
-static const char *const mk_clements_hume_ordinal_levels_9[] = {
+static const char *const mk_geometry_ordinal_levels_9[] = {
     "tone-offset-1",
     "tone-offset-2",
     "tone-offset-3",
@@ -5889,21 +5899,21 @@ static const char *const mk_clements_hume_ordinal_levels_9[] = {
     "tone-offset-5",
 };
 
-const mki_ordinal_scale mki_clements_hume_ordinal_scales[] = {
-    {.name = "vowel_height", .node = "Dorsal", .levels = mk_clements_hume_ordinal_levels_0, .level_count = 7, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 1},
-    {.name = "vowel_backness", .node = "Dorsal", .levels = mk_clements_hume_ordinal_levels_1, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.80000000000000004},
-    {.name = "dorsal_place", .node = "Dorsal", .levels = mk_clements_hume_ordinal_levels_2, .level_count = 6, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.5},
-    {.name = "coronal_place", .node = "Coronal", .levels = mk_clements_hume_ordinal_levels_3, .level_count = 6, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.5},
-    {.name = "labial_place", .node = "Labial", .levels = mk_clements_hume_ordinal_levels_4, .level_count = 2, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.29999999999999999},
-    {.name = "guttural_place", .node = "Pharyngeal", .levels = mk_clements_hume_ordinal_levels_5, .level_count = 3, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
-    {.name = "duration", .node = "Length", .levels = mk_clements_hume_ordinal_levels_6, .level_count = 5, .default_level = 1, .weight = 0.5},
-    {.name = "tone_onset_level", .node = "TonalOnset", .levels = mk_clements_hume_ordinal_levels_7, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
-    {.name = "tone_mid_level", .node = "TonalMid", .levels = mk_clements_hume_ordinal_levels_8, .level_count = 9, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
-    {.name = "tone_offset_level", .node = "TonalOffset", .levels = mk_clements_hume_ordinal_levels_9, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
+const mki_ordinal_scale mki_geometry_ordinal_scales[] = {
+    {.name = "vowel_height", .node = "Dorsal", .levels = mk_geometry_ordinal_levels_0, .level_count = 7, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 1},
+    {.name = "vowel_backness", .node = "Dorsal", .levels = mk_geometry_ordinal_levels_1, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.80000000000000004},
+    {.name = "dorsal_place", .node = "Dorsal", .levels = mk_geometry_ordinal_levels_2, .level_count = 6, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.5},
+    {.name = "coronal_place", .node = "Coronal", .levels = mk_geometry_ordinal_levels_3, .level_count = 6, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.5},
+    {.name = "labial_place", .node = "Labial", .levels = mk_geometry_ordinal_levels_4, .level_count = 2, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.29999999999999999},
+    {.name = "guttural_place", .node = "Pharyngeal", .levels = mk_geometry_ordinal_levels_5, .level_count = 3, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
+    {.name = "duration", .node = "Length", .levels = mk_geometry_ordinal_levels_6, .level_count = 5, .default_level = 1, .weight = 0.5},
+    {.name = "tone_onset_level", .node = "TonalOnset", .levels = mk_geometry_ordinal_levels_7, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
+    {.name = "tone_mid_level", .node = "TonalMid", .levels = mk_geometry_ordinal_levels_8, .level_count = 9, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
+    {.name = "tone_offset_level", .node = "TonalOffset", .levels = mk_geometry_ordinal_levels_9, .level_count = 5, .default_level = MKI_ORDINAL_UNDEFINED, .weight = 0.40000000000000002},
 };
 
-const size_t mki_clements_hume_ordinal_scale_count =
-    sizeof(mki_clements_hume_ordinal_scales) / sizeof(mki_clements_hume_ordinal_scales[0]);
+const size_t mki_geometry_ordinal_scale_count =
+    sizeof(mki_geometry_ordinal_scales) / sizeof(mki_geometry_ordinal_scales[0]);
 
 const char *const mki_default_metadata_features[] = {
     "complex",
@@ -5922,12 +5932,12 @@ const char *const mki_default_metadata_features[] = {
 const size_t mki_default_metadata_feature_count =
     sizeof(mki_default_metadata_features) / sizeof(mki_default_metadata_features[0]);
 
-const double mki_clements_hume_cross_tier_cost = 1;
-const double mki_clements_hume_cluster_nucleus_share = 0.69999999999999996;
-const double mki_clements_hume_cluster_offglide_share = 0.29999999999999999;
-const double mki_clements_hume_cluster_length_penalty = 0.14999999999999999;
-const double mki_clements_hume_cluster_component_share = 0.80000000000000004;
-const double mki_clements_hume_cluster_segment_share = 0.20000000000000001;
+const double mki_geometry_cross_tier_cost = 1;
+const double mki_geometry_cluster_nucleus_share = 0.69999999999999996;
+const double mki_geometry_cluster_offglide_share = 0.29999999999999999;
+const double mki_geometry_cluster_length_penalty = 0.14999999999999999;
+const double mki_geometry_cluster_component_share = 0.80000000000000004;
+const double mki_geometry_cluster_segment_share = 0.20000000000000001;
 const mki_diacritic_map mki_default_combining_diacritics[] = {
     {.mark = "̃", .feature = "nasalized"},
     {.mark = "̆", .feature = "ultra-short"},
@@ -16706,13 +16716,13 @@ static const mki_valued_effect phoible_valued_effects[] = {
 };
 
 const mki_builtin_system mki_builtin_systems[] = {
-    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "d45832d9c0dfaf4ce28444bc0b814f7cc59faccc5a8b6c362bc695f64a19aa3f", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "0d0078ff66245da98d2e44a5c1d3b7ec0e481e0cece53594282fc8c2cd8ebce7", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
-    {.name = "pbase-hc", .version = "2.0.0", .model_sha256 = "e3c586ea82621516c3056dda1bfcde3a2c0f523ff2afc4ce085e8bb8f5c4fd44", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_HC_ENTRY_COUNT, .entry_graphemes = pbase_hc_entry_graphemes, .entry_feature_at = pbase_hc_entry_feature_at, .entry_feature_n = pbase_hc_entry_feature_n, .feature_ids = pbase_hc_feature_ids, .geometry_map = pbase_hc_geometry_map, .geometry_map_count = PBASE_HC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_hc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_hc_valued_effects, .valued_effect_count = 20},
-    {.name = "pbase-jfh", .version = "2.0.0", .model_sha256 = "c2c4d288c4702c2a9958f51952abdaa0df452fade5084ad02452e9937847d116", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_JFH_ENTRY_COUNT, .entry_graphemes = pbase_jfh_entry_graphemes, .entry_feature_at = pbase_jfh_entry_feature_at, .entry_feature_n = pbase_jfh_entry_feature_n, .feature_ids = pbase_jfh_feature_ids, .geometry_map = pbase_jfh_geometry_map, .geometry_map_count = PBASE_JFH_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_jfh_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_jfh_valued_effects, .valued_effect_count = 22},
-    {.name = "pbase-spe", .version = "2.0.0", .model_sha256 = "994e67e1837ea3b5da4c85d315c02e2d3af4cd24a7b1f40985b53bd1af4756bf", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_SPE_ENTRY_COUNT, .entry_graphemes = pbase_spe_entry_graphemes, .entry_feature_at = pbase_spe_entry_feature_at, .entry_feature_n = pbase_spe_entry_feature_n, .feature_ids = pbase_spe_feature_ids, .geometry_map = pbase_spe_geometry_map, .geometry_map_count = PBASE_SPE_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_spe_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_spe_valued_effects, .valued_effect_count = 20},
-    {.name = "pbase-uftc", .version = "2.0.0", .model_sha256 = "4db500b2d8f6236c54feff057bcf63ef775842df2de17c97dd22a8299ad267c3", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_UFTC_ENTRY_COUNT, .entry_graphemes = pbase_uftc_entry_graphemes, .entry_feature_at = pbase_uftc_entry_feature_at, .entry_feature_n = pbase_uftc_entry_feature_n, .feature_ids = pbase_uftc_feature_ids, .geometry_map = pbase_uftc_geometry_map, .geometry_map_count = PBASE_UFTC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_uftc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_uftc_valued_effects, .valued_effect_count = 23},
-    {.name = "phoible", .version = "3.0.0", .model_sha256 = "6d3e20949f9358b0869cfcd3a37f1f82b626671c55fafae5006578bafa52873c", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PHOIBLE_ENTRY_COUNT, .entry_graphemes = phoible_entry_graphemes, .entry_feature_at = phoible_entry_feature_at, .entry_feature_n = phoible_entry_feature_n, .feature_ids = phoible_feature_ids, .geometry_map = phoible_geometry_map, .geometry_map_count = PHOIBLE_GEOMETRY_MAP_COUNT, .dimension_weights = phoible_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = phoible_valued_effects, .valued_effect_count = 33},
+    {.name = "descriptive", .version = "5.0.0", .model_sha256 = "4831467ab835ad19d3ad1157bdd6eabbc82483a1c49af630b11ffdfff3939cf4", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DESCRIPTIVE_ENTRY_COUNT, .entry_graphemes = descriptive_entry_graphemes, .entry_feature_at = descriptive_entry_feature_at, .entry_feature_n = descriptive_entry_feature_n, .feature_ids = descriptive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "distinctive", .version = "6.1.0", .model_sha256 = "f6e5546c599f9db9e6f12897d81357a6f980c6b82e51f17741c8dc1e84b05a45", .kind = MKI_SYSTEM_CATEGORICAL, .entries = NULL, .entry_count = DISTINCTIVE_ENTRY_COUNT, .entry_graphemes = distinctive_entry_graphemes, .entry_feature_at = distinctive_entry_feature_at, .entry_feature_n = distinctive_entry_feature_n, .feature_ids = distinctive_feature_ids, .geometry_map = NULL, .geometry_map_count = 0, .dimension_weights = NULL, .scalar_dimensions = distinctive_scalar_dimensions, .scalar_dimension_count = DISTINCTIVE_SCALAR_DIMENSIONS_COUNT, .valued_effects = NULL, .valued_effect_count = 0},
+    {.name = "pbase-hc", .version = "2.0.0", .model_sha256 = "54e8e569de6e8803ffc7907de7eec0e5021f73ad3f3e5cce0b0d4d4381cbf953", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_HC_ENTRY_COUNT, .entry_graphemes = pbase_hc_entry_graphemes, .entry_feature_at = pbase_hc_entry_feature_at, .entry_feature_n = pbase_hc_entry_feature_n, .feature_ids = pbase_hc_feature_ids, .geometry_map = pbase_hc_geometry_map, .geometry_map_count = PBASE_HC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_hc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_hc_valued_effects, .valued_effect_count = 20},
+    {.name = "pbase-jfh", .version = "2.0.0", .model_sha256 = "fab23475bfc452d38ed7498daa0de9bd26267ff9e0231fdaaf986f172eb1a7cf", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_JFH_ENTRY_COUNT, .entry_graphemes = pbase_jfh_entry_graphemes, .entry_feature_at = pbase_jfh_entry_feature_at, .entry_feature_n = pbase_jfh_entry_feature_n, .feature_ids = pbase_jfh_feature_ids, .geometry_map = pbase_jfh_geometry_map, .geometry_map_count = PBASE_JFH_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_jfh_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_jfh_valued_effects, .valued_effect_count = 22},
+    {.name = "pbase-spe", .version = "2.0.0", .model_sha256 = "292ee75d4e4fbe5e7437be8494a0fb3deaceb8d1942d72cb176f666614506635", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_SPE_ENTRY_COUNT, .entry_graphemes = pbase_spe_entry_graphemes, .entry_feature_at = pbase_spe_entry_feature_at, .entry_feature_n = pbase_spe_entry_feature_n, .feature_ids = pbase_spe_feature_ids, .geometry_map = pbase_spe_geometry_map, .geometry_map_count = PBASE_SPE_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_spe_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_spe_valued_effects, .valued_effect_count = 20},
+    {.name = "pbase-uftc", .version = "2.0.0", .model_sha256 = "bc035c953d09d747b7ffafa2f0ae97a57afb1546a584c67b09798bab43f0e0ae", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PBASE_UFTC_ENTRY_COUNT, .entry_graphemes = pbase_uftc_entry_graphemes, .entry_feature_at = pbase_uftc_entry_feature_at, .entry_feature_n = pbase_uftc_entry_feature_n, .feature_ids = pbase_uftc_feature_ids, .geometry_map = pbase_uftc_geometry_map, .geometry_map_count = PBASE_UFTC_GEOMETRY_MAP_COUNT, .dimension_weights = pbase_uftc_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = pbase_uftc_valued_effects, .valued_effect_count = 23},
+    {.name = "phoible", .version = "3.0.0", .model_sha256 = "b4c9c771f4194b9a3d60d9999160c47a69f5c3dd7afe7889a3e19a3f09e9e888", .kind = MKI_SYSTEM_VALUED, .entries = NULL, .entry_count = PHOIBLE_ENTRY_COUNT, .entry_graphemes = phoible_entry_graphemes, .entry_feature_at = phoible_entry_feature_at, .entry_feature_n = phoible_entry_feature_n, .feature_ids = phoible_feature_ids, .geometry_map = phoible_geometry_map, .geometry_map_count = PHOIBLE_GEOMETRY_MAP_COUNT, .dimension_weights = phoible_dimension_weights, .scalar_dimensions = NULL, .scalar_dimension_count = 0, .valued_effects = phoible_valued_effects, .valued_effect_count = 33},
 };
 
 const size_t mki_builtin_system_count =

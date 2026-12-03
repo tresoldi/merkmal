@@ -16,6 +16,7 @@
 #include "system.h"
 #include "profile.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -89,7 +90,7 @@ static void check_runtime_model_selects_leaf(void)
     static const char model[] =
         "@model toy\n"
         "@type categorical\n"
-        "@geometry clements-hume\n"
+        "@geometry merkmal-default\n"
         "grapheme X consonant voiceless bilabial stop\n";
     mk_registry *registry = NULL;
     const mk_system *system = NULL;
@@ -214,6 +215,278 @@ static void check_coverage(mk_registry *registry)
     }
 }
 
+/* mk_system_segment_compare: with default options it agrees with
+ * mk_system_segment_distance_ex; its ratio is its numerator over its
+ * denominator; it declares as many dimensions as an abstract segment has
+ * columns; and the missing-value policies move a categorical score but leave a
+ * valued system's own rule (joint) where it was. */
+static void check_compare(mk_registry *registry)
+{
+    static const char *const pairs[][2] = {{"p", "b"}, {"p", "a"}, {"i", "u"}, {"k", "j"}};
+    mk_string_list *systems = NULL;
+    size_t i;
+    size_t j;
+
+    if (mk_registry_list_systems(registry, &systems) != MK_OK) {
+        fail("compare", "failed to list systems");
+        return;
+    }
+    for (i = 0; i < mk_string_list_size(systems); i++) {
+        const char *name = mk_string_list_get(systems, i);
+        const mk_system *sys = NULL;
+        mk_bundle *bundle = NULL;
+        size_t columns = 0;
+
+        if (mk_registry_get_system(registry, name, &sys) != MK_OK) {
+            fail(name, "get_system failed");
+            continue;
+        }
+        if (mk_bundle_new(sys, &bundle) != MK_OK || mk_bundle_column_count(bundle, &columns) != MK_OK) {
+            fail(name, "bundle columns");
+        }
+        mk_bundle_free(bundle);
+        for (j = 0; j < sizeof(pairs) / sizeof(pairs[0]); j++) {
+            mk_comparison_detail d;
+            mk_score_options options;
+            double score = 0.0;
+            double coverage = 0.0;
+            mk_comparability why = MK_CMP_OK;
+            double by_policy[4];
+            int k;
+
+            if (mk_system_segment_distance_ex(sys, pairs[j][0], pairs[j][1], NULL, &score, &coverage, &why) != MK_OK ||
+                mk_system_segment_compare(sys, pairs[j][0], pairs[j][1], NULL, &d) != MK_OK) {
+                fail(name, "compare status");
+                continue;
+            }
+            if (d.distance != score || d.coverage != coverage || d.why != why) {
+                fail(name, "compare disagrees with distance_ex");
+            }
+            if (d.composite) {
+                fail(name, "a single segment pair reported as composite");
+            }
+            if (d.denominator <= 0.0 || fabs(d.numerator / d.denominator - d.distance) > 1e-12) {
+                fail(name, "distance is not numerator over denominator");
+            }
+            if (d.dimensions_declared != columns) {
+                fail(name, "declared dimensions differ from the abstract segment's columns");
+            }
+            if (!(d.dimensions_both <= d.dimensions_either && d.dimensions_compared <= d.dimensions_either &&
+                  d.dimensions_either <= d.dimensions_declared)) {
+                fail(name, "dimension counts out of order");
+            }
+            for (k = 0; k < 4; k++) {
+                options.node_weights = NULL;
+                options.missing = (mk_missing_policy)k;
+                if (mk_system_segment_compare(sys, pairs[j][0], pairs[j][1], &options, &d) != MK_OK) {
+                    fail(name, "compare under a policy");
+                }
+                by_policy[k] = d.distance;
+                if (k == MK_MISSING_JOINT && d.dimensions_compared != d.dimensions_both) {
+                    fail(name, "joint compared a dimension specified on one side");
+                }
+                if ((k == MK_MISSING_HALF || k == MK_MISSING_FULL) && d.dimensions_compared != d.dimensions_either) {
+                    fail(name, "half/full left out a dimension specified on one side");
+                }
+            }
+            if (by_policy[MK_MISSING_FULL] + 1e-12 < by_policy[MK_MISSING_HALF]) {
+                fail(name, "full charged less than half");
+            }
+            if (strncmp(name, "pbase", 5) == 0 || strcmp(name, "phoible") == 0) {
+                if (by_policy[MK_MISSING_SYSTEM] != by_policy[MK_MISSING_JOINT]) {
+                    fail(name, "a valued system's own rule is not joint");
+                }
+            }
+        }
+    }
+    mk_string_list_free(systems);
+
+    {
+        const mk_system *descriptive = NULL;
+        mk_comparison_detail d;
+        mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+        mk_missing_policy policy = MK_MISSING_SYSTEM;
+        double system_pa;
+
+        if (profile_lacks_system(registry, "descriptive") ||
+            mk_registry_get_system(registry, "descriptive", &descriptive) != MK_OK) {
+            return;
+        }
+        if (mk_system_segment_compare(descriptive, "p", "a", NULL, &d) != MK_OK) {
+            fail("descriptive p/a", "status");
+            return;
+        }
+        system_pa = d.distance;
+        options.missing = MK_MISSING_JOINT;
+        if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK || d.distance == system_pa) {
+            fail("descriptive p/a", "joint should move a categorical score");
+        }
+        if (mk_system_segment_compare(descriptive, "ai", "a", NULL, &d) != MK_OK || !d.composite ||
+            d.denominator != 0.0 || d.dimensions_declared != 0) {
+            fail("descriptive ai/a", "a cluster should be composite with no terms");
+        }
+        options.missing = (mk_missing_policy)9;
+        if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
+            fail("policy 9", "expected MK_ERR_INVALID_ARGUMENT");
+        }
+        options.missing = MK_MISSING_SYSTEM;
+        options.node_weights = "no-such-preset";
+        if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
+            fail("unknown preset", "expected MK_ERR_INVALID_ARGUMENT");
+        }
+        if (mk_system_segment_compare(descriptive, "p", "a", NULL, NULL) != MK_ERR_INVALID_ARGUMENT) {
+            fail("null out", "expected MK_ERR_INVALID_ARGUMENT");
+        }
+        if (mk_missing_policy_from_string("half", &policy) != MK_OK || policy != MK_MISSING_HALF ||
+            strcmp(mk_missing_policy_string(MK_MISSING_FULL), "full") != 0 ||
+            mk_missing_policy_from_string("Half", &policy) != MK_ERR_INVALID_ARGUMENT ||
+            strcmp(mk_missing_policy_string((mk_missing_policy)9), "unknown") != 0) {
+            fail("policy labels", "round trip");
+        }
+    }
+}
+
+/* mk_system_reading: the path, the spelling looked up and the classified
+ * steps, on one case per kind. */
+static bool has_step(const mk_reading *r, const char *prefix)
+{
+    size_t i;
+
+    for (i = 0; i < mk_string_list_size(r->steps); i++) {
+        if (strncmp(mk_string_list_get(r->steps, i), prefix, strlen(prefix)) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void check_reading(mk_registry *registry)
+{
+    static const struct {
+        const char *grapheme;
+        unsigned kinds;
+        const char *path;
+        const char *read_as;
+        const char *step;
+    } cases[] = {
+        {"p", 0u, "inventory", "p", NULL},
+        {"ʧ", MK_READING_ENCODING, "inventory", "tʃ", "encoding: 'ʧ' is read as 'tʃ'"},
+        {"t͡ʃ", MK_READING_ALIAS, "tie-stripped", NULL, "alias: a tie bar is removed"},
+        {"tˢ", MK_READING_ALIAS, "inventory", "ts", "alias: 'tˢ' is read as 'ts'"},
+        {"’w", MK_READING_POLICY, "diacritics", "ˀw", "policy: an apostrophe"},
+        {"ˈp", MK_READING_POLICY, "inventory", "p", "policy: a leading stress mark"},
+        {"a/b", MK_READING_POLICY, "inventory", "b", "policy: the form after"},
+        {"ai", 0u, "vowel-cluster", "ai", NULL},
+    };
+    const mk_system *descriptive = NULL;
+    mk_reading r;
+    size_t i;
+
+    if (mk_registry_get_system(registry, "descriptive", &descriptive) != MK_OK) {
+        fail("reading", "no descriptive system");
+        return;
+    }
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        if (mk_system_reading(descriptive, cases[i].grapheme, &r) != MK_OK) {
+            fail(cases[i].grapheme, "reading status");
+            continue;
+        }
+        if (r.status != MK_OK || r.kinds != cases[i].kinds || strcmp(r.path, cases[i].path) != 0 ||
+            (cases[i].read_as != NULL && (r.read_as == NULL || strcmp(r.read_as, cases[i].read_as) != 0)) ||
+            (cases[i].step != NULL && !has_step(&r, cases[i].step)) ||
+            (cases[i].step == NULL && mk_string_list_size(r.steps) != 0)) {
+            fail(cases[i].grapheme, "reading differs from what was expected");
+        }
+        mk_reading_clear(&r);
+    }
+    if (mk_system_reading(descriptive, "nɔ", &r) != MK_OK || r.status != MK_ERR_UNKNOWN_GRAPHEME ||
+        strcmp(r.path, "none") != 0) {
+        fail("nɔ", "a refusal is reported in the status");
+    }
+    mk_reading_clear(&r);
+    mk_reading_clear(&r);
+    mk_reading_clear(NULL);
+    if (mk_system_reading(descriptive, NULL, &r) != MK_ERR_INVALID_ARGUMENT ||
+        mk_system_reading(descriptive, "p", NULL) != MK_ERR_INVALID_ARGUMENT) {
+        fail("reading", "NULL arguments");
+    }
+    if (strcmp(mk_reading_kind_string(MK_READING_PROJECTION), "projection") != 0 ||
+        strcmp(mk_reading_kind_string((mk_reading_kind)0), "unknown") != 0) {
+        fail("reading", "kind labels");
+    }
+}
+
+/* Candidate sets: bounds and mean over the listed segments, against the
+ * distances computed one by one. */
+static void check_candidates(mk_registry *registry)
+{
+    static const char *const nasals[] = {"m", "n", "ŋ", "n"};
+    static const char *const stops[] = {"p", "t"};
+    static const char *const bad[] = {"m", "nɔ"};
+    const mk_system *sys = NULL;
+    mk_candidates *n = NULL;
+    mk_candidates *s = NULL;
+    mk_candidates *none = NULL;
+    mk_candidate_comparison c;
+    double d[3];
+    double lo;
+    double hi;
+    size_t failed = 99;
+    size_t i;
+    size_t j;
+
+    if (mk_registry_get_system(registry, "descriptive", &sys) != MK_OK ||
+        mk_candidates_new(sys, nasals, 4, &n, NULL) != MK_OK ||
+        mk_candidates_new(sys, stops, 2, &s, NULL) != MK_OK) {
+        fail("candidates", "construction");
+        mk_candidates_free(n);
+        return;
+    }
+    if (mk_candidates_size(n) != 3 || strcmp(mk_candidates_get(n, 2), "ŋ") != 0 ||
+        mk_candidates_get(n, 3) != NULL) {
+        fail("candidates", "a repeated candidate is kept once");
+    }
+    for (i = 0; i < 3; i++) {
+        mk_system_segment_distance(sys, mk_candidates_get(n, i), "p", &d[i]);
+    }
+    lo = d[0] < d[1] ? (d[0] < d[2] ? d[0] : d[2]) : (d[1] < d[2] ? d[1] : d[2]);
+    hi = d[0] > d[1] ? (d[0] > d[2] ? d[0] : d[2]) : (d[1] > d[2] ? d[1] : d[2]);
+    if (mk_candidates_compare_segment(n, "p", NULL, &c) != MK_OK || c.minimum != lo || c.maximum != hi ||
+        fabs(c.mean - (d[0] + d[1] + d[2]) / 3.0) > 1e-12 || c.pairs != 3 || d[c.argmin_a] != lo ||
+        d[c.argmax_a] != hi) {
+        fail("candidates", "segment bounds");
+    }
+    if (mk_candidates_compare(n, s, NULL, &c) != MK_OK || c.pairs != 6) {
+        fail("candidates", "set against set");
+    } else {
+        double best = 2.0;
+        double worst = -1.0;
+
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 2; j++) {
+                double x = 0.0;
+
+                mk_system_segment_distance(sys, mk_candidates_get(n, i), mk_candidates_get(s, j), &x);
+                best = x < best ? x : best;
+                worst = x > worst ? x : worst;
+            }
+        }
+        if (c.minimum != best || c.maximum != worst) {
+            fail("candidates", "set bounds");
+        }
+    }
+    if (mk_candidates_new(sys, bad, 2, &none, &failed) != MK_ERR_UNKNOWN_GRAPHEME || failed != 1 ||
+        none != NULL) {
+        fail("candidates", "an unknown candidate is refused with its index");
+    }
+    if (mk_candidates_new(sys, nasals, 0, &none, NULL) != MK_ERR_INVALID_ARGUMENT) {
+        fail("candidates", "an empty set is refused");
+    }
+    mk_candidates_free(n);
+    mk_candidates_free(s);
+    mk_candidates_free(NULL);
+}
+
 static void check_basis_consistency(const mk_registry *registry)
 {
     mk_string_list *systems = NULL;
@@ -283,6 +556,9 @@ int main(void)
     check_runtime_model_selects_leaf();
     check_coverage(registry);
     check_basis_consistency(registry);
+    check_compare(registry);
+    check_reading(registry);
+    check_candidates(registry);
 
     mk_registry_free(registry);
     if (failures > 0) {

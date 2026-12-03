@@ -6,7 +6,7 @@
   "description": "Scalar dimensions over CLTS articulatory descriptions, organized after the feature geometry of Clements & Hume (1995)",
   "author": "Tiago Tresoldi",
   "license": "CC-BY-4.0",
-  "default_geometry": "clements-hume",
+  "default_geometry": "merkmal-default",
   "feature_extraction": "filtered",
   "scalar_dimensions": [
     {

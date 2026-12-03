@@ -13,7 +13,7 @@
   "redistribution_notes": "Upstream terms are CC-BY-NC-SA-4.0. Redistributed here under the same terms. Attribution to the upstream project is required, adaptations must be shared under the same or a compatible license, and commercial use is not permitted.",
   "input_sha256": {
     "inventory.tsv": "ab1b1c2b5210894d5b6b90f5ae3badeced545608246aeb64473cb2cffb888595",
-    "model.json": "d7c39386c6c53a7e4cbbe608b0fcb65b0199b3060401a99f0bb96628d8b0cf09"
+    "model.json": "8ce59a41c29c752365e723b411a8aa2e5248a559a83fb26c03863fa47ec97be9"
   },
   "generator": "tools/generate_c_data.py"
 }
