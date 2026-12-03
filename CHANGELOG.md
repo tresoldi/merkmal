@@ -6,6 +6,20 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## Unreleased
+
+- Missing-value policies: `mk_system_segment_compare` (C), `merkmal.compare`
+  and `missing=` on `merkmal.distance` (Python), and `compare()` with a
+  `missing` argument on the distance functions (R) choose how a dimension with a
+  value on one side only is scored: by the system's own rule (the default,
+  unchanged), not at all (`joint`), at half or at full weight. Default results
+  do not change.
+- A comparison reports what its score rests on: the numerator and denominator
+  of the ratio, the dimensions the system declares, those specified on either
+  side, on both, and those compared, and the joint specification (both over
+  either), alongside the existing coverage. See docs/guide/c-api.md,
+  "Comparison detail and missing values".
+
 ## 0.18.0 (2026-12-03)
 
 Behavior version 7. A hand check of 300 difficult segment types of the

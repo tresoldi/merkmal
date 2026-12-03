@@ -56,6 +56,9 @@ WARNINGS = [
     "-Wshadow",
     "-Wconversion",
     "-Wstrict-prototypes",
+    # Under the limited API a function outside it is undeclared; C99 would
+    # assume it returns int and truncate a pointer.
+    "-Werror=implicit-function-declaration",
 ]
 
 # Set MERKMAL_SANITIZE=address,undefined to build the extension for a sanitizer

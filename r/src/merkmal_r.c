@@ -327,64 +327,117 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
     return out;
 }
 
-/* Pairwise over equal-length a and b (recycled in R).
- * list(distance, coverage, comparability, status) */
-SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights)
+/* The missing-value policy from an optional string; NULL is the system's own. */
+static mk_missing_policy missing_policy(SEXP missing)
 {
+    const char *label = optional_string(missing, "missing");
+    mk_missing_policy policy = MK_MISSING_SYSTEM;
+
+    if (label != NULL && mk_missing_policy_from_string(label, &policy) != MK_OK) {
+        Rf_error("merkmal: unknown missing-value policy '%s' (system, joint, half, full)", label);
+    }
+    return policy;
+}
+
+/* Pairwise over equal-length a and b (recycled in R). list(distance, coverage,
+ * comparability, status, numerator, denominator, dimensions_declared,
+ * dimensions_either, dimensions_both, dimensions_compared,
+ * joint_specification, composite) */
+SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP missing)
+{
+    static const char *const names[] = {
+        "distance",
+        "coverage",
+        "comparability",
+        "status",
+        "numerator",
+        "denominator",
+        "dimensions_declared",
+        "dimensions_either",
+        "dimensions_both",
+        "dimensions_compared",
+        "joint_specification",
+        "composite",
+    };
     const mk_system *sys = get_system(reg, system);
-    const char *preset = optional_string(weights, "node_weights");
+    mk_score_options options;
     R_xlen_t n = XLENGTH(a);
-    SEXP dist;
-    SEXP cov;
-    SEXP cmp;
-    SEXP st;
     SEXP out;
-    if (preset != NULL && !mk_weight_preset_valid(preset)) {
-        Rf_error("merkmal: unknown weight preset '%s'", preset);
+    SEXP col[12];
+    int k;
+
+    options.node_weights = optional_string(weights, "node_weights");
+    options.missing = missing_policy(missing);
+    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
+        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
     }
     if (XLENGTH(b) != n) {
         Rf_error("merkmal: a and b must have the same length");
     }
-    dist = PROTECT(Rf_allocVector(REALSXP, n));
-    cov = PROTECT(Rf_allocVector(REALSXP, n));
-    cmp = PROTECT(Rf_allocVector(STRSXP, n));
-    st = PROTECT(Rf_allocVector(STRSXP, n));
-    out = PROTECT(Rf_allocVector(VECSXP, 4));
-    for (R_xlen_t i = 0; i < n; i++) {
-        double d = 0.0;
-        double c = 0.0;
-        mk_comparability why = MK_CMP_OK;
-        mk_status status;
-        if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
-            REAL(dist)
-            [i] = NA_REAL;
-            REAL(cov)
-            [i] = NA_REAL;
-            SET_STRING_ELT(cmp, i, NA_STRING);
-            SET_STRING_ELT(st, i, NA_STRING);
-            continue;
-        }
-        status = mk_system_segment_distance_ex(sys, Rf_translateCharUTF8(STRING_ELT(a, i)), Rf_translateCharUTF8(STRING_ELT(b, i)), preset, &d, &c, &why);
-        REAL(dist)
-        [i] = status == MK_OK ? d : NA_REAL;
-        REAL(cov)
-        [i] = status == MK_OK ? c : NA_REAL;
-        SET_STRING_ELT(cmp, i, status == MK_OK ? Rf_mkChar(mk_comparability_string(why)) : NA_STRING);
-        SET_STRING_ELT(st, i, status_label(status));
+    out = PROTECT(Rf_allocVector(VECSXP, 12));
+    for (k = 0; k < 12; k++) {
+        SEXPTYPE type = (k == 2 || k == 3) ? STRSXP : (k >= 6 && k <= 9) ? INTSXP
+            : k == 11                                                    ? LGLSXP
+                                                                         : REALSXP;
+        col[k] = Rf_allocVector(type, n);
+        SET_VECTOR_ELT(out, k, col[k]);
     }
-    SET_VECTOR_ELT(out, 0, dist);
-    SET_VECTOR_ELT(out, 1, cov);
-    SET_VECTOR_ELT(out, 2, cmp);
-    SET_VECTOR_ELT(out, 3, st);
-    UNPROTECT(5);
+    {
+        SEXP nm = PROTECT(Rf_allocVector(STRSXP, 12));
+        for (k = 0; k < 12; k++) {
+            SET_STRING_ELT(nm, k, Rf_mkChar(names[k]));
+        }
+        Rf_setAttrib(out, R_NamesSymbol, nm);
+        UNPROTECT(1);
+    }
+    for (R_xlen_t i = 0; i < n; i++) {
+        mk_comparison_detail d;
+        mk_status status = MK_OK;
+        bool ok;
+
+        memset(&d, 0, sizeof d);
+        if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
+            ok = false;
+            SET_STRING_ELT(col[3], i, NA_STRING);
+        } else {
+            status = mk_system_segment_compare(
+                sys, Rf_translateCharUTF8(STRING_ELT(a, i)), Rf_translateCharUTF8(STRING_ELT(b, i)), &options, &d
+            );
+            ok = status == MK_OK;
+            SET_STRING_ELT(col[3], i, status_label(status));
+        }
+        REAL(col[0])
+        [i] = ok ? d.distance : NA_REAL;
+        REAL(col[1])
+        [i] = ok ? d.coverage : NA_REAL;
+        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.why)) : NA_STRING);
+        REAL(col[4])
+        [i] = ok ? d.numerator : NA_REAL;
+        REAL(col[5])
+        [i] = ok ? d.denominator : NA_REAL;
+        INTEGER(col[6])
+        [i] = ok ? (int)d.dimensions_declared : NA_INTEGER;
+        INTEGER(col[7])
+        [i] = ok ? (int)d.dimensions_either : NA_INTEGER;
+        INTEGER(col[8])
+        [i] = ok ? (int)d.dimensions_both : NA_INTEGER;
+        INTEGER(col[9])
+        [i] = ok ? (int)d.dimensions_compared : NA_INTEGER;
+        REAL(col[10])
+        [i] = ok ? d.joint_specification : NA_REAL;
+        LOGICAL(col[11])
+        [i] = ok ? (int)d.composite : NA_LOGICAL;
+    }
+    UNPROTECT(1);
     return out;
 }
 
 /* Every pair of x, as a symmetric matrix. list(matrix, status per grapheme) */
-SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
+SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP missing)
 {
     const mk_system *sys = get_system(reg, system);
     const char *preset = optional_string(weights, "node_weights");
+    mk_score_options options;
     R_xlen_t n = XLENGTH(x);
     if (preset != NULL && !mk_weight_preset_valid(preset)) {
         Rf_error("merkmal: unknown weight preset '%s'", preset);
@@ -392,6 +445,8 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
     if (n > INT_MAX) {
         Rf_error("merkmal: input exceeds R matrix row limit");
     }
+    options.node_weights = preset;
+    options.missing = missing_policy(missing);
     SEXP m = PROTECT(Rf_allocMatrix(REALSXP, (int)n, (int)n));
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
@@ -418,12 +473,11 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights)
             double d = NA_REAL;
             if (STRING_ELT(st, i) != NA_STRING && STRING_ELT(st, j) != NA_STRING &&
                 strcmp(CHAR(STRING_ELT(st, i)), "ok") == 0 && strcmp(CHAR(STRING_ELT(st, j)), "ok") == 0) {
-                mk_status status = mk_system_segment_distance_with_weights(
-                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), preset, &d
+                mk_comparison_detail detail;
+                mk_status status = mk_system_segment_compare(
+                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), &options, &detail
                 );
-                if (status != MK_OK) {
-                    d = NA_REAL;
-                }
+                d = status == MK_OK ? detail.distance : NA_REAL;
             }
             v[i + j * n] = d;
             v[j + i * n] = d;

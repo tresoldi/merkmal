@@ -459,6 +459,101 @@ MK_API mk_status mk_system_segment_distance_ex(
     mk_comparability *why
 );
 
+/** What a comparison does with a dimension that has a value on one side only.
+ *
+ * A dimension both segments leave without a value is never compared. One with
+ * a value on each side is always compared. Between the two, the systems
+ * differ, and this choice is a large part of what makes them differ:
+ *
+ * - MK_MISSING_SYSTEM: the system's own rule. A categorical system charges
+ *   half the weight of a binary dimension (one pole against neither), the
+ *   full weight of a privative one (present against absent) and of a node
+ *   group (a label against none); a valued system compares only the
+ *   dimensions both segments specify.
+ * - MK_MISSING_JOINT: compare only the dimensions both segments specify.
+ * - MK_MISSING_HALF: charge half the dimension's weight.
+ * - MK_MISSING_FULL: charge its full weight.
+ *
+ * The policy applies to binary dimensions, privative leaves, node groups and a
+ * valued system's features. An ordered scale (vowel height, tone level) that
+ * does not apply to one of the two is never compared under any policy: the
+ * major class or tone presence already carries that difference. Abstract
+ * segments, which keep unknown values open and report bounds, ignore it.
+ * See docs/guide/c-api.md, Missing values. */
+typedef enum mk_missing_policy {
+    MK_MISSING_SYSTEM = 0,
+    MK_MISSING_JOINT,
+    MK_MISSING_HALF,
+    MK_MISSING_FULL
+} mk_missing_policy;
+
+/** The stable lowercase label of a policy ("system", "joint", "half",
+ * "full"), in static storage. Total: an out-of-range value reads "unknown". */
+MK_API const char *mk_missing_policy_string(mk_missing_policy policy);
+
+/** The policy for a label written as mk_missing_policy_string writes it.
+ * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
+MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out);
+
+/** How to score. Zero-initialized options (or a NULL pointer) are the defaults:
+ * no weight preset and the system's own missing-value rule. `node_weights` is
+ * a preset name as for mk_system_segment_distance_with_weights. */
+typedef struct mk_score_options {
+    const char *node_weights;
+    mk_missing_policy missing;
+} mk_score_options;
+
+/** A comparison with everything behind its score.
+ *
+ * `distance` is `numerator / denominator`: the weighted differences over the
+ * weight of the dimensions compared (0.0 when nothing was compared). The
+ * dimension counts say what the ratio rests on:
+ *
+ * - `dimensions_declared`: the dimensions the system's scorer can read;
+ * - `dimensions_either`: those with a value on at least one side (an ordered
+ *   scale that does not apply to one of the two is not counted);
+ * - `dimensions_both`: those with a value on both sides;
+ * - `dimensions_compared`: those that entered the denominator, which depends
+ *   on the missing-value policy.
+ *
+ * `joint_specification` is `dimensions_both / dimensions_either` (0.0 when
+ * neither side specifies anything): how much of what the two segments say is
+ * said by both. `coverage` and `why` are what mk_system_segment_distance_ex
+ * reports, kept so the two calls agree.
+ *
+ * `composite` is true when the score combines several feature comparisons
+ * (a cluster or diphthong scored part by part, a doubled spelling scored as
+ * its long counterpart against a cluster) or comes from an abstract segment
+ * or a cross-tier rule. Then the score is not a single ratio: `numerator` and
+ * `denominator` are 0.0 and the dimension counts are 0. See
+ * docs/guide/c-api.md, Missing values. */
+typedef struct mk_comparison_detail {
+    double distance;
+    double numerator;
+    double denominator;
+    size_t dimensions_declared;
+    size_t dimensions_either;
+    size_t dimensions_both;
+    size_t dimensions_compared;
+    double joint_specification;
+    double coverage;
+    mk_comparability why;
+    bool composite;
+} mk_comparison_detail;
+
+/** Resolves two graphemes and compares them under `options` (NULL for the
+ * defaults). The statuses are those of mk_system_segment_distance_ex, plus
+ * MK_ERR_INVALID_ARGUMENT for a NULL `out`, an unknown preset or an
+ * out-of-range policy; on failure `*out` is zeroed. With default options the
+ * distance equals mk_system_segment_distance_ex's. */
+MK_API mk_status mk_system_segment_compare(
+    const mk_system *system,
+    const char *utf8_a,
+    const char *utf8_b,
+    const mk_score_options *options,
+    mk_comparison_detail *out
+);
+
 /** Number of columns a system's feature vectors have. Fixed per system. */
 MK_API mk_status mk_system_vector_width(const mk_system *system, size_t *out);
 

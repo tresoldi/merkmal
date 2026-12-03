@@ -157,6 +157,74 @@ sweep in `bench/sweep_tone_distance.py` does not distinguish costs above about
 depend on how many features the other segment has rather than on any property
 of tone.
 
+## Comparison detail and missing values
+
+```c
+typedef enum mk_missing_policy {
+    MK_MISSING_SYSTEM = 0, MK_MISSING_JOINT, MK_MISSING_HALF, MK_MISSING_FULL
+} mk_missing_policy;
+
+typedef struct mk_score_options {
+    const char *node_weights;     /* NULL for the default weights */
+    mk_missing_policy missing;    /* MK_MISSING_SYSTEM for the system's own rule */
+} mk_score_options;
+
+mk_status mk_system_segment_compare(const mk_system *system,
+                                    const char *utf8_a, const char *utf8_b,
+                                    const mk_score_options *options,
+                                    mk_comparison_detail *out);
+```
+
+A distance is a ratio: the weighted differences over the weight of the
+dimensions compared. `mk_system_segment_compare` returns both terms with the
+counts they rest on, so that a caller can see what a score was computed from,
+and lets the caller choose how a dimension with a value on one side only (a
+missing value) is scored. `options` may be NULL for the defaults, under which
+`out->distance`, `out->coverage` and `out->why` are exactly what
+`mk_system_segment_distance_ex` returns.
+
+| policy | label | a dimension with a value on one side only |
+| --- | --- | --- |
+| `MK_MISSING_SYSTEM` | `system` | the system's own rule: categorical systems charge half the weight of a binary dimension (one pole against neither) and the full weight of a privative leaf or a node group; valued systems do not compare it |
+| `MK_MISSING_JOINT` | `joint` | not compared: only dimensions both segments specify enter the ratio |
+| `MK_MISSING_HALF` | `half` | half its weight |
+| `MK_MISSING_FULL` | `full` | its full weight |
+
+An ordered scale (vowel height, tone level) that does not apply to one of the
+two segments is never compared, under any policy, and is not counted as
+specified on one side: a consonant has no vowel height, and the major class
+already carries that difference. Abstract segments keep unknown values open and
+report bounds instead; they ignore the policy.
+`mk_missing_policy_string` and `mk_missing_policy_from_string` convert between
+a policy and its label.
+
+`mk_comparison_detail` holds:
+
+| field | meaning |
+| --- | --- |
+| `distance` | the score, `numerator / denominator` for a pair of single segments |
+| `numerator`, `denominator` | the weighted differences and the weight of the dimensions compared |
+| `dimensions_declared` | the dimensions the system's scorer can read (as many as an abstract segment of the system has columns) |
+| `dimensions_either` | those with a value on at least one side |
+| `dimensions_both` | those with a value on both sides |
+| `dimensions_compared` | those in the denominator: `dimensions_both` under `joint`, `dimensions_either` under `half` and `full` |
+| `joint_specification` | `dimensions_both / dimensions_either`: how much of what the two segments specify is specified by both |
+| `coverage`, `why` | as in `mk_system_segment_distance_ex` |
+| `composite` | true for a cluster, a cross-tier pair or an abstract segment, whose score combines several comparisons; the terms and counts are then 0 |
+
+The three shares answer different questions. `coverage` (`dimensions_both`
+over the system's declared dimensions, for the valued systems) says how much of
+the system a comparison reached; `joint_specification` says how much of what
+the segments themselves specify both of them specify; `dimensions_compared`
+over `dimensions_either` says how much of that the score rests on, which is
+what the policy changes. In `phoible`, `p` against itself has coverage 27/38
+and joint specification 1.
+
+The Python binding exposes the same as `merkmal.compare(a, b, system=None,
+node_weights=None, missing=None)`, returning a `SegmentComparison`, and takes
+`missing=` in `merkmal.distance`; R has `compare()` and a `missing` argument in
+`distance()`, `distance_with_coverage()` and `distance_matrix()`.
+
 ## Feature vectors
 
 ```c

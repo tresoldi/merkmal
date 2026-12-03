@@ -69,13 +69,11 @@ static int py_utf8_from_unicode(PyObject *obj, const char *name, py_utf8 *out)
  * py_utf8_args_clear at the single exit releases them all; a py_utf8_clear per
  * argument at every early return would be a separate chance to leak each one.
  *
- * Four slots, which is exactly the widest call: distance(a, b, system,
- * node_weights). py_utf8_take checks the bound and raises SystemError rather
- * than overflowing, so adding a fifth string argument to a function is a loud
- * runtime failure rather than a corruption -- and the Python tests
- * exercise the four-argument call, so the widest path is covered. Raise this
- * if a function ever needs more. */
-#define PY_UTF8_SLOTS 4
+ * Six slots; the widest call takes five strings: compare(a, b, system,
+ * node_weights, missing). py_utf8_take checks the bound and raises SystemError
+ * rather than overflowing, so a function that needs more is a loud runtime
+ * failure rather than a corruption. Raise this if one ever does. */
+#define PY_UTF8_SLOTS 6
 
 typedef struct py_utf8_args {
     py_utf8 slots[PY_UTF8_SLOTS];
@@ -817,14 +815,98 @@ done:
     return result;
 }
 
+/* A missing-value policy by name; None is the system's own rule. The label
+ * is held in `bag` like the other string arguments. */
+static int py_missing_policy(py_utf8_args *bag, PyObject *obj, const char *where, mk_missing_policy *out)
+{
+    const char *label = NULL;
+
+    *out = MK_MISSING_SYSTEM;
+    if (py_utf8_take_optional(bag, obj, "missing", &label) < 0) {
+        return -1;
+    }
+    if (label != NULL && mk_missing_policy_from_string(label, out) != MK_OK) {
+        PyErr_Format(
+            PyExc_ValueError,
+            "%s: unknown missing-value policy '%s' (system, joint, half, full)",
+            where, label
+        );
+        return -1;
+    }
+    return 0;
+}
+
+static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"a", "b", "system", "node_weights", "missing", "registry", NULL};
+    PyObject *a_obj;
+    PyObject *b_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *weights_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *a = NULL;
+    const char *b = NULL;
+    const char *system_name = mk_default_system();
+    mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+    mk_comparison_detail d;
+    mk_registry *registry;
+    const mk_system *system;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "OO|OOOO:compare", keywords,
+            &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj
+        )) {
+        return NULL;
+    }
+    if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
+        py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
+        py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
+        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "compare", &options.missing) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "compare");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "compare");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_segment_compare(system, a, b, &options, &d);
+    if (status != MK_OK) {
+        status_error(status, "compare");
+        goto done;
+    }
+    result = Py_BuildValue(
+        "(dddnnnnddsO)",
+        d.distance, d.numerator, d.denominator,
+        (Py_ssize_t)d.dimensions_declared, (Py_ssize_t)d.dimensions_either,
+        (Py_ssize_t)d.dimensions_both, (Py_ssize_t)d.dimensions_compared,
+        d.joint_specification, d.coverage, mk_comparability_string(d.why),
+        d.composite ? Py_True : Py_False
+    );
+
+done:
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", NULL};
+    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", "missing", NULL};
     PyObject *a_obj;
     PyObject *b_obj;
     PyObject *system_obj = Py_None;
     PyObject *node_weights_obj = Py_None;
     PyObject *registry_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    mk_missing_policy missing = MK_MISSING_SYSTEM;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
@@ -839,15 +921,16 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     (void)self;
 
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOO:distance", keywords,
-            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj
+            args, kwargs, "OO|OOOO:distance", keywords,
+            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj, &missing_obj
         )) {
         return NULL;
     }
     if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0) {
+        py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "distance", &missing) < 0) {
         goto done;
     }
     registry = resolve_registry(registry_obj, "distance");
@@ -858,7 +941,17 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
+    if (missing == MK_MISSING_SYSTEM) {
+        status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
+    } else {
+        mk_score_options options;
+        mk_comparison_detail detail;
+
+        options.node_weights = node_weights;
+        options.missing = missing;
+        status = mk_system_segment_compare(system, a, b, &options, &detail);
+        distance = detail.distance;
+    }
     if (status != MK_OK) {
         status_error(status, "distance");
         goto done;
@@ -1577,6 +1670,9 @@ static PyMethodDef methods[] = {
      "inventory(system=None, registry=None) -> list[str]"},
     {"diagnose", (PyCFunction)py_diagnose, METH_VARARGS | METH_KEYWORDS,
      "diagnose(grapheme, system=None, registry=None) -> dict"},
+    {"compare", (PyCFunction)py_compare, METH_VARARGS | METH_KEYWORDS,
+     "compare(a, b, system=None, node_weights=None, missing=None, registry=None)"
+     " -> tuple"},
     {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,
      METH_VARARGS | METH_KEYWORDS,
      "distance_with_coverage(a, b, system=None, node_weights=None, registry=None)"

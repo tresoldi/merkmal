@@ -15,6 +15,30 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/* How to score: a weight preset (NULL for none) and the missing-value policy
+ * (mk_missing_policy in merkmal.h). Every scoring path takes one, never NULL;
+ * MKI_SCORE_DEFAULTS is the zero value. */
+typedef struct mki_score_params {
+    const char *node_weights;
+    mk_missing_policy missing;
+} mki_score_params;
+
+#define MKI_SCORE_DEFAULTS      \
+    {                           \
+        NULL, MK_MISSING_SYSTEM \
+    }
+
+/* What a single scorer call rests on, for mk_system_segment_compare: the
+ * ratio's two terms and the dimension counts of mk_comparison_detail. */
+typedef struct mki_score_detail {
+    double numerator;
+    double denominator;
+    size_t declared;
+    size_t either;
+    size_t both;
+    size_t compared;
+} mki_score_detail;
+
 /* The scorers take mk_feature_view (public, in merkmal.h) and nothing richer.
  * Scoring reads feature sets only: it has no use for a grapheme, an inventory
  * row or a resolved entry, and taking one would make callers that have only
@@ -88,6 +112,9 @@ bool mki_ordinal_conflict(
  * or valued scorer; whenever `out` is non-NULL it and `coverage` are zeroed
  * first, so they read 0.0 after a failure.
  *
+ * `params` is never NULL. `detail` may be NULL; when given, it receives the
+ * numerator, denominator and dimension counts behind *out.
+ *
  * `coverage` may be NULL. When given, it receives the share of the comparison
  * that actually happened -- the thing that separates "identical" from "nothing
  * to compare". Every scorer reports it, because the caller cannot know which
@@ -100,9 +127,10 @@ typedef mk_status (*mki_scorer)(
     const mki_builtin_system *system,
     mk_feature_view a,
     mk_feature_view b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
-    double *coverage
+    double *coverage,
+    mki_score_detail *detail
 );
 
 /* Which scorer a system is scored by. Never NULL for any registered system.

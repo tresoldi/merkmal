@@ -14,6 +14,7 @@
  * costs should be a reviewable diff rather than a tree edit. The rules that
  * apply them stay here, because they are rules. */
 
+#include "geometry.h"
 #include "resolver.h"
 #include "system.h"
 
@@ -35,12 +36,12 @@
  * and this does not. Only a categorical system synthesizes clusters, so this
  * is never reached for a valued one -- see mk_admits_synthesized_clusters in
  * the resolver. MK_ERR_INVALID_ARGUMENT for a NULL argument or, once anything
- * is scored, an unknown `node_weights` preset. */
+ * is scored, an unknown weight preset in `params`. */
 mk_status mki_cluster_distance(
     const mk_system *system,
     const mki_resolution *a,
     const mki_resolution *b,
-    const char *node_weights,
+    const mki_score_params *params,
     double *out,
     double *coverage
 );

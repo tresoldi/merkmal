@@ -82,6 +82,59 @@ def distance_with_coverage(*args: Any, **kwargs: Any) -> Comparison:
     return Comparison(*_native.distance_with_coverage(*args, **kwargs))
 
 
+MISSING_POLICIES: tuple[str, ...] = ("system", "joint", "half", "full")
+
+
+class SegmentComparison(NamedTuple):
+    """A distance with the terms and dimension counts it rests on.
+
+    ``distance`` is ``numerator / denominator`` for a pair of single segments.
+    The counts: ``dimensions_declared`` are the dimensions the system's scorer
+    can read; ``dimensions_either`` those with a value on at least one side;
+    ``dimensions_both`` those with a value on both; ``dimensions_compared``
+    those that entered the denominator, which depends on ``missing``.
+    ``joint_specification`` is ``dimensions_both / dimensions_either``: how
+    much of what the two segments specify is specified by both.
+    ``coverage`` and ``comparability`` are those of ``distance_with_coverage``.
+    ``composite`` is True for a cluster, a cross-tier pair or an abstract
+    segment, whose score combines several comparisons; its terms and counts
+    are then 0.
+    """
+
+    distance: float
+    numerator: float
+    denominator: float
+    dimensions_declared: int
+    dimensions_either: int
+    dimensions_both: int
+    dimensions_compared: int
+    joint_specification: float
+    coverage: float
+    comparability: str
+    composite: bool
+
+
+def compare(
+    a: str,
+    b: str,
+    *,
+    system: str | None = None,
+    node_weights: str | None = None,
+    missing: str | None = None,
+) -> SegmentComparison:
+    """Return the distance of two graphemes with its terms and counts.
+
+    ``missing`` sets how a dimension with a value on one side only is scored:
+    ``"system"`` (the default, the system's own rule: half the weight of a
+    binary dimension, the full weight of a privative one or a node group in
+    the categorical systems, not compared in the valued ones), ``"joint"``
+    (not compared), ``"half"`` or ``"full"`` (half or all of its weight).
+    """
+    return SegmentComparison(
+        *_native.compare(a, b, system=system, node_weights=node_weights, missing=missing)
+    )
+
+
 def _fixed_space_distance_from_vectors(
     left: tuple[float, ...], right: tuple[float, ...], labels: tuple[str, ...]
 ) -> float:
@@ -94,9 +147,7 @@ def _fixed_space_distance_from_vectors(
     return float(sum(abs(x - y) for x, y in zip(left, right, strict=True)) / len(left))
 
 
-def fixed_space_distance(
-    a: str, b: str, *, system: str | None = None
-) -> float:
+def fixed_space_distance(a: str, b: str, *, system: str | None = None) -> float:
     """Return the mean absolute difference of two graphemes' feature vectors.
 
     The vectors are those of ``feature_vector``. The mean is over the segment
@@ -187,9 +238,11 @@ def _operation_fingerprint_from_payload(
         "missingness_policy": missingness_policy,
         "options": options or {},
     }
-    payload = "schema=merkmal-operation-fingerprint-v1\n" + json.dumps(
-        operation, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ) + "\n"
+    payload = (
+        "schema=merkmal-operation-fingerprint-v1\n"
+        + json.dumps(operation, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        + "\n"
+    )
     return payload, hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -319,13 +372,40 @@ class Registry:
         *,
         system: str | None = None,
         node_weights: str | None = None,
+        missing: str | None = None,
     ) -> float:
         """Return the geometry-weighted distance between two graphemes."""
         return cast(
             "float",
             _native.distance(
-                a, b, system=system, node_weights=node_weights, registry=self._handle
+                a,
+                b,
+                system=system,
+                node_weights=node_weights,
+                missing=missing,
+                registry=self._handle,
             ),
+        )
+
+    def compare(
+        self,
+        a: str,
+        b: str,
+        *,
+        system: str | None = None,
+        node_weights: str | None = None,
+        missing: str | None = None,
+    ) -> SegmentComparison:
+        """Return the distance of two graphemes with its terms and counts."""
+        return SegmentComparison(
+            *_native.compare(
+                a,
+                b,
+                system=system,
+                node_weights=node_weights,
+                missing=missing,
+                registry=self._handle,
+            )
         )
 
     def distance_with_coverage(
@@ -345,9 +425,7 @@ class Registry:
 
     compatibility_dissimilarity = distance_with_coverage
 
-    def feature_vector(
-        self, grapheme: str, *, system: str | None = None
-    ) -> tuple[float, ...]:
+    def feature_vector(self, grapheme: str, *, system: str | None = None) -> tuple[float, ...]:
         """Return the fixed-width numeric vector for ``grapheme`` in ``system``."""
         return cast(
             "tuple[float, ...]",
@@ -361,9 +439,7 @@ class Registry:
             _native.vector_labels(system=system, registry=self._handle),
         )
 
-    def fixed_space_distance(
-        self, a: str, b: str, *, system: str | None = None
-    ) -> float:
+    def fixed_space_distance(self, a: str, b: str, *, system: str | None = None) -> float:
         """Return the mean absolute difference of two graphemes' feature vectors."""
         return _fixed_space_distance_from_vectors(
             self.feature_vector(a, system=system),
@@ -428,6 +504,7 @@ class Registry:
         """Return a copy of the manifest given for ``system``, or ``None``."""
         manifest = self._manifests.get(system)
         return None if manifest is None else json.loads(json.dumps(manifest))
+
 
 class BundleComparison(NamedTuple):
     """The comparison of two abstract segments.
@@ -536,9 +613,7 @@ class AbstractSegment:
             raise ValueError("covering: no graphemes")
         system = system or DEFAULT_SYSTEM
         values = dict(cls.columns(system=system, registry=registry))
-        members = [
-            cls.from_grapheme(g, system=system, registry=registry).cells for g in graphemes
-        ]
+        members = [cls.from_grapheme(g, system=system, registry=registry).cells for g in graphemes]
         cells: dict[str, str] = {}
         for column, domain in values.items():
             applies: set[str] = set()
@@ -680,6 +755,9 @@ __all__ = [
     "ParseError",
     "compatibility_dissimilarity",
     "Comparison",
+    "MISSING_POLICIES",
+    "SegmentComparison",
+    "compare",
     "SourceMarkerError",
     "Registry",
     "__version__",

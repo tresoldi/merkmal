@@ -20,6 +20,11 @@
 #'   `"ignore-tone"`, `"ignore-length"`, `"ignore-secondary"`,
 #'   `"ignore-prosodic"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` or
 #'   `"flat"`. Record a preset with the result ([operation_fingerprint()]).
+#' @param missing How a dimension with a value on one side only is scored:
+#'   `NULL` or `"system"` for the system's own rule (half the weight of a
+#'   binary dimension and the full weight of a privative one or a node group
+#'   in the categorical systems; not compared in the valued ones), `"joint"`
+#'   (not compared), `"half"` or `"full"` (half or all of its weight).
 #' @inheritParams list_systems
 #' @return `distance()` a numeric vector; `distance_with_coverage()` a data
 #'   frame; `distance_matrix()` a symmetric matrix named by the segments. A
@@ -29,17 +34,20 @@
 #' distance("p", c("b", "t", "a"))
 #' distance("p", "b", system = "phoible")
 #' distance_with_coverage("ai", "au", system = "phoible")
+#' compare("p", "a", missing = "joint")
 #' d <- distance_matrix(c("p", "b", "t", "d", "a"))
 #' hclust(as.dist(d))
-distance <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry)
+distance <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
+                     missing = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, missing)
   res$distance
 }
 
 #' @rdname distance
 #' @export
-distance_with_coverage <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry)
+distance_with_coverage <- function(a, b, system = "descriptive", node_weights = NULL,
+                                   registry = NULL, missing = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, missing)
   data.frame(
     a = res$a, b = res$b, distance = res$distance, coverage = res$coverage,
     comparability = res$comparability, stringsAsFactors = FALSE
@@ -47,30 +55,56 @@ distance_with_coverage <- function(a, b, system = "descriptive", node_weights = 
 }
 
 #' @rdname distance
+#' @details `compare()` returns, per pair, the distance with the terms it is
+#'   the ratio of (`numerator`, `denominator`) and the dimension counts it
+#'   rests on: `dimensions_declared` (what the system's scorer can read),
+#'   `dimensions_either` (with a value on at least one side),
+#'   `dimensions_both` (on both) and `dimensions_compared` (in the
+#'   denominator, which depends on `missing`); `joint_specification` is
+#'   `dimensions_both / dimensions_either`. `composite` is `TRUE` for a
+#'   cluster, a cross-tier pair or an abstract segment, whose score combines
+#'   several comparisons; its terms and counts are then 0.
+#' @export
+compare <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
+                    missing = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, missing)
+  data.frame(
+    a = res$a, b = res$b, distance = res$distance, numerator = res$numerator,
+    denominator = res$denominator, dimensions_declared = res$dimensions_declared,
+    dimensions_either = res$dimensions_either, dimensions_both = res$dimensions_both,
+    dimensions_compared = res$dimensions_compared,
+    joint_specification = res$joint_specification, coverage = res$coverage,
+    comparability = res$comparability, composite = res$composite,
+    stringsAsFactors = FALSE
+  )
+}
+
+#' @rdname distance
 #' @param x A character vector of graphemes.
 #' @export
-distance_matrix <- function(x, system = "descriptive", node_weights = NULL, registry = NULL) {
+distance_matrix <- function(x, system = "descriptive", node_weights = NULL, registry = NULL,
+                            missing = NULL) {
   x <- .strings(x)
-  res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights)
+  res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights, missing)
   .warn_refused(x, res[[2]])
   m <- res[[1]]
   dimnames(m) <- list(x, x)
   m
 }
 
-.pairs <- function(a, b, system, node_weights, registry) {
+.pairs <- function(a, b, system, node_weights, registry, missing = NULL) {
   a <- .strings(a, "a")
   b <- .strings(b, "b")
   n <- if (length(a) == 0 || length(b) == 0) 0L else max(length(a), length(b))
   a <- rep_len(a, n)
   b <- rep_len(b, n)
-  res <- .Call(r_mk_distance, .registry_ptr(registry), system, a, b, node_weights)
-  status <- res[[4]]
+  res <- .Call(r_mk_distance, .registry_ptr(registry), system, a, b, node_weights, missing)
+  status <- res$status
   bad <- !is.na(status) & status != "ok"
   if (any(bad)) {
     .warn_refused(ifelse(is_segment(a[bad], system, registry), b[bad], a[bad]), status[bad])
   }
-  list(a = a, b = b, distance = res[[1]], coverage = res[[2]], comparability = res[[3]])
+  c(list(a = a, b = b), res)
 }
 
 #' Distances in the feature geometry
