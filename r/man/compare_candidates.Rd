@@ -55,6 +55,6 @@ segment covering them (\code{\link[=abstract_segment]{abstract_segment()}}), whi
 every completion of its unknown values.
 }
 \examples{
-compare_candidates(c("m", "n", "ŋ"), "p")
-compare_candidates(c("m", "n", "ŋ"), c("p", "b"), other_is_set = TRUE)
+compare_candidates(c("m", "n", "\u014b"), "p")
+compare_candidates(c("m", "n", "\u014b"), c("p", "b"), other_is_set = TRUE)
 }

@@ -6,7 +6,14 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
-## Unreleased
+## 0.19.0 (2026-12-03)
+
+Behavior version 8. Default distances are unchanged except in the last bit
+of a floating-point sum: the geometry-leaf scorer (`descriptive`) no longer
+adds and then subtracts the weight of a dimension neither segment specifies, so
+some distances move by one unit in the last place (0.9000000000000001 becomes
+0.9). Comparisons that test exact ties can change; `bench/cross_theory.py`
+counts 29,053 claims instead of 29,035. Semantic fingerprints change.
 
 - Missing-value policies: `mk_system_segment_compare` (C), `merkmal.compare`
   and `missing=` on `merkmal.distance` (Python), and `compare()` with a

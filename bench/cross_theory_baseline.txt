@@ -1,13 +1,13 @@
 # Cross-theory benchmark, recorded from a deliberate run.
 #
 # Operation fingerprints (default weights):
-#   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
-#   distinctive    b9f54f0b8718dd6f86c9a7dc18d21ac5f720f57fcd64e0cead94378796e0c1c9
-#   pbase-hc       df471873482fbb4d7bbe6446a7996ce1100c24713c393c7e6b2e9448a72efa08
-#   pbase-jfh      af63b506dc6aeb0292a31403fed23a021f40440d593728f6ed019a47e5fa42aa
-#   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a
-#   pbase-uftc     40ea8dc6a6573440468d8fbbe509809f7b6b7ff3e177025572bdf3e62b0eadeb
-#   phoible        108e19764f75d883d2a981468036022d1d094922107143400826406fc6192294
+#   descriptive    f8fc4c1994513743ebc338372f3d33e64063ce821de6fe65ab9486221e9ff747
+#   distinctive    5780b699665a937513b47d0741786765321f08331e57b5560e825f0ad5333fd1
+#   pbase-hc       346558b9578d40d888e2f6055a8b1d47e5c0daa2209c678ebbd08683a05887c8
+#   pbase-jfh      d055284ca0973f6037b0188a99da078c9d099e73fb680cda0b2bb2e8194e4371
+#   pbase-spe      da37d214729a1b96d681deab210d5d89b8cabc633842e92c0a93e3798253bbc5
+#   pbase-uftc     d24bd0eda151af5c68c84c56dcb26c22b0327f2509736ead545f5ed7391808ec
+#   phoible        77587f3140a787d4d97d2e2d471c4fb16c9048db9c0246b1f8108dfb88a0df2f
 #
 # Regenerate with: bench/cross_theory.py --bdpa <bdpa-checkout> > bench/cross_theory_baseline.txt
 # (then restore this header). BDPA commit e1e3aea, LingPy 2.6.14.
@@ -19,9 +19,9 @@ Sweeping every ordering claim over 41 segments, across 7 feature theories.
   d(m,n) < d(m,s)  two nasals beat a nasal and a fricative              unanimous
   d(s,z) < d(s,t)  voicing is a smaller step than manner                unanimous
 
-  29035 claims to which at least 6 systems give a strict answer
-    unanimous: 19332 (66.6%)
-    split:     9703 (33.4%)
+  29053 claims to which at least 6 systems give a strict answer
+    unanimous: 19327 (66.5%)
+    split:     9726 (33.5%)
 
   Most evenly split:
     d(a,b) < d(a,n)   3/6 say yes

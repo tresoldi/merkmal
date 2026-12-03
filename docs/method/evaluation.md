@@ -135,8 +135,8 @@ six systems give a judgement, evaluated in each of the seven built-in systems:
 `distinctive`, `descriptive`, PHOIBLE's binary table, and the four P-base
 feature sets, among them the acoustic features of Jakobson, Fant and Halle.
 
-**Result** (`bench/cross_theory_baseline.txt`). Of 29,035 orderings, 66.6%
-are unanimous and 33.4% differ between systems. On BDPA alignment accuracy, the
+**Result** (`bench/cross_theory_baseline.txt`). Of 29,053 orderings, 66.5%
+are unanimous and 33.5% differ between systems. On BDPA alignment accuracy, the
 seven systems span 4.47 points (`distinctive` 95.35% and `descriptive` 94.88%
 at 96.4% readable pairs, down to `pbase-uftc` 90.87% at 74.9% readable). A
 conclusion drawn from one feature system is therefore in part a conclusion
@@ -235,7 +235,7 @@ a few hundredths. The valued systems are lower on the same pairs as well.
 
 ## 7. Provenance fingerprints
 
-Every baseline above was recorded at `behavior_version=7` and Unicode `16.0.0`.
+Every baseline above was recorded at `behavior_version=8` and Unicode `16.0.0`.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are recorded in `bench/system_fingerprints.tsv` and checked with

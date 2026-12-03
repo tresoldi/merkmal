@@ -5,10 +5,10 @@
 # data; gap costs come from the BDPA alignment benchmark.
 #
 # Operation fingerprints (default weights):
-#   distinctive    b9f54f0b8718dd6f86c9a7dc18d21ac5f720f57fcd64e0cead94378796e0c1c9
-#   descriptive    8012cceeb6ede2008764fa05ad95a2bd5fef97c32a9287de16fcf709afef0804
-#   phoible        108e19764f75d883d2a981468036022d1d094922107143400826406fc6192294
-#   pbase-spe      cfe7bff9cacb5be2b4e3ee28d67fee2ceff89ce9d4394d432f80d537443c6e6a
+#   distinctive    5780b699665a937513b47d0741786765321f08331e57b5560e825f0ad5333fd1
+#   descriptive    f8fc4c1994513743ebc338372f3d33e64063ce821de6fe65ab9486221e9ff747
+#   phoible        77587f3140a787d4d97d2e2d471c4fb16c9048db9c0246b1f8108dfb88a0df2f
+#   pbase-spe      da37d214729a1b96d681deab210d5d89b8cabc633842e92c0a93e3798253bbc5
 #
 # Regenerate with: bench/bench_cognates.py --data <dir> --record
 

@@ -20,8 +20,8 @@
 #'   candidates, in order).
 #' @export
 #' @examples
-#' compare_candidates(c("m", "n", "ŋ"), "p")
-#' compare_candidates(c("m", "n", "ŋ"), c("p", "b"), other_is_set = TRUE)
+#' compare_candidates(c("m", "n", "\u014b"), "p")
+#' compare_candidates(c("m", "n", "\u014b"), c("p", "b"), other_is_set = TRUE)
 compare_candidates <- function(candidates, other, system = "descriptive", other_is_set = FALSE,
                                node_weights = NULL, missing = NULL, registry = NULL) {
   candidates <- .strings(candidates, "candidates")
