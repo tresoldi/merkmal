@@ -88,7 +88,7 @@ browser tools that prefer JSON over manual pointer marshalling:
 
 | Export | Arguments | JSON response (`ok: true`) |
 | --- | --- | --- |
-| `merkmal_version()` | none | Static C string `"0.19.0"` (**do not** pass to `merkmal_free`) |
+| `merkmal_version()` | none | Static C string `"0.20.0"` (**do not** pass to `merkmal_free`) |
 | `merkmal_list_systems()` | none | `{"ok":true,"systems":[{"name":...,"kind":...}, ...]}` |
 | `merkmal_grapheme_features(sys, g)` | `string, string` | `{"ok":true,"grapheme":...,"features":[...],"vector":{"labels":[...],"values":[...]}}` (`NaN` serialized as `null`) |
 | `merkmal_segment_distance(sys, a, b)` | `string, string, string` | `{"ok":true,"a":...,"b":...,"distance":...,"coverage":...,"comparability":...}` |

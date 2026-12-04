@@ -3,8 +3,10 @@ and Broe (2004)."""
 
 import merkmal
 import pytest
+from conftest import requires_full_data
 
 
+@requires_full_data
 def test_two_by_two_stops():
     nc = merkmal.NaturalClasses(["p", "b", "t", "d", "p"], system="phoible")
     assert nc.segments == ("p", "b", "t", "d")

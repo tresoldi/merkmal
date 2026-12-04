@@ -501,6 +501,10 @@ static void check_natural_classes(mk_registry *registry)
     size_t failed = 99;
     size_t k;
 
+    /* PHOIBLE is CC-BY-SA, so the cc-by data profile does not carry it. */
+    if (strcmp(mk_data_profile(), "full") != 0) {
+        return;
+    }
     if (mk_registry_get_system(registry, "phoible", &sys) != MK_OK ||
         mk_natural_classes_new(sys, stops, 5, &nc, NULL) != MK_OK) {
         fail("natural classes", "construction");
