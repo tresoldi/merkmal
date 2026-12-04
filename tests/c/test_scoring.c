@@ -487,6 +487,106 @@ static void check_candidates(mk_registry *registry)
     mk_candidates_free(NULL);
 }
 
+/* Natural classes: a two-by-two stop inventory has the whole set, the two
+ * voicing classes, the two place classes and four singletons, and similarity
+ * is shared over shared plus unshared classes. */
+static void check_natural_classes(mk_registry *registry)
+{
+    static const char *const stops[] = {"p", "b", "t", "d", "p"};
+    static const char *const bad[] = {"p", "str"};
+    const mk_system *sys = NULL;
+    mk_natural_classes *nc = NULL;
+    mk_natural_classes *none = NULL;
+    mk_natural_class_similarity sim;
+    size_t failed = 99;
+    size_t k;
+
+    /* PHOIBLE is CC-BY-SA, so the cc-by data profile does not carry it. */
+    if (strcmp(mk_data_profile(), "full") != 0) {
+        return;
+    }
+    if (mk_registry_get_system(registry, "phoible", &sys) != MK_OK ||
+        mk_natural_classes_new(sys, stops, 5, &nc, NULL) != MK_OK) {
+        fail("natural classes", "construction");
+        return;
+    }
+    if (mk_natural_classes_segment_count(nc) != 4 || strcmp(mk_natural_classes_segment(nc, 3), "d") != 0 ||
+        mk_natural_classes_segment(nc, 4) != NULL) {
+        fail("natural classes", "a repeated segment is kept once");
+    }
+    if (mk_natural_classes_count(nc) != 9) {
+        fail("natural classes", "class count of a two-by-two inventory");
+    }
+    if (mk_natural_classes_similarity(nc, "p", "b", &sim) != MK_OK || sim.shared != 2 || sim.only_a != 2 ||
+        sim.only_b != 2 || fabs(sim.similarity - 1.0 / 3.0) > 1e-12) {
+        fail("natural classes", "similarity of p and b");
+    }
+    if (mk_natural_classes_similarity(nc, "p", "d", &sim) != MK_OK || sim.shared != 1) {
+        fail("natural classes", "p and d share only the whole inventory");
+    }
+    if (mk_natural_classes_similarity(nc, "t", "t", &sim) != MK_OK || sim.similarity != 1.0) {
+        fail("natural classes", "self-similarity");
+    }
+    if (mk_natural_classes_similarity(nc, "p", "k", &sim) != MK_ERR_UNKNOWN_GRAPHEME) {
+        fail("natural classes", "a segment outside the inventory");
+    }
+    /* Every class is the extension of the features its members share. */
+    for (k = 0; k < mk_natural_classes_count(nc); k++) {
+        mk_string_list *members = NULL;
+        mk_string_list *features = NULL;
+        size_t i;
+
+        if (mk_natural_classes_members(nc, k, &members) != MK_OK ||
+            mk_natural_classes_features(nc, k, &features) != MK_OK || mk_string_list_size(features) == 0) {
+            fail("natural classes", "members and features");
+        } else {
+            for (i = 0; i < 4; i++) {
+                const char *seg = mk_natural_classes_segment(nc, i);
+                mk_bundle *b = NULL;
+                bool all = true;
+                bool member = false;
+                size_t f;
+                size_t m;
+
+                mk_bundle_from_grapheme(sys, seg, &b);
+                for (f = 0; f < mk_string_list_size(features); f++) {
+                    const char *text = mk_string_list_get(features, f);
+                    const char *eq = strchr(text, '=');
+                    char column[128];
+                    char *cell = NULL;
+
+                    if (eq == NULL || (size_t)(eq - text) >= sizeof(column)) {
+                        all = false;
+                        break;
+                    }
+                    memcpy(column, text, (size_t)(eq - text));
+                    column[eq - text] = '\0';
+                    mk_bundle_get(b, column, &cell);
+                    all = all && cell != NULL && strcmp(cell, eq + 1) == 0;
+                    mk_string_free(cell);
+                }
+                for (m = 0; m < mk_string_list_size(members); m++) {
+                    member = member || strcmp(mk_string_list_get(members, m), seg) == 0;
+                }
+                mk_bundle_free(b);
+                if (all != member) {
+                    fail("natural classes", "a class is not the extension of its features");
+                }
+            }
+        }
+        mk_string_list_free(members);
+        mk_string_list_free(features);
+    }
+    if (mk_natural_classes_new(sys, bad, 2, &none, &failed) == MK_OK || failed != 1 || none != NULL) {
+        fail("natural classes", "a cluster is refused with its index");
+    }
+    if (mk_natural_classes_new(sys, stops, 0, &none, NULL) != MK_ERR_INVALID_ARGUMENT) {
+        fail("natural classes", "an empty inventory is refused");
+    }
+    mk_natural_classes_free(nc);
+    mk_natural_classes_free(NULL);
+}
+
 static void check_basis_consistency(const mk_registry *registry)
 {
     mk_string_list *systems = NULL;
@@ -559,6 +659,7 @@ int main(void)
     check_compare(registry);
     check_reading(registry);
     check_candidates(registry);
+    check_natural_classes(registry);
 
     mk_registry_free(registry);
     if (failures > 0) {

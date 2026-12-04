@@ -1141,3 +1141,91 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
     UNPROTECT(1);
     return out;
 }
+
+/* Natural classes of an inventory: list(segments, classes, similarity, shared),
+ * classes a list of list(members, features), similarity and shared n x n. */
+SEXP r_mk_natural_classes(SEXP reg, SEXP system, SEXP x)
+{
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(x);
+    const char **items;
+    mk_natural_classes *nc = NULL;
+    size_t failed = 0;
+    size_t count;
+    size_t k;
+    mk_status rc;
+    SEXP out;
+    SEXP segs;
+    SEXP classes;
+    SEXP sim;
+    SEXP shared;
+
+    if (n < 1) {
+        Rf_error("merkmal: natural_classes: empty inventory");
+    }
+    items = (const char **)R_alloc((size_t)n, sizeof(*items));
+    for (R_xlen_t i = 0; i < n; i++) {
+        items[i] = STRING_ELT(x, i) == NA_STRING ? NULL : Rf_translateCharUTF8(STRING_ELT(x, i));
+    }
+    rc = mk_natural_classes_new(sys, items, (size_t)n, &nc, &failed);
+    if (rc != MK_OK) {
+        if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
+            Rf_error("merkmal: natural_classes: segment '%s': %s", items[failed], mk_status_string(rc));
+        }
+        fail_status(rc, "natural_classes");
+    }
+    count = mk_natural_classes_segment_count(nc);
+    out = PROTECT(Rf_allocVector(VECSXP, 4));
+    segs = Rf_allocVector(STRSXP, (R_xlen_t)count);
+    SET_VECTOR_ELT(out, 0, segs);
+    for (size_t i = 0; i < count; i++) {
+        SET_STRING_ELT(segs, (R_xlen_t)i, mkutf8(mk_natural_classes_segment(nc, i)));
+    }
+    classes = Rf_allocVector(VECSXP, (R_xlen_t)mk_natural_classes_count(nc));
+    SET_VECTOR_ELT(out, 1, classes);
+    for (k = 0; k < mk_natural_classes_count(nc); k++) {
+        mk_string_list *lists[2] = {NULL, NULL};
+        SEXP pair = Rf_allocVector(VECSXP, 2);
+
+        SET_VECTOR_ELT(classes, (R_xlen_t)k, pair);
+        rc = mk_natural_classes_members(nc, k, &lists[0]);
+        if (rc == MK_OK) {
+            rc = mk_natural_classes_features(nc, k, &lists[1]);
+        }
+        if (rc != MK_OK) {
+            mk_string_list_free(lists[0]);
+            mk_natural_classes_free(nc);
+            fail_status(rc, "natural_classes");
+        }
+        for (int side = 0; side < 2; side++) {
+            SEXP v = Rf_allocVector(STRSXP, (R_xlen_t)mk_string_list_size(lists[side]));
+            SET_VECTOR_ELT(pair, side, v);
+            for (size_t j = 0; j < mk_string_list_size(lists[side]); j++) {
+                SET_STRING_ELT(v, (R_xlen_t)j, mkutf8(mk_string_list_get(lists[side], j)));
+            }
+            mk_string_list_free(lists[side]);
+        }
+    }
+    sim = Rf_allocMatrix(REALSXP, (int)count, (int)count);
+    SET_VECTOR_ELT(out, 2, sim);
+    shared = Rf_allocMatrix(INTSXP, (int)count, (int)count);
+    SET_VECTOR_ELT(out, 3, shared);
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = 0; j < count; j++) {
+            mk_natural_class_similarity c;
+
+            rc = mk_natural_classes_similarity(nc, mk_natural_classes_segment(nc, i), mk_natural_classes_segment(nc, j), &c);
+            if (rc != MK_OK) {
+                mk_natural_classes_free(nc);
+                fail_status(rc, "natural_classes");
+            }
+            REAL(sim)
+            [i + j * count] = c.similarity;
+            INTEGER(shared)
+            [i + j * count] = (int)c.shared;
+        }
+    }
+    mk_natural_classes_free(nc);
+    UNPROTECT(1);
+    return out;
+}

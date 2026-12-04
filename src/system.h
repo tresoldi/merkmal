@@ -9,6 +9,9 @@
 #include "generated/builtin_data.h"
 #include "model_text.h"
 
+#include <stdbool.h>
+#include <stdint.h>
+
 struct mk_system {
     /* Points at `owned` when `owns` is set, and at a compiled-in table
      * otherwise. Everything downstream reads only through this. */
@@ -49,5 +52,15 @@ mk_status mki_bundle_score_views(
     double *coverage,
     mk_comparability *why
 );
+
+/* The atoms of one bundle column for natural classes (src/natural.c): the
+ * values a specified cell holds, as bits of the column's mask. False when the
+ * cell names none (does not apply, unknown, alternatives). */
+bool mki_bundle_atoms(const mk_bundle *bundle, size_t column, uint64_t *mask_out);
+/* The number of levels of an ordinal column, 0 for any other column. */
+size_t mki_bundle_column_levels(const mk_bundle *bundle, size_t column);
+/* "column=value" for the values in `mask` (a range for an ordinal column);
+ * free with free(). */
+mk_status mki_bundle_atom_text(const mk_bundle *bundle, size_t column, uint64_t mask, char **out);
 
 #endif

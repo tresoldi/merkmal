@@ -17,6 +17,7 @@ OBJECTS = \
 	merkmal/inventory.o \
 	merkmal/ipa.o \
 	merkmal/model_text.o \
+	merkmal/natural.o \
 	merkmal/normalize.o \
 	merkmal/registry.o \
 	merkmal/resolver.o \

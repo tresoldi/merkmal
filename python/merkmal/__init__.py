@@ -21,7 +21,7 @@ from typing import Any, NamedTuple, cast
 
 from .geometry import Geometry, GeometryError
 
-__version__ = "0.19.0"
+__version__ = "0.20.0"
 
 try:
     from merkmal import _native as _native  # type: ignore[attr-defined]
@@ -851,12 +851,87 @@ class CandidateSet:
         )
 
 
+
+class NaturalClassSimilarity(NamedTuple):
+    """The similarity of two segments in one inventory (Frisch,
+    Pierrehumbert & Broe 2004): ``shared`` classes contain both segments,
+    ``only_a`` and ``only_b`` one of them; ``similarity`` is
+    ``shared / (shared + only_a + only_b)``."""
+
+    similarity: float
+    shared: int
+    only_a: int
+    only_b: int
+
+
+class NaturalClasses:
+    """The natural classes of an inventory under one system.
+
+    Each segment is read as a fully specified ``AbstractSegment``; every value
+    it specifies (a binary pole, an ordinal level, a node-group label) is an
+    atom, and the natural classes are the distinct sets of inventory segments
+    that a conjunction of atoms picks out. Unlike ``distance``, the result
+    depends on the inventory: adding a segment can change every similarity.
+
+    >>> nc = NaturalClasses(["p", "b", "t", "d"], system="phoible")
+    >>> len(nc.classes)
+    9
+    >>> nc.similarity("p", "b").similarity  # doctest: +ELLIPSIS
+    0.333...
+    """
+
+    def __init__(
+        self,
+        inventory: list[str] | tuple[str, ...],
+        *,
+        system: str | None = None,
+        registry: Registry | None = None,
+    ) -> None:
+        self.system = system or DEFAULT_SYSTEM
+        handle = registry._handle if registry is not None else None
+        segments, classes, counts = _native.natural_classes(
+            list(inventory), system=self.system, registry=handle
+        )
+        self.segments: tuple[str, ...] = tuple(segments)
+        #: every class as ``(members, features)``: the member segments, and
+        #: the ``column=value`` atoms they all share
+        self.classes: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = tuple(
+            (tuple(m), tuple(f)) for m, f in classes
+        )
+        self._index = {g: i for i, g in enumerate(self.segments)}
+        self._counts = counts
+
+    def __len__(self) -> int:
+        return len(self.segments)
+
+    def __repr__(self) -> str:
+        return (
+            f"NaturalClasses({list(self.segments)!r}, system={self.system!r}, "
+            f"classes={len(self.classes)})"
+        )
+
+    def similarity(self, a: str, b: str) -> NaturalClassSimilarity:
+        """The similarity of two segments of the inventory."""
+        try:
+            i, j = self._index[a], self._index[b]
+        except KeyError as missing:
+            raise KeyError(f"similarity: {missing.args[0]!r} is not in the inventory") from None
+        shared, only_a, only_b = self._counts[i * len(self.segments) + j]
+        total = shared + only_a + only_b
+        return NaturalClassSimilarity(shared / total if total else 0.0, shared, only_a, only_b)
+
+    def matrix(self) -> list[list[float]]:
+        """The similarity of every pair, in the order of ``segments``."""
+        return [[self.similarity(a, b).similarity for b in self.segments] for a in self.segments]
+
 __all__ = [
     "AbstractSegment",
     "CandidateComparison",
     "CandidateSet",
     "BundleComparison",
     "NativeError",
+    "NaturalClassSimilarity",
+    "NaturalClasses",
     "ParseError",
     "compatibility_dissimilarity",
     "Comparison",

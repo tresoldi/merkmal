@@ -81,9 +81,9 @@ MK_API const char *mk_status_string(mk_status status);
  * mk_system_semantic_fingerprint with any result kept. See docs/guide/c-api.md,
  * Build Identity. */
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 19
+#define MK_VERSION_MINOR 20
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.19.0"
+#define MK_VERSION_STRING "0.20.0"
 
 /** The linked library's version, as "MAJOR.MINOR.PATCH". */
 MK_API const char *mk_version_string(void);
@@ -827,6 +827,74 @@ MK_API mk_status mk_candidates_compare(
     const mk_candidates *b,
     const mk_score_options *options,
     mk_candidate_comparison *out
+);
+
+/** Natural classes of an inventory, for inventory-relative similarity.
+ *
+ * Each segment of the inventory is read as a fully specified abstract segment
+ * of `system` (mk_bundle_from_grapheme), and each value it specifies is an
+ * atom: a binary pole (`+` or `-`; not P-base's third value), an ordinal
+ * level (`vowel_height=close`), or a label of a node group
+ * (`Manner=fricative`). A cell that does not apply or is unknown names no
+ * atom. The natural classes are the distinct non-empty subsets of the
+ * inventory that a conjunction of one or more atoms picks out. Unlike
+ * segment distances, they depend on the inventory: adding a segment can split
+ * or create classes and change every similarity.
+ *
+ * The similarity of two segments is that of Frisch, Pierrehumbert and Broe
+ * (2004): the number of classes containing both, over the number containing
+ * both or exactly one. It is 1 for a segment with itself and for segments
+ * the system does not distinguish. See docs/guide/c-api.md, Natural classes.
+ */
+typedef struct mk_natural_classes mk_natural_classes;
+
+typedef struct mk_natural_class_similarity {
+    double similarity;
+    size_t shared;
+    size_t only_a;
+    size_t only_b;
+} mk_natural_class_similarity;
+
+/** Builds the natural classes of `count` (at least one) graphemes of
+ * `system`; a repeated grapheme is kept once. A grapheme that is not a single
+ * segment (a cluster, a tone, a refusal) returns its status with its index in
+ * `*failed_index` when that is not NULL. More than 2^20 classes returns
+ * MK_ERR_UNSUPPORTED_MODEL. Free with mk_natural_classes_free. */
+MK_API mk_status mk_natural_classes_new(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_natural_classes **out,
+    size_t *failed_index
+);
+MK_API void mk_natural_classes_free(mk_natural_classes *classes);
+/** The number of distinct segments, and segment `index` (NULL past the end;
+ *  owned by the object). */
+MK_API size_t mk_natural_classes_segment_count(const mk_natural_classes *classes);
+MK_API const char *mk_natural_classes_segment(const mk_natural_classes *classes, size_t index);
+/** The number of natural classes. */
+MK_API size_t mk_natural_classes_count(const mk_natural_classes *classes);
+/** The members of class `class_index`, in inventory order. Free with
+ *  mk_string_list_free. */
+MK_API mk_status mk_natural_classes_members(
+    const mk_natural_classes *classes,
+    size_t class_index,
+    mk_string_list **out
+);
+/** The atoms all members of class `class_index` share, as `column=value`.
+ *  Free with mk_string_list_free. */
+MK_API mk_status mk_natural_classes_features(
+    const mk_natural_classes *classes,
+    size_t class_index,
+    mk_string_list **out
+);
+/** The similarity of two segments of the inventory. A grapheme not in it
+ *  returns MK_ERR_UNKNOWN_GRAPHEME. */
+MK_API mk_status mk_natural_classes_similarity(
+    const mk_natural_classes *classes,
+    const char *utf8_a,
+    const char *utf8_b,
+    mk_natural_class_similarity *out
 );
 
 /** Creates an owned list holding copies of `count` caller-provided strings;

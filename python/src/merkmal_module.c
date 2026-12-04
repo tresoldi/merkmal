@@ -1127,6 +1127,140 @@ done:
     return result;
 }
 
+/* natural_classes(inventory, system=None, registry=None) -> (segments,
+ * classes, counts): the distinct segments, every class as (members,
+ * features), and for every ordered pair of segments (shared, only_a, only_b). */
+static PyObject *py_natural_classes(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"inventory", "system", "registry", NULL};
+    PyObject *inv_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array arr = {NULL, NULL, NULL, 0};
+    const char *system_name = mk_default_system();
+    mk_registry *registry;
+    const mk_system *system;
+    mk_natural_classes *nc = NULL;
+    PyObject *segments = NULL;
+    PyObject *classes = NULL;
+    PyObject *counts = NULL;
+    PyObject *result = NULL;
+    size_t failed = 0;
+    size_t n;
+    size_t k;
+    size_t i;
+    size_t j;
+    mk_status status;
+
+    (void)self;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OO:natural_classes", keywords, &inv_obj, &system_obj, &registry_obj)) {
+        return NULL;
+    }
+    if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0) {
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "natural_classes");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "natural_classes");
+    if (system == NULL) {
+        goto done;
+    }
+    if (py_str_array_init(&arr, inv_obj, "natural_classes") < 0) {
+        goto done;
+    }
+    if (arr.count == 0) {
+        PyErr_SetString(PyExc_ValueError, "natural_classes: empty inventory");
+        goto done;
+    }
+    status = mk_natural_classes_new(system, arr.items, (size_t)arr.count, &nc, &failed);
+    if (status != MK_OK) {
+        char context[128];
+
+        if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr.count) {
+            status_error(status, "natural_classes");
+        } else {
+            snprintf(context, sizeof(context), "natural_classes: segment '%.80s'", arr.items[failed]);
+            status_error(status, context);
+        }
+        nc = NULL;
+        goto done;
+    }
+    n = mk_natural_classes_segment_count(nc);
+    segments = PyList_New((Py_ssize_t)n);
+    classes = PyList_New((Py_ssize_t)mk_natural_classes_count(nc));
+    counts = PyList_New((Py_ssize_t)(n * n));
+    if (segments == NULL || classes == NULL || counts == NULL) {
+        goto done;
+    }
+    for (i = 0; i < n; i++) {
+        PyObject *item = PyUnicode_FromString(mk_natural_classes_segment(nc, i));
+        if (item == NULL || py_list_set_steal(segments, (Py_ssize_t)i, item) < 0) {
+            goto done;
+        }
+    }
+    for (k = 0; k < mk_natural_classes_count(nc); k++) {
+        mk_string_list *members = NULL;
+        mk_string_list *features = NULL;
+        PyObject *pm = NULL;
+        PyObject *pf = NULL;
+        PyObject *pair;
+
+        status = mk_natural_classes_members(nc, k, &members);
+        if (status == MK_OK) {
+            status = mk_natural_classes_features(nc, k, &features);
+        }
+        if (status != MK_OK) {
+            mk_string_list_free(members);
+            status_error(status, "natural_classes");
+            goto done;
+        }
+        pm = py_string_list_to_list(members);
+        pf = py_string_list_to_list(features);
+        mk_string_list_free(members);
+        mk_string_list_free(features);
+        pair = (pm != NULL && pf != NULL) ? Py_BuildValue("(NN)", pm, pf) : NULL;
+        if (pair == NULL) {
+            if (pm == NULL || pf == NULL) {
+                Py_XDECREF(pm);
+                Py_XDECREF(pf);
+            }
+            goto done;
+        }
+        if (py_list_set_steal(classes, (Py_ssize_t)k, pair) < 0) {
+            goto done;
+        }
+    }
+    for (i = 0; i < n; i++) {
+        for (j = 0; j < n; j++) {
+            mk_natural_class_similarity sim;
+            PyObject *t;
+
+            status = mk_natural_classes_similarity(nc, mk_natural_classes_segment(nc, i), mk_natural_classes_segment(nc, j), &sim);
+            if (status != MK_OK) {
+                status_error(status, "natural_classes");
+                goto done;
+            }
+            t = Py_BuildValue("(nnn)", (Py_ssize_t)sim.shared, (Py_ssize_t)sim.only_a, (Py_ssize_t)sim.only_b);
+            if (t == NULL || py_list_set_steal(counts, (Py_ssize_t)(i * n + j), t) < 0) {
+                goto done;
+            }
+        }
+    }
+    result = Py_BuildValue("(OOO)", segments, classes, counts);
+
+done:
+    Py_XDECREF(segments);
+    Py_XDECREF(classes);
+    Py_XDECREF(counts);
+    mk_natural_classes_free(nc);
+    py_str_array_clear(&arr);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {"a", "b", "system", "node_weights", "registry", "missing", NULL};
@@ -1902,6 +2036,8 @@ static PyMethodDef methods[] = {
      "diagnose(grapheme, system=None, registry=None) -> dict"},
     {"reading", (PyCFunction)py_reading, METH_VARARGS | METH_KEYWORDS,
      "reading(grapheme, system=None, registry=None) -> dict"},
+    {"natural_classes", (PyCFunction)py_natural_classes, METH_VARARGS | METH_KEYWORDS,
+     "natural_classes(inventory, system=None, registry=None) -> (segments, classes, counts)"},
     {"candidates_compare", (PyCFunction)py_candidates_compare, METH_VARARGS | METH_KEYWORDS,
      "candidates_compare(candidates, other=None, system=None, node_weights=None,"
      " missing=None, registry=None) -> tuple"},

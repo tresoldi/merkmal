@@ -6,6 +6,18 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 0.20.0 (2026-12-04)
+
+Behavior version 8, unchanged: no distance or fingerprint changes.
+
+- Natural classes of an inventory: `mk_natural_classes_new` and friends (C),
+  `merkmal.NaturalClasses` (Python) and `natural_classes()` (R) find the
+  classes that conjunctions of feature values pick out in a given inventory,
+  and the similarity of Frisch, Pierrehumbert and Broe (2004) between its
+  segments. Unlike distances, this similarity depends on the inventory.
+  Ordered scales contribute threshold values, so classes keep their order. See
+  docs/guide/c-api.md, "Natural classes".
+
 ## 0.19.0 (2026-12-03)
 
 Behavior version 8. Default distances are unchanged except in the last bit
