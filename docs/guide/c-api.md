@@ -451,6 +451,66 @@ another set and returns a `CandidateComparison` (minimum, maximum, mean,
 nearest and farthest pair, pairs). R has `compare_candidates(candidates,
 other, other_is_set = FALSE, ...)`.
 
+## Natural classes
+
+```c
+typedef struct mk_natural_class_similarity {
+    double similarity;
+    size_t shared, only_a, only_b;
+} mk_natural_class_similarity;
+
+mk_status mk_natural_classes_new(const mk_system *system, const char *const *utf8_graphemes,
+                                 size_t count, mk_natural_classes **out, size_t *failed_index);
+void mk_natural_classes_free(mk_natural_classes *classes);
+size_t mk_natural_classes_segment_count(const mk_natural_classes *classes);
+const char *mk_natural_classes_segment(const mk_natural_classes *classes, size_t index);
+size_t mk_natural_classes_count(const mk_natural_classes *classes);
+mk_status mk_natural_classes_members(const mk_natural_classes *classes, size_t class_index,
+                                     mk_string_list **out);
+mk_status mk_natural_classes_features(const mk_natural_classes *classes, size_t class_index,
+                                      mk_string_list **out);
+mk_status mk_natural_classes_similarity(const mk_natural_classes *classes, const char *utf8_a,
+                                        const char *utf8_b, mk_natural_class_similarity *out);
+```
+
+Segment distances do not depend on the inventory a segment belongs to.
+Natural-class similarity does: two segments are similar to the extent that the
+classes of the inventory that contain one also contain the other. Following
+Frisch, Pierrehumbert and Broe (2004), the similarity is the number of classes
+containing both, over the number containing both or exactly one. Adding a
+segment to an inventory can create or split classes and change every
+similarity, which is the point of the measure.
+
+Each segment is read as a fully specified abstract segment of the system
+(`mk_bundle_from_grapheme`), and each value it specifies is an *atom*:
+
+- a binary column gives `+` or `-` (P-base's third value and "does not apply"
+  give no atom);
+- a node group gives one atom per label (`Manner=fricative`);
+- an ordered scale gives threshold atoms, "at or below level t" and "above
+  level t" for every cut, as binary features such as [high] and [low] do. Their
+  conjunctions are the ranges of the scale, so classes keep its order.
+
+The natural classes are the distinct non-empty sets of inventory segments that
+a conjunction of one or more atoms picks out. They are found by closing the atom
+extensions under intersection; more than 2^20 classes returns
+`MK_ERR_UNSUPPORTED_MODEL`. `mk_natural_classes_features` describes a class by
+the atoms all its members share (for a scale, their range, unless it is the
+whole range the inventory uses); the class is exactly the set of inventory
+segments with those values.
+
+The measure is sensitive to the feature system as well as to the inventory. In
+`phoible`, /i u a/ places /i/ and /a/ equally far from /u/ (1/3 each); adding
+/e/ makes /i/ closer to /u/ than /a/ is (0.375 against 0.25), the effect that
+Gopal (2018) discusses. A segment that is not a single segment (a cluster, a
+tone) is refused with its index.
+
+Python has `merkmal.NaturalClasses(inventory, system=None, registry=None)`,
+with `segments`, `classes` (members and features), `similarity(a, b)` returning
+a `NaturalClassSimilarity` and `matrix()`. R has `natural_classes(inventory,
+system, registry)`, returning the segments, the classes, and the similarity and
+shared-class matrices.
+
 ## Status codes
 
 `mk_status` values are:
@@ -500,9 +560,9 @@ const char *mk_status_string(mk_status status);
 
 ```c
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 19
+#define MK_VERSION_MINOR 20
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.19.0"
+#define MK_VERSION_STRING "0.20.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */

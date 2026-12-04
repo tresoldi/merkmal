@@ -19,6 +19,7 @@ SEXP r_mk_features(SEXP, SEXP, SEXP);
 SEXP r_mk_diagnose(SEXP, SEXP, SEXP);
 SEXP r_mk_reading(SEXP, SEXP, SEXP);
 SEXP r_mk_candidates_compare(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP r_mk_natural_classes(SEXP, SEXP, SEXP);
 SEXP r_mk_distance(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP r_mk_distance_matrix(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP r_mk_feature_vectors(SEXP, SEXP, SEXP);
@@ -59,6 +60,7 @@ static const R_CallMethodDef call_methods[] = {
     {"r_mk_diagnose", (DL_FUNC)&r_mk_diagnose, 3},
     {"r_mk_reading", (DL_FUNC)&r_mk_reading, 3},
     {"r_mk_candidates_compare", (DL_FUNC)&r_mk_candidates_compare, 7},
+    {"r_mk_natural_classes", (DL_FUNC)&r_mk_natural_classes, 3},
     {"r_mk_distance", (DL_FUNC)&r_mk_distance, 6},
     {"r_mk_distance_matrix", (DL_FUNC)&r_mk_distance_matrix, 5},
     {"r_mk_feature_vectors", (DL_FUNC)&r_mk_feature_vectors, 3},

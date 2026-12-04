@@ -744,6 +744,65 @@ mk_status mk_bundle_get(const mk_bundle *bundle, const char *column, char **stat
     return MK_OK;
 }
 
+/* Natural-class atoms (src/natural.c). A cell names one atom per value it
+ * holds when it is specified: one binary pole (the P-base third value is not
+ * a class), one ordinal level, or each label of an exact group set. A cell
+ * that does not apply, is unknown, or lists alternatives names none. */
+bool mki_bundle_atoms(const mk_bundle *bundle, size_t column, uint64_t *mask_out)
+{
+    const mk_cell *c;
+    uint64_t m;
+
+    *mask_out = 0;
+    if (bundle == NULL || column >= bundle->column_count) {
+        return false;
+    }
+    c = &bundle->cells[column];
+    if (c->na || c->any) {
+        return false;
+    }
+    m = c->mask;
+    if (bundle->columns[column].kind == MKI_DIM_BINARY) {
+        m &= (uint64_t)(MK_BIN_PLUS | MK_BIN_MINUS);
+        if (m == (uint64_t)(MK_BIN_PLUS | MK_BIN_MINUS)) {
+            return false;
+        }
+    } else if (bundle->columns[column].kind == MKI_DIM_ORDINAL || c->oneof) {
+        if ((m & (m - 1)) != 0) {
+            return false;
+        }
+    }
+    *mask_out = m;
+    return m != 0;
+}
+
+size_t mki_bundle_column_levels(const mk_bundle *bundle, size_t column)
+{
+    if (bundle == NULL || column >= bundle->column_count ||
+        bundle->columns[column].kind != MKI_DIM_ORDINAL) {
+        return 0;
+    }
+    return bundle->columns[column].scale->level_count;
+}
+
+mk_status mki_bundle_atom_text(const mk_bundle *bundle, size_t column, uint64_t mask, char **out)
+{
+    mk_text t = {NULL, 0, 0};
+    mk_cell c;
+
+    *out = NULL;
+    if (bundle == NULL || column >= bundle->column_count || mask == 0) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    c = mk_cell_mask(mask);
+    if (!mk_text_add(&t, bundle->columns[column].name) || !mk_text_add(&t, "=") || !mk_cell_text(bundle, &bundle->columns[column], &c, &t)) {
+        free(t.data);
+        return MK_ERR_OOM;
+    }
+    *out = t.data;
+    return MK_OK;
+}
+
 mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out)
 {
     mk_text t = {NULL, 0, 0};
