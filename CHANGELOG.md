@@ -6,7 +6,7 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
-## Unreleased
+## 0.21.0 (2026-12-07)
 
 Behavior version 8, unchanged: no distance or fingerprint changes.
 
