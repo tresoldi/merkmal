@@ -81,9 +81,9 @@ MK_API const char *mk_status_string(mk_status status);
  * mk_system_semantic_fingerprint with any result kept. See docs/guide/c-api.md,
  * Build Identity. */
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 20
+#define MK_VERSION_MINOR 21
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.20.0"
+#define MK_VERSION_STRING "0.21.0"
 
 /** The linked library's version, as "MAJOR.MINOR.PATCH". */
 MK_API const char *mk_version_string(void);
@@ -423,15 +423,17 @@ typedef enum mk_reading_kind {
     /** The same symbol written with other code points: canonical decomposition
      *  or mark order, a ligature, a lookalike letter, an ASCII stand-in. */
     MK_READING_ENCODING = 1u << 0,
-    /** Another notation of the same segment, by a documented convention: the
-     *  macron below for retraction, a tie bar removed, `tˢ` for `ts`. */
+    /** Another notation of the same segment, by a documented convention: `:`
+     *  for length, Chao tone digits, the macron below for retraction, `tˢ` for
+     *  `ts`. */
     MK_READING_ALIAS = 1u << 1,
-    /** A decision of this library about what a spelling means: an apostrophe
-     *  before the letter as glottalization, the form after a slash, a dropped
-     *  stress mark. */
+    /** A decision of this library about what a spelling means: marks read as
+     *  a set, two letters or a tied pair read as one complex segment, a
+     *  doubled letter read as long, an apostrophe before the letter as
+     *  glottalization. */
     MK_READING_POLICY = 1u << 2,
-    /** Information the system's scorer cannot read: labels of the reading
-     *  that no dimension of the system compares. */
+    /** Information set aside: a dropped stress mark, the form after a slash,
+     *  and labels of the reading that no dimension of the system compares. */
     MK_READING_PROJECTION = 1u << 3
 } mk_reading_kind;
 

@@ -13,7 +13,7 @@ body:
     attributes:
       label: merkmal version
       description: "`merkmal.__version__` in Python, `packageVersion(\"merkmal\")` in R, or `mk_version_string()` in C."
-      placeholder: "0.20.0"
+      placeholder: "0.21.0"
     validations:
       required: true
   - type: dropdown

@@ -189,10 +189,10 @@ static mk_status mk_log_trace(mk_step_log *log, const mki_read_trace *trace)
     size_t i;
 
     if (trace->slash) {
-        status = mk_log_step(log, MK_READING_POLICY, "the form after the last '/' is read");
+        status = mk_log_step(log, MK_READING_PROJECTION, "the form after the last '/' is read");
     }
     if (status == MK_OK && trace->stress) {
-        status = mk_log_step(log, MK_READING_POLICY, "a leading stress mark is dropped");
+        status = mk_log_step(log, MK_READING_PROJECTION, "a leading stress mark is dropped");
     }
     if (status == MK_OK && trace->leading_apostrophe) {
         status = mk_log_step(
@@ -335,6 +335,125 @@ static mk_status mk_log_projection(mk_step_log *log, const mk_system *system, co
     return status;
 }
 
+/* Whether `cp` is a superscript digit, the spelling of a Chao tone level. */
+static bool mk_is_superscript_digit(unsigned int cp)
+{
+    return cp == 0x00B9 || cp == 0x00B2 || cp == 0x00B3 || cp == 0x2070 ||
+        (cp >= 0x2074 && cp <= 0x2079);
+}
+
+/* Whether `cp` is a Chao tone letter or a stress mark, which are not
+ * diacritics of the base. */
+static bool mk_is_tone_or_stress(unsigned int cp)
+{
+    return (cp >= 0x02E5 && cp <= 0x02E9) || cp == 0x02C8 || cp == 0x02CC;
+}
+
+/* The tokens of `utf8` (orthographic segmentation) in `*parts`, and in `*n`
+ * how many of them are letters: a prefixed mark such as the `ˀ` of `ˀw` is a
+ * token of its own, but not a letter. */
+static mk_status mk_letters(const char *utf8, mk_string_list **parts, size_t *n)
+{
+    mk_status status = mk_segment_ipa(utf8, parts);
+    size_t i;
+
+    *n = 0;
+    if (status != MK_OK) {
+        return status;
+    }
+    for (i = 0; i < mk_string_list_size(*parts); i++) {
+        const char *part = mk_string_list_get(*parts, i);
+
+        if (!mki_is_combining_mark(part) && !mki_is_modifier_letter_or_symbol(part)) {
+            (*n)++;
+        }
+    }
+    return MK_OK;
+}
+
+/* Steps that follow from how a reading was spelled rather than from a
+ * rewrite of the spelling: Chao digits read as tone levels (alias); several
+ * marks read as a set, whatever their order (policy); two letters read as one
+ * complex segment (policy); and a doubled letter read as a long segment
+ * (policy). Letters are counted in the form looked up and, when a source
+ * convention was needed, in the form as given, taking the fewer: `tˢ` is one
+ * letter though read as `ts`, and `’w` one though written with two. */
+static mk_status mk_log_spelling(
+    mk_step_log *log,
+    const mki_resolution *r,
+    const char *read_as,
+    const char *written
+)
+{
+    mki_resolution_path path = mki_resolution_path_of(r);
+    bool vowel = false;
+    size_t i;
+    mk_string_list *parts = NULL;
+    mk_status status = MK_OK;
+    size_t marks = 0;
+    bool digits = false;
+    const char *p;
+    size_t n;
+
+    for (p = read_as; *p != '\0';) {
+        size_t step = mki_utf8_step(p);
+        unsigned int cp = mki_utf8_codepoint(p);
+
+        if (mk_is_superscript_digit(cp)) {
+            digits = true;
+        } else if (!mk_is_tone_or_stress(cp) &&
+                   (mki_is_combining_mark(p) || mki_is_modifier_letter_or_symbol(p))) {
+            marks++;
+        }
+        p += step > 0 ? step : 1;
+    }
+    if (digits) {
+        status = mk_log_step(log, MK_READING_ALIAS, "Chao tone digits are read as tone levels");
+    }
+    if (status == MK_OK && path == MKI_RESOLVED_DIACRITICS && marks >= 2) {
+        status = mk_log_step(log, MK_READING_POLICY, "diacritics are read as an unordered set");
+    }
+    if (status != MK_OK) {
+        return status;
+    }
+    status = mk_letters(read_as, &parts, &n);
+    if (status == MK_OK && strcmp(written, read_as) != 0) {
+        mk_string_list *written_parts = NULL;
+        size_t written_n = 0;
+
+        status = mk_letters(written, &written_parts, &written_n);
+        mk_string_list_free(written_parts);
+        if (written_n < n) {
+            n = written_n;
+        }
+    }
+    if (status != MK_OK) {
+        mk_string_list_free(parts);
+        return status == MK_ERR_OOM ? status : MK_OK;
+    }
+    /* A diphthong listed as a row is not a complex segment in this sense:
+     * the categorical systems read it as a vowel cluster, with no step. */
+    for (i = 0; i < r->feature_count; i++) {
+        if (mki_streq(r->features[i], "vowel") || mki_streq(r->features[i], "syllabic=+")) {
+            vowel = true;
+        }
+    }
+    if (n == 2 && mk_string_list_size(parts) == 2 &&
+        strcmp(mk_string_list_get(parts, 0), mk_string_list_get(parts, 1)) == 0 &&
+        (path == MKI_RESOLVED_VOWEL_CLUSTER || path == MKI_RESOLVED_CONSONANT_CLUSTER)) {
+        status = mk_log_step(log, MK_READING_POLICY, "a doubled letter is read as a long segment");
+    } else if (n >= 2 && !vowel &&
+               (path == MKI_RESOLVED_INVENTORY || path == MKI_RESOLVED_COMPLEX ||
+                path == MKI_RESOLVED_AFFRICATE_RETRACTED ||
+                (path == MKI_RESOLVED_DIACRITICS &&
+                 (r->base_path == MKI_RESOLVED_INVENTORY || r->base_path == MKI_RESOLVED_COMPLEX ||
+                  r->base_path == MKI_RESOLVED_AFFRICATE_RETRACTED)))) {
+        status = mk_log_step(log, MK_READING_POLICY, "two letters are read as one complex segment");
+    }
+    mk_string_list_free(parts);
+    return status;
+}
+
 mk_status mk_system_reading(
     const mk_system *system,
     const char *utf8_grapheme,
@@ -382,10 +501,15 @@ mk_status mk_system_reading(
 
         out->path = mki_resolution_path_name(path);
         if (path == MKI_RESOLVED_TIE_STRIPPED) {
-            status = mk_log_step(&log, MK_READING_ALIAS, "a tie bar is removed to match a row");
+            status = mk_log_step(&log, MK_READING_POLICY, "a tie bar is removed to match a row");
         } else if (path == MKI_RESOLVED_AFFRICATE_RETRACTED) {
             status = mk_log_step(
                 &log, MK_READING_ALIAS, "the affricate is matched to its retracted row (tʃ as t̠ʃ)"
+            );
+        }
+        if (status == MK_OK && read_as != NULL) {
+            status = mk_log_spelling(
+                &log, &resolution, read_as, resolution.source_conventions ? utf8_grapheme : read_as
             );
         }
         if (status == MK_OK) {

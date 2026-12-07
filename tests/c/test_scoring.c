@@ -371,11 +371,18 @@ static void check_reading(mk_registry *registry)
     } cases[] = {
         {"p", 0u, "inventory", "p", NULL},
         {"ʧ", MK_READING_ENCODING, "inventory", "tʃ", "encoding: 'ʧ' is read as 'tʃ'"},
-        {"t͡ʃ", MK_READING_ALIAS, "tie-stripped", NULL, "alias: a tie bar is removed"},
+        {"t͡ʃ", MK_READING_POLICY, "tie-stripped", NULL, "policy: a tie bar is removed"},
         {"tˢ", MK_READING_ALIAS, "inventory", "ts", "alias: 'tˢ' is read as 'ts'"},
         {"’w", MK_READING_POLICY, "diacritics", "ˀw", "policy: an apostrophe"},
-        {"ˈp", MK_READING_POLICY, "inventory", "p", "policy: a leading stress mark"},
-        {"a/b", MK_READING_POLICY, "inventory", "b", "policy: the form after"},
+        {"ˈp", MK_READING_PROJECTION, "inventory", "p", "projection: a leading stress mark"},
+        {"a/b", MK_READING_PROJECTION, "inventory", "b", "projection: the form after"},
+        {"a:", MK_READING_ALIAS, "diacritics", "aː", "alias: ':' is read as 'ː'"},
+        {"a⁵⁵", MK_READING_ALIAS, "diacritics", "a⁵⁵", "alias: Chao tone digits"},
+        {"tʰʷ", MK_READING_POLICY, "diacritics", "tʰʷ", "policy: diacritics are read as an unordered set"},
+        {"ts", MK_READING_POLICY, "inventory", "ts", "policy: two letters are read as one complex"},
+        {"nd", MK_READING_POLICY, "complex", "nd", "policy: two letters are read as one complex"},
+        {"aa", MK_READING_POLICY, "vowel-cluster", "aa", "policy: a doubled letter"},
+        {"tʰ", 0u, "diacritics", "tʰ", NULL},
         {"ai", 0u, "vowel-cluster", "ai", NULL},
     };
     const mk_system *descriptive = NULL;

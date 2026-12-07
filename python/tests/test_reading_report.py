@@ -18,7 +18,15 @@ pytestmark = requires_native
         ("tˢ", ["alias"], "inventory", "ts"),
         ("a̱", ["alias"], "diacritics", "a̠"),
         ("’w", ["policy"], "diacritics", "ˀw"),
-        ("ˈp", ["policy"], "inventory", "p"),
+        ("ˈp", ["projection"], "inventory", "p"),
+        ("a/b", ["projection"], "inventory", "b"),
+        ("a:", ["alias"], "diacritics", "aː"),
+        ("a⁵⁵", ["alias"], "diacritics", "a⁵⁵"),
+        ("tʰʷ", ["policy"], "diacritics", "tʰʷ"),
+        ("ts", ["policy"], "inventory", "ts"),
+        ("nd", ["policy"], "complex", "nd"),
+        ("aa", ["policy"], "vowel-cluster", "aa"),
+        ("t͡ʃ", ["policy"], "tie-stripped", "t͡ʃ"),
         ("ai", [], "vowel-cluster", "ai"),
     ],
 )
@@ -45,7 +53,8 @@ def test_reading_reports_a_refusal() -> None:
 @requires_full_data
 def test_reading_is_per_system() -> None:
     # PHOIBLE lists the retracted affricate; the categorical systems list tʃ.
-    assert merkmal.reading("tʃ", system="phoible")["kinds"] == ["alias"]
-    assert merkmal.reading("tʃ", system="descriptive")["kinds"] == []
+    # Both read two letters as one segment, a policy.
+    assert merkmal.reading("tʃ", system="phoible")["kinds"] == ["alias", "policy"]
+    assert merkmal.reading("tʃ", system="descriptive")["kinds"] == ["policy"]
     registry = merkmal.Registry()
     assert registry.reading("ʧ") == merkmal.reading("ʧ")
