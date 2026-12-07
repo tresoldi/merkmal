@@ -6,6 +6,20 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## Unreleased
+
+Behavior version 8, unchanged: no distance or fingerprint changes.
+
+- **Breaking** for code that tests the kinds of `mk_system_reading` /
+  `merkmal.reading()` / `reading()` (R). The kinds now follow one
+  classification: `:` for length and Chao tone digits are `alias` (`:` was
+  `encoding`; digits were not reported); several marks read as a set, two
+  letters read as one complex segment (`ts`, `nd`, an untied affricate with
+  marks), a tie bar removed to match a row (was `alias`), and a doubled letter
+  read as a long segment are `policy` (the first, second and fourth were not
+  reported); a dropped stress mark and the form after the last `/` are
+  `projection` (were `policy`).
+
 ## 0.20.0 (2026-12-04)
 
 Behavior version 8, unchanged: no distance or fingerprint changes.

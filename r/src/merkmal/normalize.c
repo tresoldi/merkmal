@@ -130,7 +130,9 @@ static const mki_decomposition mk_source_conventions[] = {
 /* The kind of each entry above, in the same order: ENCODING where the two
  * spellings are one symbol written with different code points (a ligature, a
  * lookalike letter, an ASCII stand-in, a precomposed letter), ALIAS where they
- * are two notations of one segment, by a convention CLTS documents. */
+ * are two notations of one segment, by a convention CLTS documents. The colon
+ * is an ALIAS: it is the conventional spelling of length in many sources, not
+ * a lookalike of the length mark. */
 static const mk_reading_kind mk_source_convention_kinds[] = {
     MK_READING_ENCODING, /* ɡ */
     MK_READING_ENCODING, /* ʣ */
@@ -143,7 +145,7 @@ static const mk_reading_kind mk_source_convention_kinds[] = {
     MK_READING_ENCODING, /* ṛ */
     MK_READING_ENCODING, /* ’ */
     MK_READING_ENCODING, /* ' */
-    MK_READING_ENCODING, /* : */
+    MK_READING_ALIAS, /* : */
     MK_READING_ALIAS, /* macron below */
     MK_READING_ALIAS, /* tie bar below */
     MK_READING_ALIAS, /* tˢ */

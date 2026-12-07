@@ -121,24 +121,27 @@ every transformation on the way, each classified as one of four kinds:
 
 | kind | what it is | examples |
 | --- | --- | --- |
-| `encoding` | the same symbol written with other code points | `ǎ` decomposed; `ʧ` read as `tʃ`; `:` as `ː`; `ɡ` as `g`; `ε` as `ɛ` |
-| `alias` | another notation of the same segment, by a convention CLTS documents | the macron below as retraction (`a̱` as `a̠`); `tˢ` as `ts`; `ɫ` as `lˠ`; a tie bar removed to match a row; `tʃ` matched to a retracted row |
-| `policy` | a decision of this library about what a spelling means | an apostrophe before the letter as glottalization (`’w` as `ˀw`); the form after the last `/`; a leading stress mark dropped |
-| `projection` | information the system's scorer cannot read | a label of the reading that no dimension of the system compares, directly or through a class label derived from it |
+| `encoding` | the same symbol written with other code points | `ǎ` decomposed; `ʧ` read as `tʃ`; `ɡ` as `g`; `ε` as `ɛ` |
+| `alias` | another notation of the same segment, by a convention CLTS documents | `:` as `ː`; Chao tone digits (`a⁵⁵`) read as tone levels; the macron below as retraction (`a̱` as `a̠`); `tˢ` as `ts`; `ɫ` as `lˠ`; `tʃ` matched to a retracted row |
+| `policy` | a decision of this library about what a spelling means | several marks read as a set, whatever their order (`tʰʷ` and `tʷʰ`); two letters read as one complex segment (`ts`, `nd`, `tʃʰ`), or a tie bar removed to match a row (`t͡s`); a doubled letter read as a long segment (`aa`); an apostrophe before the letter as glottalization (`’w` as `ˀw`) |
+| `projection` | information set aside, on purpose or because the system's scorer cannot read it | a leading stress mark dropped; the form after the last `/` read (`ˈt̪/t̪` as `t̪`); a label of the reading that no dimension of the system compares, directly or through a class label derived from it |
 
 ```
 ʧ    inventory     tʃ   encoding: 'ʧ' is read as 'tʃ'
 tˢ   inventory     ts   alias: 'tˢ' is read as 'ts'
 ’w   diacritics    ˀw   policy: an apostrophe before the letter is read as glottalization (ˀ)
+ts   inventory     ts   policy: two letters are read as one complex segment
+ˈa   inventory     a    projection: a leading stress mark is dropped
 ai   vowel-cluster ai   (none)
 ```
 
-Encoding and alias steps do not change what is compared; policy steps do, and
-a user who disagrees with one should rewrite the input instead. A source
+Encoding and alias steps do not change what is compared; policy and projection
+steps do, and a user who disagrees with one should rewrite the input instead. A source
 convention applies only when the written form matches no row of the system, so
 the same grapheme can read differently in two systems: `tʃ` is a row of the
 categorical systems and an alias of the retracted row `t̠ʃ` in `phoible`.
-Projection is reported for single segments of the categorical systems. A
+The unread labels of a projection are reported for single segments of the
+categorical systems. A
 valued system refuses a mark it has no effect for, so its readings report
 none; an effect on a feature the base row leaves without a value is not applied
 and is not reported.
