@@ -6,6 +6,12 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## Unreleased
+
+- Documentation: [docs/guide/feature-queries.md](docs/guide/feature-queries.md) shows how to find the
+  segments matching a set of feature values and the values a set of segments share, with
+  abstract segments.
+
 ## 0.21.0 (2026-12-07)
 
 Behavior version 8, unchanged: no distance or fingerprint changes.
