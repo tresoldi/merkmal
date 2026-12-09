@@ -76,7 +76,8 @@ def test_abstract_segment_bounds_are_exact() -> None:
     for system in merkmal.list_systems():
         columns = dict(merkmal.AbstractSegment.columns(system=system))
         graphemes = [
-            g for g in _inventory(system)
+            g
+            for g in _inventory(system)
             if all(
                 v not in ("?", "*")
                 for v in merkmal.AbstractSegment.from_grapheme(g, system=system).cells.values()
@@ -116,7 +117,6 @@ def test_abstract_segment_bounds_are_exact() -> None:
             assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (system, edits, other)
             assert math.isclose(got.maximum, max(scores), abs_tol=1e-12), (system, edits, other)
             checked += 1
-
 
 
 def test_abstract_segment_bounds_need_a_compared_dimension() -> None:
@@ -164,20 +164,33 @@ def test_abstract_segment_bounds_exact_on_sparse_bundles() -> None:
             cells = {k: "0" for k in columns}
             for name in names:
                 cells[name] = rng.choice(["+|0", "-|0", "+|-|0", "+", "0"])
-            segment = merkmal.AbstractSegment(";".join(f"{k}={v}" for k, v in cells.items()), system=system)
+            segment = merkmal.AbstractSegment(
+                ";".join(f"{k}={v}" for k, v in cells.items()), system=system
+            )
             other = rng.choice(graphemes)
             got = segment.compare(other)
             options = [cells[n].replace("|", "") for n in names]
             results = [
-                segment.with_cells(**{n: v for n, v in zip(names, combo, strict=True)}).compare(other)
+                segment.with_cells(**{n: v for n, v in zip(names, combo, strict=True)}).compare(
+                    other
+                )
                 for combo in itertools.product(*options)
             ]
             scores = [r.distance for r in results if r.coverage > 0.0]
             if not scores:
                 assert got.minimum == got.maximum == 0.0, (system, cells, other)
             else:
-                assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (system, names, other)
-                assert math.isclose(got.maximum, max(scores), abs_tol=1e-12), (system, names, other)
+                assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (
+                    system,
+                    names,
+                    other,
+                )
+                assert math.isclose(got.maximum, max(scores), abs_tol=1e-12), (
+                    system,
+                    names,
+                    other,
+                )
+
 
 def test_abstract_segment_laryngeal() -> None:
     """A guttural fricative with voice and place open: the laryngeal case."""

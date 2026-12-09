@@ -22,6 +22,7 @@ def test_module_doctests() -> None:
     assert doctest.testmod(queries).failed == 0
 
 
+@requires_full_data
 def test_feature_queries_guide_runs() -> None:
     guide = Path(__file__).resolve().parents[2] / "docs" / "guide" / "feature-queries.md"
     text = guide.read_text(encoding="utf-8")
