@@ -329,6 +329,11 @@ def test_voicing_shifts_prenasals_contour_marks_and_half_step_midpoints() -> Non
             assert merkmal.distance(prenasal, homorganic, system=system) == 0.0
         assert merkmal.is_segment("ᶰɢ", system=system)
         assert merkmal.system_segment_ipa("aᵑga", system=system) == ["a", "ᵑg", "a"]
+        # Only prefix marks move: a length mark stays on its vowel, also when
+        # the long vowel is derived rather than a row of the table.
+        assert merkmal.system_segment_ipa("taːk", system=system) == ["t", "aː", "k"]
+        assert merkmal.system_segment_ipa("kaːⁿda", system=system) == ["k", "aː", "ⁿd", "a"]
+        assert merkmal.system_segment_ipa("aʰta", system=system) == ["a", "ʰt", "a"]
 
         # Two-digit Chao contours interpolate exact half-step midpoints without
         # collapsing with three-digit early/late contours.

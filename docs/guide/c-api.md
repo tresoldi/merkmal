@@ -184,7 +184,7 @@ application.
 Categorical systems weigh every dimension that either segment specifies, and a
 segment specifies few of the declared dimensions: `("p", "b")` in
 `descriptive` compares 7 of 65 (`0.108`). A pair that reaches no scored
-dimension at all reports `0.0`. (Before 0.22.0, a categorical pair reported
+dimension at all reports `0.0`. (Before 0.22.1, a categorical pair reported
 1.0 whenever it reached a scored dimension.)
 
 For a synthesized cluster (a diphthong, an untied consonant sequence), coverage
@@ -601,8 +601,8 @@ const char *mk_status_string(mk_status status);
 ```c
 #define MK_VERSION_MAJOR 0
 #define MK_VERSION_MINOR 22
-#define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.22.0"
+#define MK_VERSION_PATCH 1
+#define MK_VERSION_STRING "0.22.1"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */
