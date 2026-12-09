@@ -3,6 +3,7 @@
 #include "array.h"
 #include "cluster.h"
 #include "fingerprint.h"
+#include "generated/builtin_data.h"
 
 #include "string_list.h"
 #include "strings.h"
@@ -704,6 +705,21 @@ static mk_status mk_is_vowel_token(const mk_system *system, const char *token, b
     return status == MK_ERR_OOM ? status : MK_OK;
 }
 
+/* True when `mark` (one code point, NUL-terminated) is a mark that can stand
+ * before a consonant: prenasalization, pre-aspiration and the like, as listed
+ * in the geometry's prefix diacritics. A length mark is not one. */
+static bool mk_is_prefix_mark(const char *mark)
+{
+    size_t i;
+
+    for (i = 0; i < mki_default_prefix_diacritic_count; i++) {
+        if (mki_streq(mark, mki_default_prefix_diacritics[i].mark)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Moves a modifier letter that ends a vowel token to the token after it, when
  * that is how the system reads it. The orthographic tokenizer attaches every
  * modifier letter to the token before it, so `aⁿda` gives `aⁿ`, `d`, `a` and
@@ -732,7 +748,8 @@ static mk_status mk_move_prefix_marks(const mk_system *system, char **tokens, si
                 break;
             }
         }
-        if (mark_at == 0 || !mki_is_modifier_letter_or_symbol(tokens[i] + mark_at)) {
+        if (mark_at == 0 || !mki_is_modifier_letter_or_symbol(tokens[i] + mark_at) ||
+            !mk_is_prefix_mark(tokens[i] + mark_at)) {
             continue;
         }
         vowel = (char *)malloc(mark_at + 1);
