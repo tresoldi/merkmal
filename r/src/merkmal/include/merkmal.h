@@ -82,8 +82,8 @@ MK_API const char *mk_status_string(mk_status status);
  * Build Identity. */
 #define MK_VERSION_MAJOR 0
 #define MK_VERSION_MINOR 22
-#define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.22.0"
+#define MK_VERSION_PATCH 1
+#define MK_VERSION_STRING "0.22.1"
 
 /** The linked library's version, as "MAJOR.MINOR.PATCH". */
 MK_API const char *mk_version_string(void);

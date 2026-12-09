@@ -6,6 +6,17 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 0.22.1 (2026-12-09)
+
+Behavior version 9, unchanged: no distance or fingerprint changes.
+
+- Fixed: the system tokenizer (`mk_system_segment_ipa`; `system_segment_ipa`
+  in Python and R) moved a length mark from a long vowel to the following
+  consonant when the long vowel was not a row of the table, so that `taːk`
+  gave `t`, `a`, `ːk`. Only prefix marks (prenasalization, pre-aspiration and
+  the like) now move to the next consonant, as documented; `taːk` gives `t`,
+  `aː`, `k`, and `aⁿda` still gives `a`, `ⁿd`, `a`.
+
 ## 0.22.0 (2026-12-09)
 
 Behavior version 9: coverage and abstract-segment bounds change (below); no
