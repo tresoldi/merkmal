@@ -11,7 +11,9 @@ compare_candidates(
   other_is_set = FALSE,
   node_weights = NULL,
   missing = NULL,
-  registry = NULL
+  registry = NULL,
+  unknown = NULL,
+  inapplicable = NULL
 )
 }
 \arguments{
@@ -38,6 +40,12 @@ in the categorical systems; not compared in the valued ones), \code{"joint"}
 
 \item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
 systems.}
+
+\item{unknown, inapplicable}{Refine \code{missing} by why the other side has no
+value: \code{NULL} follows \code{missing}; otherwise \code{"skip"}, \code{"half"} or
+\code{"full"}. Unknown is a valued system's \verb{?} or \code{.}; inapplicable its \code{0},
+and in a categorical system any dimension one segment leaves unset. Two
+cells of the same kind are never compared.}
 }
 \value{
 A list with \code{minimum}, \code{maximum}, \code{mean}, \code{nearest} and \code{farthest}

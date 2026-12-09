@@ -144,10 +144,8 @@ attached to.
 ### Coverage and comparability
 
 Every comparison can also return a coverage and a comparability
-(`mk_system_segment_distance_ex`; `distance_with_coverage` in Python). For a
-valued system, coverage is the share of the declared features that were
-compared. For a categorical system it is 1 when any dimension was compared and
-0 otherwise. A pair with no dimension in common is reported as
+(`mk_system_segment_distance_ex`; `distance_with_coverage` in Python). For every
+system, coverage is the share of the declared dimensions that were compared. A pair with no dimension in common is reported as
 `no-shared-dimension`, and its score of 0 means that nothing was compared, not
 that the segments are identical.
 

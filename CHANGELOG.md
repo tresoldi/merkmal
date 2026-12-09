@@ -6,6 +6,43 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 0.22.0 (2026-12-09)
+
+Behavior version 9: coverage and abstract-segment bounds change (below); no
+distance changes.
+
+- **Breaking** for code that reads coverage from a categorical system
+  (`descriptive`, `distinctive`). Coverage now means the same in every system:
+  the share of the system's declared dimensions that the score compared
+  (`dimensions_compared / dimensions_declared`). A categorical pair reported 1.0
+  whenever it reached a scored dimension; `p` against `b` in `descriptive` now
+  reports 7/65. Valued systems under the default policy are unchanged; under
+  `half` or `full`, their coverage now counts the one-sided dimensions those
+  policies compare. Abstract-segment coverage follows the same definition. No
+  distance changes.
+- **Breaking** for abstract-segment bounds. `minimum` and `maximum` range only
+  over completions that compare at least one dimension, as documented; a
+  completion that compared nothing counted as a distance of 0. Where no
+  completion compares anything, both bounds are 0 and the comparison reports
+  `no-shared-dimension`. Categorical bounds are unchanged, since the major class
+  is always compared.
+- `unknown` and `inapplicable` refine the missing-value policy by why a value
+  is absent (`mk_score_options`; `unknown=` and `inapplicable=` in Python
+  `compare`, `distance`, `Registry` and `CandidateSet.compare`; the same
+  arguments in R). Each is `skip`, `half` or `full`, and by default follows
+  `missing`, so no score changes. Unknown is a valued system's `?` or `.`;
+  inapplicable its `0`, and a dimension one segment leaves unset in a
+  categorical system. The full table of cell states is in
+  [docs/guide/c-api.md](docs/guide/c-api.md), "Comparison detail and missing
+  values".
+- Feature queries (Python): `merkmal.matching(query, exact=False)` lists the
+  segments that match a set of feature values, `merkmal.shared_features(graphemes)`
+  the values a set of segments share, and `merkmal.minimal_matrix(graphemes)` a
+  smallest set of columns on which every pair of the segments differs (exact up
+  to 40 segments, first in column order among ties; greedy beyond, and the
+  result says which). [docs/guide/feature-queries.md](docs/guide/feature-queries.md)
+  shows them and the abstract-segment queries behind the first two.
+
 ## 0.21.0 (2026-12-07)
 
 Behavior version 8, unchanged: no distance or fingerprint changes.

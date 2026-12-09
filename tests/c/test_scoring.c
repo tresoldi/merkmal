@@ -185,20 +185,20 @@ static void check_coverage(mk_registry *registry)
         fail("phoible ae/r", "expected zero coverage and no-shared-dimension");
     }
 
-    /* Both categorical scorers weigh any dimension either segment sets, so an
-     * ordinary pair is fully covered. leaf answers for descriptive, scalar for
-     * distinctive, and they report coverage the same way. */
+    /* Coverage is the share of declared dimensions compared: an ordinary pair
+     * compares some but not all of them. leaf answers for descriptive, scalar
+     * for distinctive, and they report coverage the same way. */
     if (mk_system_segment_distance_ex(
             descriptive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
-        coverage != 1.0 || why != MK_CMP_OK) {
-        fail("descriptive p/b", "expected full coverage");
+        !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
+        fail("descriptive p/b", "expected partial coverage");
     }
     if (mk_system_segment_distance_ex(
             distinctive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
-        coverage != 1.0 || why != MK_CMP_OK) {
-        fail("distinctive p/b", "expected full coverage");
+        !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
+        fail("distinctive p/b", "expected partial coverage");
     }
 
     /* Coverage is the reason this entry point exists, so it is required rather
@@ -247,7 +247,7 @@ static void check_compare(mk_registry *registry)
         mk_bundle_free(bundle);
         for (j = 0; j < sizeof(pairs) / sizeof(pairs[0]); j++) {
             mk_comparison_detail d;
-            mk_score_options options;
+            mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
             double score = 0.0;
             double coverage = 0.0;
             mk_comparability why = MK_CMP_OK;
@@ -304,7 +304,7 @@ static void check_compare(mk_registry *registry)
     {
         const mk_system *descriptive = NULL;
         mk_comparison_detail d;
-        mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+        mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
         mk_missing_policy policy = MK_MISSING_SYSTEM;
         double system_pa;
 
@@ -342,6 +342,41 @@ static void check_compare(mk_registry *registry)
             mk_missing_policy_from_string("Half", &policy) != MK_ERR_INVALID_ARGUMENT ||
             strcmp(mk_missing_policy_string((mk_missing_policy)9), "unknown") != 0) {
             fail("policy labels", "round trip");
+        }
+        {
+            mk_cell_policy cell = MK_CELL_DEFAULT;
+            double joint_pa;
+
+            if (mk_cell_policy_from_string("skip", &cell) != MK_OK || cell != MK_CELL_SKIP ||
+                strcmp(mk_cell_policy_string(MK_CELL_DEFAULT), "default") != 0 ||
+                mk_cell_policy_from_string("joint", &cell) != MK_ERR_INVALID_ARGUMENT ||
+                strcmp(mk_cell_policy_string((mk_cell_policy)9), "unknown") != 0) {
+                fail("cell policy labels", "round trip");
+            }
+            options.node_weights = NULL;
+            options.missing = MK_MISSING_JOINT;
+            if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK) {
+                fail("descriptive p/a", "joint status");
+            }
+            joint_pa = d.distance;
+            /* A categorical one-sided dimension is inapplicable: skipping it
+             * under the system rule is the joint score. */
+            options.missing = MK_MISSING_SYSTEM;
+            options.inapplicable = MK_CELL_SKIP;
+            if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK ||
+                d.distance != joint_pa) {
+                fail("descriptive p/a", "inapplicable=skip should equal joint");
+            }
+            options.inapplicable = MK_CELL_DEFAULT;
+            options.unknown = MK_CELL_FULL;
+            if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK ||
+                d.distance != system_pa) {
+                fail("descriptive p/a", "a categorical system has no unknown cells");
+            }
+            options.unknown = (mk_cell_policy)9;
+            if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
+                fail("cell policy 9", "expected MK_ERR_INVALID_ARGUMENT");
+            }
         }
     }
 }

@@ -254,8 +254,7 @@ static mk_status mk_score_resolved(
     mki_scorer scorer;
     mk_status status;
 
-    if (!mki_weight_preset_valid(params->node_weights) ||
-        params->missing < MK_MISSING_SYSTEM || params->missing > MK_MISSING_FULL) {
+    if (!mki_weight_preset_valid(params->node_weights) || !mki_score_params_valid(params)) {
         return MK_ERR_INVALID_ARGUMENT;
     }
 
@@ -468,6 +467,38 @@ mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *ou
     return MK_ERR_INVALID_ARGUMENT;
 }
 
+const char *mk_cell_policy_string(mk_cell_policy policy)
+{
+    switch (policy) {
+    case MK_CELL_DEFAULT:
+        return "default";
+    case MK_CELL_SKIP:
+        return "skip";
+    case MK_CELL_HALF:
+        return "half";
+    case MK_CELL_FULL:
+        return "full";
+    default:
+        return "unknown";
+    }
+}
+
+mk_status mk_cell_policy_from_string(const char *label, mk_cell_policy *out)
+{
+    int i;
+
+    if (label == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    for (i = (int)MK_CELL_DEFAULT; i <= (int)MK_CELL_FULL; i++) {
+        if (mki_streq(label, mk_cell_policy_string((mk_cell_policy)i))) {
+            *out = (mk_cell_policy)i;
+            return MK_OK;
+        }
+    }
+    return MK_ERR_INVALID_ARGUMENT;
+}
+
 mk_status mk_system_segment_compare(
     const mk_system *system,
     const char *utf8_a,
@@ -489,6 +520,8 @@ mk_status mk_system_segment_compare(
     if (options != NULL) {
         params.node_weights = options->node_weights;
         params.missing = options->missing;
+        params.unknown = options->unknown;
+        params.inapplicable = options->inapplicable;
     }
     memset(&detail, 0, sizeof(detail));
     status = mk_distance_with_coverage(

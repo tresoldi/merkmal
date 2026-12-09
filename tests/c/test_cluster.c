@@ -257,9 +257,9 @@ static void check_cluster_coverage(const mk_system *system)
                 fail(pairs[i][0], "distance_ex failed");
                 continue;
             }
-            if (coverage != 1.0) {
-                /* Categorical: every component pair is fully covered. */
-                fail(pairs[i][0], "cluster coverage is not the components' 1.0");
+            if (!(coverage > 0.0 && coverage <= 1.0)) {
+                /* The share of declared dimensions compared. */
+                fail(pairs[i][0], "cluster coverage outside (0, 1]");
             }
             if (why != MK_CMP_OK) {
                 fail(pairs[i][0], "a same-tier cluster pair is not comparable");

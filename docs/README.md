@@ -10,6 +10,7 @@
 | [../python/README.md](../python/README.md) | The Python package and the `merkmal` command line |
 | [../r/README.md](../r/README.md) | The R package |
 | [guide/webassembly.md](guide/webassembly.md) | The browser interface ([merkmal.tresoldi.org](https://merkmal.tresoldi.org)) and embedding WebAssembly |
+| [guide/feature-queries.md](guide/feature-queries.md) | Finding the segments that match a set of feature values, and the values a set of segments share |
 | [guide/custom-models.md](guide/custom-models.md) | Designing, validating and registering custom categorical and valued models |
 | [guide/runtime-model-format.md](guide/runtime-model-format.md) | Formal specification of the runtime model text format |
 

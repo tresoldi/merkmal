@@ -70,11 +70,11 @@ static int py_utf8_from_unicode(PyObject *obj, const char *name, py_utf8 *out)
  * py_utf8_args_clear at the single exit releases them all; a py_utf8_clear per
  * argument at every early return would be a separate chance to leak each one.
  *
- * Six slots; the widest call takes five strings: compare(a, b, system,
- * node_weights, missing). py_utf8_take checks the bound and raises SystemError
+ * Eight slots; the widest call takes seven strings: compare(a, b, system,
+ * node_weights, missing, unknown, inapplicable). py_utf8_take checks the bound and raises SystemError
  * rather than overflowing, so a function that needs more is a loud runtime
  * failure rather than a corruption. Raise this if one ever does. */
-#define PY_UTF8_SLOTS 6
+#define PY_UTF8_SLOTS 8
 
 typedef struct py_utf8_args {
     py_utf8 slots[PY_UTF8_SLOTS];
@@ -916,20 +916,44 @@ static int py_missing_policy(py_utf8_args *bag, PyObject *obj, const char *where
     return 0;
 }
 
+/* A cell policy by name; None follows `missing`. */
+static int py_cell_policy(
+    py_utf8_args *bag, PyObject *obj, const char *name, const char *where, mk_cell_policy *out
+)
+{
+    const char *label = NULL;
+
+    *out = MK_CELL_DEFAULT;
+    if (py_utf8_take_optional(bag, obj, name, &label) < 0) {
+        return -1;
+    }
+    if (label != NULL && (mk_cell_policy_from_string(label, out) != MK_OK || *out == MK_CELL_DEFAULT)) {
+        PyErr_Format(
+            PyExc_ValueError, "%s: invalid %s policy '%s' (skip, half, full)", where, name, label
+        );
+        return -1;
+    }
+    return 0;
+}
+
 static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-    static char *keywords[] = {"a", "b", "system", "node_weights", "missing", "registry", NULL};
+    static char *keywords[] = {
+        "a", "b", "system", "node_weights", "missing", "registry", "unknown", "inapplicable", NULL
+    };
     PyObject *a_obj;
     PyObject *b_obj;
     PyObject *system_obj = Py_None;
     PyObject *weights_obj = Py_None;
     PyObject *missing_obj = Py_None;
     PyObject *registry_obj = Py_None;
+    PyObject *unknown_obj = Py_None;
+    PyObject *inapplicable_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
     const char *system_name = mk_default_system();
-    mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+    mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
     mk_comparison_detail d;
     mk_registry *registry;
     const mk_system *system;
@@ -938,8 +962,9 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
 
     (void)self;
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOOO:compare", keywords,
-            &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj
+            args, kwargs, "OO|OOOOOO:compare", keywords,
+            &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
+            &unknown_obj, &inapplicable_obj
         )) {
         return NULL;
     }
@@ -947,7 +972,9 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
         py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
-        py_missing_policy(&bag, missing_obj, "compare", &options.missing) < 0) {
+        py_missing_policy(&bag, missing_obj, "compare", &options.missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", "compare", &options.unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "compare", &options.inapplicable) < 0) {
         goto done;
     }
     registry = resolve_registry(registry_obj, "compare");
@@ -1035,7 +1062,8 @@ static PyObject *py_candidates_list(const mk_candidates *set)
 static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {
-        "candidates", "other", "system", "node_weights", "missing", "registry", NULL
+        "candidates", "other", "system", "node_weights", "missing", "registry",
+        "unknown", "inapplicable", NULL
     };
     PyObject *cand_obj;
     PyObject *other_obj = Py_None;
@@ -1043,10 +1071,12 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
     PyObject *weights_obj = Py_None;
     PyObject *missing_obj = Py_None;
     PyObject *registry_obj = Py_None;
+    PyObject *unknown_obj = Py_None;
+    PyObject *inapplicable_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *system_name = mk_default_system();
     const char *segment = NULL;
-    mk_score_options options = {NULL, MK_MISSING_SYSTEM};
+    mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
     mk_registry *registry;
     const mk_system *system;
     mk_candidates *a = NULL;
@@ -1059,14 +1089,17 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
 
     (void)self;
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "O|OOOOO:candidates_compare", keywords,
-            &cand_obj, &other_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj
+            args, kwargs, "O|OOOOOOO:candidates_compare", keywords,
+            &cand_obj, &other_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
+            &unknown_obj, &inapplicable_obj
         )) {
         return NULL;
     }
     if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
         py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
-        py_missing_policy(&bag, missing_obj, "candidates", &options.missing) < 0) {
+        py_missing_policy(&bag, missing_obj, "candidates", &options.missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", "candidates", &options.unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "candidates", &options.inapplicable) < 0) {
         goto done;
     }
     if (PyUnicode_Check(other_obj) && py_utf8_take(&bag, other_obj, "other", &segment) < 0) {
@@ -1263,14 +1296,20 @@ done:
 
 static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", "missing", NULL};
+    static char *keywords[] = {
+        "a", "b", "system", "node_weights", "registry", "missing", "unknown", "inapplicable", NULL
+    };
     PyObject *a_obj;
     PyObject *b_obj;
     PyObject *system_obj = Py_None;
     PyObject *node_weights_obj = Py_None;
     PyObject *registry_obj = Py_None;
     PyObject *missing_obj = Py_None;
+    PyObject *unknown_obj = Py_None;
+    PyObject *inapplicable_obj = Py_None;
     mk_missing_policy missing = MK_MISSING_SYSTEM;
+    mk_cell_policy unknown = MK_CELL_DEFAULT;
+    mk_cell_policy inapplicable = MK_CELL_DEFAULT;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
@@ -1285,8 +1324,9 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     (void)self;
 
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOOO:distance", keywords,
-            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj, &missing_obj
+            args, kwargs, "OO|OOOOOO:distance", keywords,
+            &a_obj, &b_obj, &system_obj, &node_weights_obj, &registry_obj, &missing_obj,
+            &unknown_obj, &inapplicable_obj
         )) {
         return NULL;
     }
@@ -1294,7 +1334,9 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
         py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0 ||
-        py_missing_policy(&bag, missing_obj, "distance", &missing) < 0) {
+        py_missing_policy(&bag, missing_obj, "distance", &missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", "distance", &unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "distance", &inapplicable) < 0) {
         goto done;
     }
     registry = resolve_registry(registry_obj, "distance");
@@ -1305,7 +1347,7 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    if (missing == MK_MISSING_SYSTEM) {
+    if (missing == MK_MISSING_SYSTEM && unknown == MK_CELL_DEFAULT && inapplicable == MK_CELL_DEFAULT) {
         status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
     } else {
         mk_score_options options;
@@ -1313,6 +1355,8 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
 
         options.node_weights = node_weights;
         options.missing = missing;
+        options.unknown = unknown;
+        options.inapplicable = inapplicable;
         status = mk_system_segment_compare(system, a, b, &options, &detail);
         distance = detail.distance;
     }
@@ -2040,10 +2084,10 @@ static PyMethodDef methods[] = {
      "natural_classes(inventory, system=None, registry=None) -> (segments, classes, counts)"},
     {"candidates_compare", (PyCFunction)py_candidates_compare, METH_VARARGS | METH_KEYWORDS,
      "candidates_compare(candidates, other=None, system=None, node_weights=None,"
-     " missing=None, registry=None) -> tuple"},
+     " missing=None, registry=None, unknown=None, inapplicable=None) -> tuple"},
     {"compare", (PyCFunction)py_compare, METH_VARARGS | METH_KEYWORDS,
-     "compare(a, b, system=None, node_weights=None, missing=None, registry=None)"
-     " -> tuple"},
+     "compare(a, b, system=None, node_weights=None, missing=None, registry=None,"
+     " unknown=None, inapplicable=None) -> tuple"},
     {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,
      METH_VARARGS | METH_KEYWORDS,
      "distance_with_coverage(a, b, system=None, node_weights=None, registry=None)"

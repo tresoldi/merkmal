@@ -97,17 +97,17 @@ def test_coverage_separates_identical_from_incomparable() -> None:
     # Asking for no coverage takes the shortcut instead, and the score agrees.
     assert merkmal.distance("p", "p", system="phoible") == 0.0
 
-    # Categorical systems score over the union of what either segment specifies,
-    # so the ambiguity cannot arise and coverage is 1.0 by construction.
+    # Categorical systems score over the union of what either segment specifies;
+    # coverage is the share of declared dimensions that were compared.
     score, coverage, _why = merkmal.distance_with_coverage("p", "b", system="descriptive")
-    assert coverage == 1.0
+    assert 0.0 < coverage <= 1.0  # the share of declared dimensions compared
     assert math.isclose(score, merkmal.distance("p", "b", system="descriptive"))
 
     # Clusters too: a diphthong pair is measured, not reported as sharing
     # nothing, and the distance is the one distance() gives.
     for a, b in [("ai", "au"), ("ai", "a"), ("aiu", "ai")]:
         score, coverage, why = merkmal.distance_with_coverage(a, b, system="descriptive")
-        assert coverage == 1.0, (a, b)
+        assert 0.0 < coverage <= 1.0, (a, b)
         assert why == "ok", (a, b)
         assert score == merkmal.distance(a, b, system="descriptive"), (a, b)
 

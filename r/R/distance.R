@@ -2,8 +2,8 @@
 #'
 #' `distance()` scores pairs of segments in a feature system, as a number in
 #' \[0, 1\]. `distance_with_coverage()` also reports what each comparison
-#' compared: `coverage` is the share of the system's dimensions on which both
-#' segments have a value, and `comparability` is `"ok"`, `"cross-tier"` (a tone
+#' compared: `coverage` is the share of the system's declared dimensions that
+#' the score compared, and `comparability` is `"ok"`, `"cross-tier"` (a tone
 #' against a segment, scored at a declared constant) or `"no-shared-dimension"`
 #' (a valued system's 0 here means that nothing was compared, not that the
 #' segments are identical). `distance_matrix()` scores every pair of a vector of
@@ -25,6 +25,11 @@
 #'   binary dimension and the full weight of a privative one or a node group
 #'   in the categorical systems; not compared in the valued ones), `"joint"`
 #'   (not compared), `"half"` or `"full"` (half or all of its weight).
+#' @param unknown,inapplicable Refine `missing` by why the other side has no
+#'   value: `NULL` follows `missing`; otherwise `"skip"`, `"half"` or
+#'   `"full"`. Unknown is a valued system's `?` or `.`; inapplicable its `0`,
+#'   and in a categorical system any dimension one segment leaves unset. Two
+#'   cells of the same kind are never compared.
 #' @inheritParams list_systems
 #' @return `distance()` a numeric vector; `distance_with_coverage()` a data
 #'   frame; `distance_matrix()` a symmetric matrix named by the segments. A
@@ -35,19 +40,20 @@
 #' distance("p", "b", system = "phoible")
 #' distance_with_coverage("ai", "au", system = "phoible")
 #' compare("p", "a", missing = "joint")
+#' compare("p", "a", system = "phoible", inapplicable = "full")
 #' d <- distance_matrix(c("p", "b", "t", "d", "a"))
 #' hclust(as.dist(d))
 distance <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
-                     missing = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, missing)
+                     missing = NULL, unknown = NULL, inapplicable = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
   res$distance
 }
 
 #' @rdname distance
 #' @export
 distance_with_coverage <- function(a, b, system = "descriptive", node_weights = NULL,
-                                   registry = NULL, missing = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, missing)
+                                   registry = NULL, missing = NULL, unknown = NULL, inapplicable = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
   data.frame(
     a = res$a, b = res$b, distance = res$distance, coverage = res$coverage,
     comparability = res$comparability, stringsAsFactors = FALSE
@@ -66,8 +72,8 @@ distance_with_coverage <- function(a, b, system = "descriptive", node_weights = 
 #'   several comparisons; its terms and counts are then 0.
 #' @export
 compare <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
-                    missing = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, missing)
+                    missing = NULL, unknown = NULL, inapplicable = NULL) {
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
   data.frame(
     a = res$a, b = res$b, distance = res$distance, numerator = res$numerator,
     denominator = res$denominator, dimensions_declared = res$dimensions_declared,
@@ -83,13 +89,21 @@ compare <- function(a, b, system = "descriptive", node_weights = NULL, registry 
 #' @param x A character vector of graphemes.
 #' @export
 distance_matrix <- function(x, system = "descriptive", node_weights = NULL, registry = NULL,
-                            missing = NULL) {
+                            missing = NULL, unknown = NULL, inapplicable = NULL) {
   x <- .strings(x)
-  res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights, missing)
+  res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights,
+               .policies(missing, unknown, inapplicable))
   .warn_refused(x, res[[2]])
   m <- res[[1]]
   dimnames(m) <- list(x, x)
   m
+}
+
+.policies <- function(missing, unknown, inapplicable) {
+  if (is.null(missing) && is.null(unknown) && is.null(inapplicable)) {
+    return(NULL)
+  }
+  list(missing, unknown, inapplicable)
 }
 
 .pairs <- function(a, b, system, node_weights, registry, missing = NULL) {
