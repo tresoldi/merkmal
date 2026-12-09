@@ -26,3 +26,22 @@ test_that("a cluster is composite", {
   expect_true(c0$composite)
   expect_equal(c0$denominator, 0)
 })
+
+test_that("unknown and inapplicable split what missing charges as a block", {
+  joint <- compare("p", "a", system = "phoible", missing = "joint")$dimensions_compared
+  full <- compare("p", "a", system = "phoible", missing = "full")$dimensions_compared
+  inap <- compare("p", "a", system = "phoible", inapplicable = "full")$dimensions_compared
+  unk <- compare("p", "a", system = "phoible", unknown = "full")$dimensions_compared
+  expect_equal((inap - joint) + (unk - joint), full - joint)
+  expect_equal(
+    compare("p", "a", inapplicable = "skip")$distance,
+    compare("p", "a", missing = "joint")$distance
+  )
+  expect_equal(distance("p", "a", unknown = "full"), distance("p", "a"))
+  expect_equal(
+    distance_matrix(c("p", "a"), system = "phoible", inapplicable = "full")[1, 2],
+    distance("p", "a", system = "phoible", inapplicable = "full")
+  )
+  expect_error(distance("p", "a", unknown = "joint"), "invalid unknown policy")
+  expect_error(distance("p", "a", inapplicable = "default"), "invalid inapplicable policy")
+})

@@ -13,7 +13,9 @@ distance(
   system = "descriptive",
   node_weights = NULL,
   registry = NULL,
-  missing = NULL
+  missing = NULL,
+  unknown = NULL,
+  inapplicable = NULL
 )
 
 distance_with_coverage(
@@ -22,7 +24,9 @@ distance_with_coverage(
   system = "descriptive",
   node_weights = NULL,
   registry = NULL,
-  missing = NULL
+  missing = NULL,
+  unknown = NULL,
+  inapplicable = NULL
 )
 
 compare(
@@ -31,7 +35,9 @@ compare(
   system = "descriptive",
   node_weights = NULL,
   registry = NULL,
-  missing = NULL
+  missing = NULL,
+  unknown = NULL,
+  inapplicable = NULL
 )
 
 distance_matrix(
@@ -39,7 +45,9 @@ distance_matrix(
   system = "descriptive",
   node_weights = NULL,
   registry = NULL,
-  missing = NULL
+  missing = NULL,
+  unknown = NULL,
+  inapplicable = NULL
 )
 }
 \arguments{
@@ -60,6 +68,12 @@ systems.}
 binary dimension and the full weight of a privative one or a node group
 in the categorical systems; not compared in the valued ones), \code{"joint"}
 (not compared), \code{"half"} or \code{"full"} (half or all of its weight).}
+
+\item{unknown, inapplicable}{Refine \code{missing} by why the other side has no
+value: \code{NULL} follows \code{missing}; otherwise \code{"skip"}, \code{"half"} or
+\code{"full"}. Unknown is a valued system's \verb{?} or \code{.}; inapplicable its \code{0},
+and in a categorical system any dimension one segment leaves unset. Two
+cells of the same kind are never compared.}
 
 \item{x}{A character vector of graphemes.}
 }
@@ -100,6 +114,7 @@ distance("p", c("b", "t", "a"))
 distance("p", "b", system = "phoible")
 distance_with_coverage("ai", "au", system = "phoible")
 compare("p", "a", missing = "joint")
+compare("p", "a", system = "phoible", inapplicable = "full")
 d <- distance_matrix(c("p", "b", "t", "d", "a"))
 hclust(as.dist(d))
 }

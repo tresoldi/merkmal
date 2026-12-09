@@ -98,6 +98,7 @@ def distance_with_coverage(*args: Any, **kwargs: Any) -> Comparison:
 
 
 MISSING_POLICIES: tuple[str, ...] = ("system", "joint", "half", "full")
+CELL_POLICIES: tuple[str, ...] = ("skip", "half", "full")
 
 
 class SegmentComparison(NamedTuple):
@@ -136,6 +137,8 @@ def compare(
     system: str | None = None,
     node_weights: str | None = None,
     missing: str | None = None,
+    unknown: str | None = None,
+    inapplicable: str | None = None,
 ) -> SegmentComparison:
     """Return the distance of two graphemes with its terms and counts.
 
@@ -144,9 +147,23 @@ def compare(
     binary dimension, the full weight of a privative one or a node group in
     the categorical systems, not compared in the valued ones), ``"joint"``
     (not compared), ``"half"`` or ``"full"`` (half or all of its weight).
+
+    ``unknown`` and ``inapplicable`` refine it by why the other side has no
+    value, each ``"skip"``, ``"half"`` or ``"full"``; None follows
+    ``missing``. Unknown is a valued system's ``?`` or ``.``; inapplicable
+    its ``0``, and in a categorical system any dimension one segment leaves
+    unset. Two cells of the same kind are never compared.
     """
     return SegmentComparison(
-        *_native.compare(a, b, system=system, node_weights=node_weights, missing=missing)
+        *_native.compare(
+            a,
+            b,
+            system=system,
+            node_weights=node_weights,
+            missing=missing,
+            unknown=unknown,
+            inapplicable=inapplicable,
+        )
     )
 
 
@@ -395,6 +412,8 @@ class Registry:
         system: str | None = None,
         node_weights: str | None = None,
         missing: str | None = None,
+        unknown: str | None = None,
+        inapplicable: str | None = None,
     ) -> float:
         """Return the geometry-weighted distance between two graphemes."""
         return cast(
@@ -405,6 +424,8 @@ class Registry:
                 system=system,
                 node_weights=node_weights,
                 missing=missing,
+                unknown=unknown,
+                inapplicable=inapplicable,
                 registry=self._handle,
             ),
         )
@@ -417,6 +438,8 @@ class Registry:
         system: str | None = None,
         node_weights: str | None = None,
         missing: str | None = None,
+        unknown: str | None = None,
+        inapplicable: str | None = None,
     ) -> SegmentComparison:
         """Return the distance of two graphemes with its terms and counts."""
         return SegmentComparison(
@@ -426,6 +449,8 @@ class Registry:
                 system=system,
                 node_weights=node_weights,
                 missing=missing,
+                unknown=unknown,
+                inapplicable=inapplicable,
                 registry=self._handle,
             )
         )
@@ -828,6 +853,8 @@ class CandidateSet:
         *,
         node_weights: str | None = None,
         missing: str | None = None,
+        unknown: str | None = None,
+        inapplicable: str | None = None,
     ) -> CandidateComparison:
         """Compare with a segment or with another candidate set of the same system."""
         if isinstance(other, CandidateSet):
@@ -843,6 +870,8 @@ class CandidateSet:
             system=self.system,
             node_weights=node_weights,
             missing=missing,
+            unknown=unknown,
+            inapplicable=inapplicable,
             registry=handle,
         )
         others = b if b is not None else [target]
@@ -935,6 +964,7 @@ __all__ = [
     "ParseError",
     "compatibility_dissimilarity",
     "Comparison",
+    "CELL_POLICIES",
     "MISSING_POLICIES",
     "SegmentComparison",
     "compare",

@@ -23,14 +23,15 @@
 #' compare_candidates(c("m", "n", "\u014b"), "p")
 #' compare_candidates(c("m", "n", "\u014b"), c("p", "b"), other_is_set = TRUE)
 compare_candidates <- function(candidates, other, system = "descriptive", other_is_set = FALSE,
-                               node_weights = NULL, missing = NULL, registry = NULL) {
+                               node_weights = NULL, missing = NULL, registry = NULL,
+                               unknown = NULL, inapplicable = NULL) {
   candidates <- .strings(candidates, "candidates")
   other <- .strings(other, "other")
   if (!other_is_set && length(other) != 1L) {
     stop("merkmal: other must be one grapheme; pass other_is_set = TRUE for a set")
   }
   res <- .Call(r_mk_candidates_compare, .registry_ptr(registry), system, candidates, other,
-               other_is_set, node_weights, missing)
+               other_is_set, node_weights, .policies(missing, unknown, inapplicable))
   list(
     minimum = res[[1]], maximum = res[[2]], mean = res[[3]],
     nearest = c(res[[4]], res[[5]]), farthest = c(res[[6]], res[[7]]),

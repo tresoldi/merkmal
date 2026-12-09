@@ -404,6 +404,37 @@ static mk_missing_policy missing_policy(SEXP missing)
     return policy;
 }
 
+/* A cell policy from an optional string; NULL follows `missing`. */
+static mk_cell_policy cell_policy(SEXP value, const char *name)
+{
+    const char *label = optional_string(value, name);
+    mk_cell_policy policy = MK_CELL_DEFAULT;
+
+    if (label != NULL &&
+        (mk_cell_policy_from_string(label, &policy) != MK_OK || policy == MK_CELL_DEFAULT)) {
+        Rf_error("merkmal: invalid %s policy '%s' (skip, half, full)", name, label);
+    }
+    return policy;
+}
+
+/* The three policies of `options` from list(missing, unknown, inapplicable),
+ * as the R wrappers pass them; NULL for the defaults. */
+static void score_policies(SEXP policies, mk_score_options *options)
+{
+    options->missing = MK_MISSING_SYSTEM;
+    options->unknown = MK_CELL_DEFAULT;
+    options->inapplicable = MK_CELL_DEFAULT;
+    if (Rf_isNull(policies)) {
+        return;
+    }
+    if (TYPEOF(policies) != VECSXP || XLENGTH(policies) != 3) {
+        Rf_error("merkmal: internal error: expected list(missing, unknown, inapplicable)");
+    }
+    options->missing = missing_policy(VECTOR_ELT(policies, 0));
+    options->unknown = cell_policy(VECTOR_ELT(policies, 1), "unknown");
+    options->inapplicable = cell_policy(VECTOR_ELT(policies, 2), "inapplicable");
+}
+
 /* Pairwise over equal-length a and b (recycled in R). list(distance, coverage,
  * comparability, status, numerator, denominator, dimensions_declared,
  * dimensions_either, dimensions_both, dimensions_compared,
@@ -432,7 +463,7 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     int k;
 
     options.node_weights = optional_string(weights, "node_weights");
-    options.missing = missing_policy(missing);
+    score_policies(missing, &options);
     if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
         Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
     }
@@ -511,7 +542,7 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP miss
         Rf_error("merkmal: input exceeds R matrix row limit");
     }
     options.node_weights = preset;
-    options.missing = missing_policy(missing);
+    score_policies(missing, &options);
     SEXP m = PROTECT(Rf_allocMatrix(REALSXP, (int)n, (int)n));
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
@@ -1088,7 +1119,7 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
     const char *seg;
 
     options.node_weights = optional_string(weights, "node_weights");
-    options.missing = missing_policy(missing);
+    score_policies(missing, &options);
     if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
         Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
     }

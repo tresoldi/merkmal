@@ -442,6 +442,30 @@ static bool mk_one_sided_share(mk_missing_policy policy, double system_share, do
     }
 }
 
+/* The missing-value policy that governs a one-sided dimension whose absent
+ * side is a cell of the kind `cell` governs. */
+static mk_missing_policy mk_cell_effective(mk_missing_policy missing, mk_cell_policy cell)
+{
+    switch (cell) {
+    case MK_CELL_SKIP:
+        return MK_MISSING_JOINT;
+    case MK_CELL_HALF:
+        return MK_MISSING_HALF;
+    case MK_CELL_FULL:
+        return MK_MISSING_FULL;
+    case MK_CELL_DEFAULT:
+    default:
+        return missing;
+    }
+}
+
+bool mki_score_params_valid(const mki_score_params *params)
+{
+    return params->missing >= MK_MISSING_SYSTEM && params->missing <= MK_MISSING_FULL &&
+        params->unknown >= MK_CELL_DEFAULT && params->unknown <= MK_CELL_FULL &&
+        params->inapplicable >= MK_CELL_DEFAULT && params->inapplicable <= MK_CELL_FULL;
+}
+
 /* Running totals of one scorer call: the ratio's two terms and the dimension
  * counts reported through mki_score_detail. */
 typedef struct mk_tally {
@@ -477,7 +501,9 @@ static void mk_tally_binary(
         t->diff += weight * fabs(a_val - b_val) / divisor;
         return;
     }
-    if (!mk_one_sided_share(params->missing, 1.0 / divisor, &share)) {
+    if (!mk_one_sided_share(
+            mk_cell_effective(params->missing, params->inapplicable), 1.0 / divisor, &share
+        )) {
         return;
     }
     t->compared++;
@@ -578,7 +604,7 @@ static mk_status mk_score_begin(
     if (detail != NULL) {
         memset(detail, 0, sizeof(*detail));
     }
-    if (params->missing < MK_MISSING_SYSTEM || params->missing > MK_MISSING_FULL) {
+    if (!mki_score_params_valid(params)) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     return mk_resolve_weight_preset(params->node_weights, preset);
@@ -758,7 +784,9 @@ static mk_status mk_score_leaf(
             if (groups[i].differs) {
                 t.diff += weight;
             }
-        } else if (mk_one_sided_share(params->missing, 1.0, &share)) {
+        } else if (mk_one_sided_share(
+                       mk_cell_effective(params->missing, params->inapplicable), 1.0, &share
+                   )) {
             t.compared++;
             t.weight += weight;
             t.diff += weight * share;
@@ -856,9 +884,17 @@ static mk_status mk_score_valued(
             t.diff += weight * fabs(a_val - b_val) / 2.0;
             continue;
         }
-        /* A value against none. The system's own rule is not to compare it. */
-        if (!mk_one_sided_share(params->missing, 0.0, &share)) {
-            continue;
+        /* A value against none. The system's own rule is not to compare it;
+         * the cell policies tell a `0` (inapplicable) from a `?`, a `.` or
+         * an unlisted feature (unknown). Here exactly one side is set and
+         * the other has no comparable value. */
+        {
+            char absent = mki_view_valued_state(a_set ? b : a, system->geometry_map[i].feature);
+            mk_cell_policy cell = absent == '0' ? params->inapplicable : params->unknown;
+
+            if (!mk_one_sided_share(mk_cell_effective(params->missing, cell), 0.0, &share)) {
+                continue;
+            }
         }
         t.compared++;
         t.weight += weight;

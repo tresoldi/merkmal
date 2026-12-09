@@ -76,3 +76,76 @@ def test_registry_methods_take_missing() -> None:
     assert registry.distance("p", "a", missing="full") == merkmal.distance(
         "p", "a", missing="full"
     )
+
+
+def _state(grapheme: str, feature: str, system: str) -> str:
+    for item in merkmal.get_features(grapheme, system=system):
+        name, _, value = item.partition("=")
+        if name == feature:
+            return value
+    return ""
+
+
+@requires_full_data
+@pytest.mark.parametrize("system", ["phoible", "pbase-spe", "pbase-uftc"])
+@pytest.mark.parametrize(("a", "b"), [("p", "a"), ("a", "e"), ("t", "s"), ("ai", "o")])
+def test_cell_policies_split_one_sided_dimensions(system: str, a: str, b: str) -> None:
+    """unknown= and inapplicable= partition what missing= charges as a block."""
+    joint = merkmal.compare(a, b, system=system, missing="joint")
+    full = merkmal.compare(a, b, system=system, missing="full")
+    by_inapplicable = merkmal.compare(a, b, system=system, inapplicable="full")
+    by_unknown = merkmal.compare(a, b, system=system, unknown="full")
+    one_sided = full.dimensions_compared - joint.dimensions_compared
+    inapplicable = by_inapplicable.dimensions_compared - joint.dimensions_compared
+    unknown = by_unknown.dimensions_compared - joint.dimensions_compared
+    assert inapplicable + unknown == one_sided
+    # Count the cells directly: a `0` against a value is inapplicable.
+    labels = {item.partition("=")[0] for g in (a, b) for item in merkmal.get_features(g, system=system)}
+    counted = 0
+    for feature in labels:
+        sa, sb = _state(a, feature, system), _state(b, feature, system)
+        if (sa in "+-" and sa and sb == "0") or (sb in "+-" and sb and sa == "0"):
+            counted += 1
+    assert inapplicable == counted
+    # Both refinements at the block's setting reproduce the block.
+    both = merkmal.compare(a, b, system=system, unknown="full", inapplicable="full")
+    assert both == full
+    skipped = merkmal.compare(a, b, system=system, missing="full", unknown="skip", inapplicable="skip")
+    assert skipped == joint
+
+
+def test_cell_policies_default_to_missing() -> None:
+    for system in systems():
+        for a, b in PAIRS:
+            for missing in merkmal.MISSING_POLICIES:
+                base = merkmal.compare(a, b, system=system, missing=missing)
+                assert merkmal.distance(a, b, system=system, missing=missing) == base.distance
+                # A categorical system has no unknown cells.
+                if merkmal.compare(a, b, system=system).dimensions_declared and system in (
+                    "descriptive",
+                    "distinctive",
+                ):
+                    assert merkmal.compare(a, b, system=system, missing=missing, unknown="full") == base
+
+
+def test_categorical_one_sided_dimensions_are_inapplicable() -> None:
+    for system in ("descriptive", "distinctive"):
+        full = merkmal.compare("p", "a", system=system, missing="full")
+        assert merkmal.compare("p", "a", system=system, inapplicable="full") == full
+        joint = merkmal.compare("p", "a", system=system, missing="joint")
+        assert merkmal.compare("p", "a", system=system, inapplicable="skip") == joint
+
+
+def test_cell_policy_labels_are_checked() -> None:
+    assert merkmal.CELL_POLICIES == ("skip", "half", "full")
+    for bad in ("default", "joint", "Full", ""):
+        with pytest.raises(ValueError, match="policy"):
+            merkmal.compare("p", "a", unknown=bad)
+        with pytest.raises(ValueError, match="policy"):
+            merkmal.distance("p", "a", inapplicable=bad)
+    sets = merkmal.CandidateSet(["p", "b"])
+    plain = sets.compare("a", missing="half")
+    assert sets.compare("a", missing="half", inapplicable="half") == plain
+    registry = merkmal.Registry()
+    assert registry.compare("p", "a", inapplicable="full") == merkmal.compare("p", "a", inapplicable="full")
+    assert registry.distance("p", "a", inapplicable="full") == merkmal.distance("p", "a", inapplicable="full")

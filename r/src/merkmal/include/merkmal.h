@@ -174,8 +174,7 @@ MK_API mk_status mk_registry_add_model_text_named(
  * valid until mk_registry_free; mk_system_kind's string, behind the same
  * signature, is static instead. See docs/guide/c-api.md, Systems. */
 MK_API mk_status mk_system_name(const mk_system *system, const char **out);
-/** Either "categorical" or "valued", in static storage. Coverage
- * means different things by kind; see mk_system_segment_distance_ex. */
+/** Either "categorical" or "valued", in static storage. */
 MK_API mk_status mk_system_kind(const mk_system *system, const char **out);
 
 /** The canonical system-level semantic fingerprint and its SHA-256 digest.
@@ -497,11 +496,10 @@ MK_API const char *mk_comparability_string(mk_comparability why);
  * mk_system_segment_distance_with_weights, and on failure *out and *coverage
  * are 0.0.
  *
- * `*coverage` is the share of the system's declared dimensions on which both
- * segments have a value, in `[0, 1]`. It is relative to the system, not the
- * segment, so in a valued system a segment compared with itself is below 1.0
- * when it leaves a dimension unset. A categorical pair is fully covered
- * unless it reaches no scored dimension, which reports 0.0. The library sets
+ * `*coverage` is the share of the system's declared dimensions that the score
+ * compared, in `[0, 1]`. It is relative to the system, not the segment, so a
+ * segment compared with itself is below 1.0 when it leaves a dimension unset.
+ * A pair that reaches no scored dimension reports 0.0. The library sets
  * no threshold. See docs/guide/c-api.md, Distance with coverage.
  */
 MK_API mk_status mk_system_segment_distance_ex(
@@ -550,12 +548,45 @@ MK_API const char *mk_missing_policy_string(mk_missing_policy policy);
  * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
 MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out);
 
+/** What a comparison does with a dimension that has a value on one side and,
+ * on the other, a cell of one particular kind. It refines mk_missing_policy by
+ * the reason the value is absent:
+ *
+ * - unknown: the value exists but is not recorded (a valued system's `?` and
+ *   `.`, or a feature its row does not list);
+ * - inapplicable: the dimension does not apply to that segment (a valued
+ *   system's `0`; in a categorical system, a dimension one segment leaves
+ *   unset, since its rows mark every dimension that applies).
+ *
+ * MK_CELL_DEFAULT follows `missing`; MK_CELL_SKIP does not compare the
+ * dimension; MK_CELL_HALF and MK_CELL_FULL charge half or all of its weight.
+ * Two cells of the same kind, or an unknown against an inapplicable one, are
+ * never compared. Categorical systems have no unknown cells, so `unknown`
+ * changes nothing there. See docs/guide/c-api.md, Missing values. */
+typedef enum mk_cell_policy {
+    MK_CELL_DEFAULT = 0,
+    MK_CELL_SKIP,
+    MK_CELL_HALF,
+    MK_CELL_FULL
+} mk_cell_policy;
+
+/** The stable lowercase label of a cell policy ("default", "skip", "half",
+ * "full"), in static storage. Total: an out-of-range value reads "unknown". */
+MK_API const char *mk_cell_policy_string(mk_cell_policy policy);
+
+/** The cell policy for a label written as mk_cell_policy_string writes it.
+ * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
+MK_API mk_status mk_cell_policy_from_string(const char *label, mk_cell_policy *out);
+
 /** How to score. Zero-initialized options (or a NULL pointer) are the defaults:
- * no weight preset and the system's own missing-value rule. `node_weights` is
- * a preset name as for mk_system_segment_distance_with_weights. */
+ * no weight preset, the system's own missing-value rule, and both cell
+ * policies following it. `node_weights` is a preset name as for
+ * mk_system_segment_distance_with_weights. */
 typedef struct mk_score_options {
     const char *node_weights;
     mk_missing_policy missing;
+    mk_cell_policy unknown;
+    mk_cell_policy inapplicable;
 } mk_score_options;
 
 /** A comparison with everything behind its score.
@@ -711,10 +742,8 @@ typedef struct mk_bundle mk_bundle;
  *
  * `distance`: the system's scorer formula over the dimensions specified on
  * both sides, with its own skip rules; a bundle made from a grapheme scores as
- * that grapheme does. `coverage`: for a valued system, the share of declared
- * dimensions compared, as mk_system_segment_distance_ex reports it; for a
- * categorical one, the compared weight over the compared weight plus the
- * weight left unspecified. `minimum` and `maximum`: the exact extremes of the
+ * that grapheme does. `coverage`: the share of declared dimensions compared, as
+ * mk_system_segment_distance_ex reports it. `minimum` and `maximum`: the exact extremes of the
  * distance over every completion of the unspecified cells. */
 typedef struct mk_bundle_comparison {
     double distance;

@@ -8,6 +8,30 @@ the commit history and in [docs/](docs/README.md).
 
 ## Unreleased
 
+- **Breaking** for code that reads coverage from a categorical system
+  (`descriptive`, `distinctive`). Coverage now means the same in every system:
+  the share of the system's declared dimensions that the score compared
+  (`dimensions_compared / dimensions_declared`). A categorical pair reported 1.0
+  whenever it reached a scored dimension; `p` against `b` in `descriptive` now
+  reports 7/65. Valued systems under the default policy are unchanged; under
+  `half` or `full`, their coverage now counts the one-sided dimensions those
+  policies compare. Abstract-segment coverage follows the same definition. No
+  distance changes.
+- **Breaking** for abstract-segment bounds. `minimum` and `maximum` range only
+  over completions that compare at least one dimension, as documented; a
+  completion that compared nothing counted as a distance of 0. Where no
+  completion compares anything, both bounds are 0 and the comparison reports
+  `no-shared-dimension`. Categorical bounds are unchanged, since the major class
+  is always compared.
+- `unknown` and `inapplicable` refine the missing-value policy by why a value
+  is absent (`mk_score_options`; `unknown=` and `inapplicable=` in Python
+  `compare`, `distance`, `Registry` and `CandidateSet.compare`; the same
+  arguments in R). Each is `skip`, `half` or `full`, and by default follows
+  `missing`, so no score changes. Unknown is a valued system's `?` or `.`;
+  inapplicable its `0`, and a dimension one segment leaves unset in a
+  categorical system. The full table of cell states is in
+  [docs/guide/c-api.md](docs/guide/c-api.md), "Comparison detail and missing
+  values".
 - Documentation: [docs/guide/feature-queries.md](docs/guide/feature-queries.md) shows how to find the
   segments matching a set of feature values and the values a set of segments share, with
   abstract segments.

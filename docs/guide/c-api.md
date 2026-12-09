@@ -220,9 +220,15 @@ typedef enum mk_missing_policy {
     MK_MISSING_SYSTEM = 0, MK_MISSING_JOINT, MK_MISSING_HALF, MK_MISSING_FULL
 } mk_missing_policy;
 
+typedef enum mk_cell_policy {
+    MK_CELL_DEFAULT = 0, MK_CELL_SKIP, MK_CELL_HALF, MK_CELL_FULL
+} mk_cell_policy;
+
 typedef struct mk_score_options {
     const char *node_weights;     /* NULL for the default weights */
     mk_missing_policy missing;    /* MK_MISSING_SYSTEM for the system's own rule */
+    mk_cell_policy unknown;       /* MK_CELL_DEFAULT to follow `missing` */
+    mk_cell_policy inapplicable;  /* MK_CELL_DEFAULT to follow `missing` */
 } mk_score_options;
 
 mk_status mk_system_segment_compare(const mk_system *system,
@@ -253,6 +259,36 @@ already carries that difference. Abstract segments keep unknown values open and
 report bounds instead; they ignore the policy.
 `mk_missing_policy_string` and `mk_missing_policy_from_string` convert between
 a policy and its label.
+
+`missing` treats every one-sided dimension alike. `unknown` and `inapplicable`
+refine it by the reason the other side has no value. An *unknown* cell is one
+whose value exists but is not recorded: a valued system's `?` and `.`, or a
+feature its row does not list. An *inapplicable* cell is one where the
+dimension does not apply: a valued system's `0`, and, in a categorical system,
+any dimension one segment leaves unset, since its rows mark every dimension
+that applies. Each is `MK_CELL_DEFAULT` (follow `missing`), `MK_CELL_SKIP`
+(not compared), `MK_CELL_HALF` or `MK_CELL_FULL` (half or all of the weight);
+the labels are `default`, `skip`, `half` and `full`
+(`mk_cell_policy_string`, `mk_cell_policy_from_string`). The defaults change no
+score. Categorical systems have no unknown cells, so `unknown` changes nothing
+there. The complete table, for one dimension of weight *w* and difference *d*
+in `[0, 1]`:
+
+| side a | side b | contributes to the ratio |
+| --- | --- | --- |
+| value | value | *w·d* over *w* |
+| value | unknown | as `unknown`: nothing, *w/2* over *w*, or *w* over *w* |
+| value | inapplicable | as `inapplicable`: nothing, *w/2* over *w*, or *w* over *w* |
+| unknown | unknown | nothing |
+| inapplicable | inapplicable | nothing |
+| unknown | inapplicable | nothing |
+
+Under `MK_CELL_DEFAULT` a row takes the `missing` rule instead: for
+`MK_MISSING_SYSTEM`, nothing in a valued system and the half or full charge of
+the table above in a categorical one. P-base's third value `n` counts as a
+value against `+` or `-` (difference 1/2) and as no value against an empty
+cell. Coverage is `dimensions_compared` over `dimensions_declared` for every
+system and every policy.
 
 `mk_comparison_detail` holds:
 
