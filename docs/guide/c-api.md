@@ -600,9 +600,9 @@ const char *mk_status_string(mk_status status);
 
 ```c
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 21
+#define MK_VERSION_MINOR 22
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.21.0"
+#define MK_VERSION_STRING "0.22.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */

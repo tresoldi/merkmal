@@ -235,7 +235,7 @@ a few hundredths. The valued systems are lower on the same pairs as well.
 
 ## 7. Provenance fingerprints
 
-Every baseline above was recorded at `behavior_version=8` and Unicode `16.0.0`.
+Every baseline above was recorded at `behavior_version=8` and Unicode `16.0.0`; version 9 changes no distance, so they hold for it unchanged.
 The exact `merkmal-system-fingerprint-v2` and default-weight
 `merkmal-operation-fingerprint-v1` SHA-256 digests of all seven built-in
 systems are recorded in `bench/system_fingerprints.tsv` and checked with

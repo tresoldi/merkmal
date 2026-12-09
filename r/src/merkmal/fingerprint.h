@@ -13,7 +13,7 @@
  * tools/regenerate_golden.py records it beside a hash of the fixtures in
  * tests/golden/behavior.tsv, refuses to record changed fixtures under an
  * unchanged version, and with --check (in CI) fails when the two disagree. */
-#define MKI_BEHAVIOR_VERSION "8"
+#define MKI_BEHAVIOR_VERSION "9"
 
 /* The one internal seam for canonical fingerprint construction. The public
  * system entry point delegates here; tests exercise the public interface.

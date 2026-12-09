@@ -6,7 +6,10 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
-## Unreleased
+## 0.22.0 (2026-12-09)
+
+Behavior version 9: coverage and abstract-segment bounds change (below); no
+distance changes.
 
 - **Breaking** for code that reads coverage from a categorical system
   (`descriptive`, `distinctive`). Coverage now means the same in every system:

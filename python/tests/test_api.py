@@ -39,7 +39,7 @@ def test_semantic_fingerprint_is_auditable_and_stable() -> None:
     assert "system=descriptive\n" in payload
     # The code's own version: a change that moves results without touching
     # the data still moves the fingerprint.
-    assert payload.splitlines()[-1] == "behavior_version=8"
+    assert payload.splitlines()[-1] == "behavior_version=9"
     assert len(digest) == 64
     assert set(digest) <= set("0123456789abcdef")
     assert digest == hashlib.sha256(payload.encode("utf-8")).hexdigest()
