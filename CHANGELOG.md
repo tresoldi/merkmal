@@ -32,9 +32,13 @@ the commit history and in [docs/](docs/README.md).
   categorical system. The full table of cell states is in
   [docs/guide/c-api.md](docs/guide/c-api.md), "Comparison detail and missing
   values".
-- Documentation: [docs/guide/feature-queries.md](docs/guide/feature-queries.md) shows how to find the
-  segments matching a set of feature values and the values a set of segments share, with
-  abstract segments.
+- Feature queries (Python): `merkmal.matching(query, exact=False)` lists the
+  segments that match a set of feature values, `merkmal.shared_features(graphemes)`
+  the values a set of segments share, and `merkmal.minimal_matrix(graphemes)` a
+  smallest set of columns on which every pair of the segments differs (exact up
+  to 40 segments, first in column order among ties; greedy beyond, and the
+  result says which). [docs/guide/feature-queries.md](docs/guide/feature-queries.md)
+  shows them and the abstract-segment queries behind the first two.
 
 ## 0.21.0 (2026-12-07)
 

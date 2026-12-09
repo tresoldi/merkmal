@@ -953,6 +953,8 @@ class NaturalClasses:
         """The similarity of every pair, in the order of ``segments``."""
         return [[self.similarity(a, b).similarity for b in self.segments] for a in self.segments]
 
+from .queries import MinimalMatrix, matching, minimal_matrix, shared_features  # noqa: E402
+
 __all__ = [
     "AbstractSegment",
     "CandidateComparison",
@@ -1000,5 +1002,9 @@ __all__ = [
     "split_tone",
     "system_segment_ipa",
     "system_fingerprint",
+    "MinimalMatrix",
+    "matching",
+    "minimal_matrix",
+    "shared_features",
     "vector_labels",
 ]

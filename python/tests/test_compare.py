@@ -100,7 +100,9 @@ def test_cell_policies_split_one_sided_dimensions(system: str, a: str, b: str) -
     unknown = by_unknown.dimensions_compared - joint.dimensions_compared
     assert inapplicable + unknown == one_sided
     # Count the cells directly: a `0` against a value is inapplicable.
-    labels = {item.partition("=")[0] for g in (a, b) for item in merkmal.get_features(g, system=system)}
+    labels = {
+        item.partition("=")[0] for g in (a, b) for item in merkmal.get_features(g, system=system)
+    }
     counted = 0
     for feature in labels:
         sa, sb = _state(a, feature, system), _state(b, feature, system)
@@ -110,7 +112,9 @@ def test_cell_policies_split_one_sided_dimensions(system: str, a: str, b: str) -
     # Both refinements at the block's setting reproduce the block.
     both = merkmal.compare(a, b, system=system, unknown="full", inapplicable="full")
     assert both == full
-    skipped = merkmal.compare(a, b, system=system, missing="full", unknown="skip", inapplicable="skip")
+    skipped = merkmal.compare(
+        a, b, system=system, missing="full", unknown="skip", inapplicable="skip"
+    )
     assert skipped == joint
 
 
@@ -125,7 +129,10 @@ def test_cell_policies_default_to_missing() -> None:
                     "descriptive",
                     "distinctive",
                 ):
-                    assert merkmal.compare(a, b, system=system, missing=missing, unknown="full") == base
+                    assert (
+                        merkmal.compare(a, b, system=system, missing=missing, unknown="full")
+                        == base
+                    )
 
 
 def test_categorical_one_sided_dimensions_are_inapplicable() -> None:
@@ -147,5 +154,9 @@ def test_cell_policy_labels_are_checked() -> None:
     plain = sets.compare("a", missing="half")
     assert sets.compare("a", missing="half", inapplicable="half") == plain
     registry = merkmal.Registry()
-    assert registry.compare("p", "a", inapplicable="full") == merkmal.compare("p", "a", inapplicable="full")
-    assert registry.distance("p", "a", inapplicable="full") == merkmal.distance("p", "a", inapplicable="full")
+    assert registry.compare("p", "a", inapplicable="full") == merkmal.compare(
+        "p", "a", inapplicable="full"
+    )
+    assert registry.distance("p", "a", inapplicable="full") == merkmal.distance(
+        "p", "a", inapplicable="full"
+    )

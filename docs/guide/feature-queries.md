@@ -1,11 +1,15 @@
 # Feature queries and shared class features
 
-Two common tasks need no dedicated function: finding the segments of a
-system that match a set of feature values, and finding the feature values
-that a set of segments share. Both are done with abstract segments
-(`AbstractSegment` in Python, `abstract_segment()` in R; see
+Three common tasks: finding the segments of a system that match a set of
+feature values, finding the feature values that a set of segments share, and
+finding the fewest features that tell a set of segments apart. Python has an
+entry point for each (`merkmal.matching`, `merkmal.shared_features`,
+`merkmal.minimal_matrix`). The first two are thin wrappers over abstract
+segments (`AbstractSegment` in Python, `abstract_segment()` in R; see
 [../method/abstract-segments.md](../method/abstract-segments.md) for the cell
-syntax), and both work in the same way for categorical and valued systems.
+syntax), and this guide shows both the wrapper and what it does, so that the
+same queries can be written in R. All three work in the same way for
+categorical and valued systems.
 
 ## Segments matching a set of feature values
 
@@ -20,6 +24,16 @@ that are completions of the bundle are the segments matching the query.
 >>> all(g in matches for g in ["f", "s", "x", "h"]), any(g in matches for g in ["p", "v", "a"])
 (True, False)
 ```
+
+`merkmal.matching` does the same, and also takes a mapping:
+
+```python
+>>> merkmal.matching({"vocoid": "-", "voice": "-", "continuant": "+"}) == matches
+True
+```
+
+With `exact=True`, the columns left out are `0` instead of `*`, so that a
+segment matches only when no other column applies to it.
 
 The same query syntax works for a valued system, with its own feature names:
 
@@ -50,6 +64,13 @@ which is the class they define:
 [('anterior', '+'), ('coronal_articulator', '+'), ('coronal_place', 'alveolar'), ('distributed', '-'), ('sonorant', '-'), ('vocoid', '-')]
 ```
 
+`merkmal.shared_features` returns the same dictionary:
+
+```python
+>>> merkmal.shared_features(["t", "d", "s"]) == shared
+True
+```
+
 Querying the covering bundle gives the class back, including segments of the
 table that share the same values but were not in the list:
 
@@ -62,3 +83,39 @@ As the columns of a bundle are independent, the covering bundle of segments
 that differ in several columns at once also admits combinations that none of
 them has (see the method document); for a list of named alternatives, use a
 candidate set instead (`merkmal.CandidateSet`).
+
+## Minimal distinguishing matrices
+
+`merkmal.minimal_matrix` returns a smallest set of columns on which every
+pair of the given segments differs, with each segment's cells in those
+columns:
+
+```python
+>>> m = merkmal.minimal_matrix(["p", "b", "m", "f"])
+>>> m.columns, m.method
+(('voice', 'Manner'), 'exact')
+>>> m.table
+{'p': ('-', 'stop'), 'b': ('+', 'stop'), 'm': ('+', '0'), 'f': ('-', 'fricative')}
+```
+
+In `descriptive`, the manner node group does not apply to `m`, and that sets
+it apart from `b`. The same segments in `distinctive` need three binary
+features:
+
+```python
+>>> merkmal.minimal_matrix(["p", "b", "m", "f"], system="distinctive").columns
+('voice', 'sonorant', 'continuant')
+```
+
+Two segments differ in a column when both have a value there and the values
+differ (a binary pole, an ordinal level, a node-group label set), or when the
+column applies to one of them and not the other; an unknown cell (`?`)
+differs from nothing. These are the atoms of `NaturalClasses`. For up to
+`merkmal.queries.MINIMAL_MATRIX_EXACT_LIMIT` segments (40) the search is exact,
+and among the smallest sets it returns the first in the system's column
+order; beyond that, or when the search exceeds its node budget, the set is a
+greedy approximation and `method` is `"greedy"`. Segments that differ in no
+column at all are listed in `indistinguishable` and left out of the
+requirement. The result is a set of features sufficient for the given
+segments, not a contrastive hierarchy, in which the order of the features
+matters.
