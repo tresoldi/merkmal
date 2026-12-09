@@ -172,26 +172,27 @@ for example, `ae̯` and `ɹ̪̹̩` have no dimension on which both have a value,
 score `0.0`. (PHOIBLE's tone rows have a value only on `tone`; a tone row
 against a segment is cross-tier, not a zero.)
 
-`*coverage` is the share of the system's declared dimensions on which both
-segments have a value, in `[0, 1]`. It is measured against the system, not the
-segments, so in a valued system a segment compared with itself reports less
-than 1.0 whenever it leaves a dimension without a value: `("p", "p")` in
+`*coverage` is the share of the system's declared dimensions that the score
+compared, in `[0, 1]`, for every system. It is measured against the system, not the
+segments, so a segment compared with itself reports less than 1.0 whenever it
+leaves a dimension without a value: `("p", "p")` in
 `phoible` is 27/38. `d(ae̯, ɹ̪̹̩)` in `phoible` is `(0.0, 0.0)`; `d(e, i)` in
 `pbase-uftc`, which that table does not distinguish, is `(0.0, 0.75)`. The
 library sets no threshold: what counts as too weak a comparison depends on the
 application.
 
-Categorical systems weigh every dimension that either segment specifies, so an
-ordinary pair is fully covered. A pair that reaches no scored dimension at all
-reports `0.0`.
+Categorical systems weigh every dimension that either segment specifies, and a
+segment specifies few of the declared dimensions: `("p", "b")` in
+`descriptive` compares 7 of 65 (`0.108`). A pair that reaches no scored
+dimension at all reports `0.0`. (Before 0.22.0, a categorical pair reported
+1.0 whenever it reached a scored dimension.)
 
 For a synthesized cluster (a diphthong, an untied consonant sequence), coverage
 combines the coverage of each part comparison with the weights the distance
 gives that part: nucleus and offglides, then components and the whole segment.
 The length penalties that place `ai` further from `a` than `a` is from itself
 measure no dimension and do not enter the coverage. Only categorical systems
-synthesize clusters, so a cluster pair is fully covered unless one of its part
-comparisons is not.
+synthesize clusters.
 
 `*why` reports whether the pair was comparable at all:
 
@@ -267,8 +268,8 @@ a policy and its label.
 | `coverage`, `why` | as in `mk_system_segment_distance_ex` |
 | `composite` | true for a cluster, a cross-tier pair or an abstract segment, whose score combines several comparisons; the terms and counts are then 0 |
 
-The three shares answer different questions. `coverage` (`dimensions_both`
-over the system's declared dimensions, for the valued systems) says how much of
+The three shares answer different questions. `coverage` (`dimensions_compared`
+over the system's declared dimensions) says how much of
 the system a comparison reached; `joint_specification` says how much of what
 the segments themselves specify both of them specify; `dimensions_compared`
 over `dimensions_either` says how much of that the score rests on, which is
@@ -643,9 +644,9 @@ mk_status mk_system_segment_distance_with_weights(const mk_system *system, const
 
 `mk_system_name` and `mk_system_kind` serve a caller that holds a system
 pointer but not the name under which it was looked up. The kind is
-`categorical` or `valued`. The kind determines what coverage means: in a valued system it is a
-fraction of the declared dimensions, in a categorical one it is 1.0 for any
-pair that reaches a scored dimension. The two functions have the same
+`categorical` or `valued`. The kind determines what coverage means: it is a fraction of the declared
+dimensions in both, but a categorical system declares many dimensions that a
+given segment leaves unset. The two functions have the same
 signature but different lifetimes: the name is owned by the registry, the kind
 is static.
 

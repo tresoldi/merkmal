@@ -77,7 +77,7 @@ def test_cli_machine_modes_are_a_stable_contract(capsys: pytest.CaptureFixture[s
     assert header.split("\t") == ["system", "a", "b", "distance", "coverage", "comparability"]
     fields = row.split("\t")
     assert float(fields[3]) == merkmal.distance("ai", "au")
-    assert fields[4:] == ["1.0", "ok"]
+    assert 0.0 < float(fields[4]) <= 1.0 and fields[5] == "ok"
 
     # A tab or newline in a value is escaped, so it cannot add a column or row.
     assert main(["--tsv", "normalize", "a\tb\nc"]) == 0

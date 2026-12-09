@@ -141,7 +141,7 @@ def test_registry_methods_and_abstract_segments_work_with_runtime_models() -> No
     diag = registry.diagnose("q", system="toy")
     assert not diag["ok"] and diag["offending"] == "q"
     cmp = registry.distance_with_coverage("p", "b", system="toy")
-    assert cmp.score > 0.0 and cmp.coverage == 1.0 and cmp.comparability == "ok"
+    assert cmp.score > 0.0 and 0.0 < cmp.coverage <= 1.0 and cmp.comparability == "ok"
     assert registry.compatibility_dissimilarity("p", "b", system="toy") == cmp
     labels = registry.vector_labels(system="toy")
     vec_p = registry.feature_vector("p", system="toy")

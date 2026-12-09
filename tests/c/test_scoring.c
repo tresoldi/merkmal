@@ -185,20 +185,20 @@ static void check_coverage(mk_registry *registry)
         fail("phoible ae/r", "expected zero coverage and no-shared-dimension");
     }
 
-    /* Both categorical scorers weigh any dimension either segment sets, so an
-     * ordinary pair is fully covered. leaf answers for descriptive, scalar for
-     * distinctive, and they report coverage the same way. */
+    /* Coverage is the share of declared dimensions compared: an ordinary pair
+     * compares some but not all of them. leaf answers for descriptive, scalar
+     * for distinctive, and they report coverage the same way. */
     if (mk_system_segment_distance_ex(
             descriptive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
-        coverage != 1.0 || why != MK_CMP_OK) {
-        fail("descriptive p/b", "expected full coverage");
+        !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
+        fail("descriptive p/b", "expected partial coverage");
     }
     if (mk_system_segment_distance_ex(
             distinctive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
-        coverage != 1.0 || why != MK_CMP_OK) {
-        fail("distinctive p/b", "expected full coverage");
+        !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
+        fail("distinctive p/b", "expected partial coverage");
     }
 
     /* Coverage is the reason this entry point exists, so it is required rather

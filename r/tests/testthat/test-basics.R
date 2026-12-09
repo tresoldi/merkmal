@@ -43,7 +43,8 @@ test_that("coverage and comparability are reported", {
   expect_equal(res$distance, c(0, 1))
   expect_equal(res$coverage[[1]], 23 / 38)
   expect_identical(res$comparability, c("ok", "cross-tier"))
-  expect_identical(distance_with_coverage("ai", "au")$coverage, 1)
+  cov <- distance_with_coverage("ai", "au")$coverage
+  expect_true(cov > 0 && cov < 1)
 })
 
 test_that("weight presets change the share of a node", {

@@ -71,8 +71,8 @@ pair with a segment the system cannot read is \code{NA}, with a warning.
 \description{
 \code{distance()} scores pairs of segments in a feature system, as a number in
 [0, 1]. \code{distance_with_coverage()} also reports what each comparison
-compared: \code{coverage} is the share of the system's dimensions on which both
-segments have a value, and \code{comparability} is \code{"ok"}, \code{"cross-tier"} (a tone
+compared: \code{coverage} is the share of the system's declared dimensions that
+the score compared, and \code{comparability} is \code{"ok"}, \code{"cross-tier"} (a tone
 against a segment, scored at a declared constant) or \code{"no-shared-dimension"}
 (a valued system's 0 here means that nothing was compared, not that the
 segments are identical). \code{distance_matrix()} scores every pair of a vector of

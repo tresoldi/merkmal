@@ -2,8 +2,8 @@
 #'
 #' `distance()` scores pairs of segments in a feature system, as a number in
 #' \[0, 1\]. `distance_with_coverage()` also reports what each comparison
-#' compared: `coverage` is the share of the system's dimensions on which both
-#' segments have a value, and `comparability` is `"ok"`, `"cross-tier"` (a tone
+#' compared: `coverage` is the share of the system's declared dimensions that
+#' the score compared, and `comparability` is `"ok"`, `"cross-tier"` (a tone
 #' against a segment, scored at a declared constant) or `"no-shared-dimension"`
 #' (a valued system's 0 here means that nothing was compared, not that the
 #' segments are identical). `distance_matrix()` scores every pair of a vector of

@@ -603,9 +603,12 @@ static void mk_score_end(const mk_tally *t, size_t declared, double *out, mki_sc
  * nothing: the 0.0 it scores means "nothing to compare", not "identical". Real
  * inventory rows always reach some dimension; feature sets handed straight to
  * mk_sound_distance need not. */
-static double mk_categorical_coverage(double total_weight)
+/* The coverage of a comparison, the same quantity in every system: the share
+ * of the system's declared dimensions that entered the comparison. 0.0 means
+ * that nothing was compared, so a score of 0.0 is not identity. */
+static double mk_coverage(size_t compared, size_t declared)
 {
-    return total_weight > 0.0 ? 1.0 : 0.0;
+    return declared > 0 ? (double)compared / (double)declared : 0.0;
 }
 
 /* The number of node groups the leaf scorer can form: the distinct nodes of
@@ -678,7 +681,7 @@ static mk_status mk_score_scalar(
 
     mk_score_end(&t, system->scalar_dimension_count + mki_geometry_ordinal_scale_count, out, detail);
     if (coverage != NULL) {
-        *coverage = mk_categorical_coverage(t.weight);
+        *coverage = mk_coverage(t.compared, system->scalar_dimension_count + mki_geometry_ordinal_scale_count);
     }
     return MK_OK;
 }
@@ -764,16 +767,15 @@ static mk_status mk_score_leaf(
 
     mk_accumulate_ordinal_scales(a, b, preset, &t);
 
-    mk_score_end(
-        &t,
-        detail != NULL
+    {
+        size_t declared = detail != NULL || coverage != NULL
             ? mki_geometry_leaf_count + mk_group_node_count() + mki_geometry_ordinal_scale_count
-            : 0,
-        out,
-        detail
-    );
-    if (coverage != NULL) {
-        *coverage = mk_categorical_coverage(t.weight);
+            : 0;
+
+        mk_score_end(&t, detail != NULL ? declared : 0, out, detail);
+        if (coverage != NULL) {
+            *coverage = mk_coverage(t.compared, declared);
+        }
     }
     return MK_OK;
 }
@@ -870,9 +872,7 @@ static mk_status mk_score_valued(
      * PHOIBLE writes `.` in many cells, and a pair whose overlap is entirely
      * `.` would score a confident zero. See docs/guide/c-api.md. */
     if (coverage != NULL) {
-        *coverage = system->geometry_map_count > 0
-            ? (double)t.both / (double)system->geometry_map_count
-            : 0.0;
+        *coverage = mk_coverage(t.compared, system->geometry_map_count);
     }
     return MK_OK;
 }

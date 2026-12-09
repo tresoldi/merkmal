@@ -1286,14 +1286,10 @@ mk_status mk_bundle_compare(
     }
 
     out->distance = den > 0.0 ? num / den : 0.0;
-    if (a->scorer == MKI_SCORER_VALUED) {
-        out->coverage = a->column_count > 0 ? (double)compared / (double)a->column_count : 0.0;
-    } else {
-        out->coverage = den + partial > 0.0 ? den / (den + partial) : 0.0;
-        if (partial == 0.0) {
-            out->coverage = den > 0.0 ? 1.0 : 0.0;
-        }
-    }
+    /* As for two segments, in every system: the share of the declared
+     * dimensions compared, here those specified on both sides. */
+    (void)partial;
+    out->coverage = a->column_count > 0 ? (double)compared / (double)a->column_count : 0.0;
     out->why = out->coverage == 0.0 ? MK_CMP_NO_SHARED_DIMENSION : MK_CMP_OK;
     /* Bounds over the completions that compare something; when there is
      * none, both are 0 and the comparison is flagged. */

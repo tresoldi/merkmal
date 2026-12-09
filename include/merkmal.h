@@ -174,8 +174,7 @@ MK_API mk_status mk_registry_add_model_text_named(
  * valid until mk_registry_free; mk_system_kind's string, behind the same
  * signature, is static instead. See docs/guide/c-api.md, Systems. */
 MK_API mk_status mk_system_name(const mk_system *system, const char **out);
-/** Either "categorical" or "valued", in static storage. Coverage
- * means different things by kind; see mk_system_segment_distance_ex. */
+/** Either "categorical" or "valued", in static storage. */
 MK_API mk_status mk_system_kind(const mk_system *system, const char **out);
 
 /** The canonical system-level semantic fingerprint and its SHA-256 digest.
@@ -497,11 +496,10 @@ MK_API const char *mk_comparability_string(mk_comparability why);
  * mk_system_segment_distance_with_weights, and on failure *out and *coverage
  * are 0.0.
  *
- * `*coverage` is the share of the system's declared dimensions on which both
- * segments have a value, in `[0, 1]`. It is relative to the system, not the
- * segment, so in a valued system a segment compared with itself is below 1.0
- * when it leaves a dimension unset. A categorical pair is fully covered
- * unless it reaches no scored dimension, which reports 0.0. The library sets
+ * `*coverage` is the share of the system's declared dimensions that the score
+ * compared, in `[0, 1]`. It is relative to the system, not the segment, so a
+ * segment compared with itself is below 1.0 when it leaves a dimension unset.
+ * A pair that reaches no scored dimension reports 0.0. The library sets
  * no threshold. See docs/guide/c-api.md, Distance with coverage.
  */
 MK_API mk_status mk_system_segment_distance_ex(
@@ -711,10 +709,8 @@ typedef struct mk_bundle mk_bundle;
  *
  * `distance`: the system's scorer formula over the dimensions specified on
  * both sides, with its own skip rules; a bundle made from a grapheme scores as
- * that grapheme does. `coverage`: for a valued system, the share of declared
- * dimensions compared, as mk_system_segment_distance_ex reports it; for a
- * categorical one, the compared weight over the compared weight plus the
- * weight left unspecified. `minimum` and `maximum`: the exact extremes of the
+ * that grapheme does. `coverage`: the share of declared dimensions compared, as
+ * mk_system_segment_distance_ex reports it. `minimum` and `maximum`: the exact extremes of the
  * distance over every completion of the unspecified cells. */
 typedef struct mk_bundle_comparison {
     double distance;

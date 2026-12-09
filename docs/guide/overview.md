@@ -148,7 +148,8 @@ system="phoible")` returns `0.0` at coverage `23/38` (`0.61`): the two segments
 agree on the 23 static vocalic dimensions both specify, while the glide
 trajectories that distinguish them are unrepresented in that table. In
 `distinctive` and `descriptive`, diphthongs are compared part-by-part (`a` vs
-`a`, `i` vs `u`), giving a positive distance at full coverage (`1.0`).
+`a`, `i` vs `u`), giving a positive distance (coverage `0.098`, 6.4 of the 65 declared
+dimensions, averaged over the parts).
 
 ### Weight presets (`node_weights`)
 

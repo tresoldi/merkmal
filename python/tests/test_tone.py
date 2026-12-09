@@ -76,7 +76,7 @@ def test_a_tone_and_a_segment_are_not_compared() -> None:
 
     # Tone against tone is an ordinary comparison and is unaffected.
     score, coverage, why = merkmal.distance_with_coverage("³³", "⁵⁵", system="descriptive")
-    assert why == "ok" and coverage == 1.0 and 0.0 < score < 1.0
+    assert why == "ok" and 0.0 < coverage <= 1.0 and 0.0 < score < 1.0
 
 
 def test_tone_presence_separates_mid_tone_from_tonelessness() -> None:

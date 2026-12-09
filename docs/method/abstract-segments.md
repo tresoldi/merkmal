@@ -86,10 +86,8 @@ and a tone has no segmental dimension.
 ## Scoring a bundle
 
 - **Point score:** the system's own formula over the columns on which both
-  sides hold a single value, with that scorer's skip rules. For a valued
-  system, coverage is the share of declared features compared, as for
-  graphemes; for a categorical system, it is the compared weight over the
-  compared weight plus the weight left unspecified.
+  sides hold a single value, with that scorer's skip rules. Coverage is the
+  share of declared dimensions compared, as for graphemes.
 - **Bounds:** the minimum and maximum of the same ratio over all completions
   of the unspecified cells. The choice in each column is independent and the
   score has the form `Σ w·d / Σ w`, so both extremes are found exactly by

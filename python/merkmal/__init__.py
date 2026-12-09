@@ -75,7 +75,7 @@ class Comparison(NamedTuple):
     """A dissimilarity with the evidence needed to interpret it.
 
     ``coverage`` is the share, in ``[0, 1]``, of the system's declared
-    dimensions on which both segments have a value. ``comparability`` is
+    dimensions that the score compared. ``comparability`` is
     ``"ok"``; ``"cross-tier"`` when one argument is a tone and the other a
     segment, in which case ``score`` is the geometry's declared cross-tier
     cost, not a measurement, and ``coverage`` is 0.0; or
