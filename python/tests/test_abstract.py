@@ -103,14 +103,81 @@ def test_abstract_segment_bounds_are_exact() -> None:
                 _completions(columns[n], segment.cells[n], set(columns[n]) <= {"+", "-", "n"})
                 for n in names
             ]
-            scores = [
-                segment.with_cells(**dict(zip(names, combo, strict=True))).compare(other).distance
+            # The bounds run over the completions that compare something.
+            results = [
+                segment.with_cells(**dict(zip(names, combo, strict=True))).compare(other)
                 for combo in itertools.product(*options)
             ]
+            scores = [r.distance for r in results if r.coverage > 0.0]
+            if not scores:
+                assert got.minimum == got.maximum == 0.0 and got.why == "no-shared-dimension"
+                checked += 1
+                continue
             assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (system, edits, other)
             assert math.isclose(got.maximum, max(scores), abs_tol=1e-12), (system, edits, other)
             checked += 1
 
+
+
+def test_abstract_segment_bounds_need_a_compared_dimension() -> None:
+    """A completion that compares nothing is not a candidate for the bounds.
+
+    One column may be "+" (against "-") or may not apply; every other column
+    does not apply. The only completion that compares anything differs on its
+    one dimension, so both bounds are 1, not the 0 of the empty comparison.
+    """
+    if merkmal.DATA_PROFILE != "full":
+        return
+    columns = dict(merkmal.AbstractSegment.columns(system="phoible"))
+    p = merkmal.AbstractSegment.from_grapheme("p", system="phoible").cells
+    name = next(k for k, v in p.items() if v == "-")
+    text = ";".join(f"{k}=0" for k in columns if k != name) + f";{name}=+|0"
+    got = merkmal.AbstractSegment(text, system="phoible").compare("p")
+    assert got.minimum == 1.0 and got.maximum == 1.0
+    nothing = merkmal.AbstractSegment(";".join(f"{k}=0" for k in columns), system="phoible")
+    empty = nothing.compare("p")
+    assert empty.minimum == empty.maximum == 0.0 and empty.why == "no-shared-dimension"
+
+
+def test_abstract_segment_bounds_exact_on_sparse_bundles() -> None:
+    """Brute force on bundles that leave most columns inapplicable, where
+    completions comparing nothing are common: the bounds match the extremes
+    over the completions that compare at least one dimension."""
+    import itertools
+    import random
+
+    rng = random.Random(11)
+    for system in merkmal.list_systems():
+        columns = dict(merkmal.AbstractSegment.columns(system=system))
+        if not all(set(v) <= {"+", "-", "n"} for v in columns.values()):
+            continue  # valued systems only: binary columns, where 0 skips
+        graphemes = []
+        for g in _inventory(system)[:300]:
+            try:  # fully specified segments only: a cluster is not one bundle
+                cells = merkmal.AbstractSegment.from_grapheme(g, system=system).cells
+            except Exception:  # noqa: BLE001
+                continue
+            if all(v not in ("?", "*") for v in cells.values()):
+                graphemes.append(g)
+        for _ in range(25):
+            names = rng.sample(sorted(columns), 4)
+            cells = {k: "0" for k in columns}
+            for name in names:
+                cells[name] = rng.choice(["+|0", "-|0", "+|-|0", "+", "0"])
+            segment = merkmal.AbstractSegment(";".join(f"{k}={v}" for k, v in cells.items()), system=system)
+            other = rng.choice(graphemes)
+            got = segment.compare(other)
+            options = [cells[n].replace("|", "") for n in names]
+            results = [
+                segment.with_cells(**{n: v for n, v in zip(names, combo, strict=True)}).compare(other)
+                for combo in itertools.product(*options)
+            ]
+            scores = [r.distance for r in results if r.coverage > 0.0]
+            if not scores:
+                assert got.minimum == got.maximum == 0.0, (system, cells, other)
+            else:
+                assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (system, names, other)
+                assert math.isclose(got.maximum, max(scores), abs_tol=1e-12), (system, names, other)
 
 def test_abstract_segment_laryngeal() -> None:
     """A guttural fricative with voice and place open: the laryngeal case."""

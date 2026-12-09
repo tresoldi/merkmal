@@ -1089,71 +1089,130 @@ static size_t mk_options(
     }
 }
 
-/* The extreme of sum(w*d)/sum(w) over one option per dimension. Dinkelbach:
- * for a trial ratio lambda, choose per dimension the option minimising (or
- * maximising) w*(d - lambda); the resulting ratio moves lambda monotonically
- * and stops at the optimum. A selection that compares nothing scores 0, as
- * the scorers do. */
-static double mk_extreme(
+/* One step of the Dinkelbach iteration: per dimension, the option minimising
+ * (or maximising) w*(d - lambda), with the constraint that at least one
+ * chosen option has positive weight, so that the ratio is defined. When the
+ * unconstrained choice weighs nothing, the constraint is met exactly by
+ * moving the one dimension whose best positive-weight option costs least
+ * against its unconstrained choice: every other dimension is already at its
+ * optimum, and moving more of them could only cost more. Returns false when
+ * no option of any dimension has positive weight (no completion compares
+ * anything). */
+static bool mk_select(
     const mk_option *options,
     const size_t *offsets,
     const size_t *counts,
     size_t dims,
-    int maximise
+    int maximise,
+    double lambda,
+    double *num_out,
+    double *den_out
 )
 {
-    double lambda = 0.0;
-    int iteration;
+    double num = 0.0;
+    double den = 0.0;
+    double repair_cost = HUGE_VAL;
+    const mk_option *repair_old = NULL;
+    const mk_option *repair_new = NULL;
     size_t i;
 
-    {
-        double num = 0.0;
-        double den = 0.0;
-        for (i = 0; i < dims; i++) {
-            /* A dimension neither cell can reach has no option, and its slot
-             * belongs to the next dimension; it contributes nothing. */
-            if (counts[i] == 0) {
-                continue;
-            }
-            num += options[offsets[i]].weight * options[offsets[i]].diff;
-            den += options[offsets[i]].weight;
-        }
-        lambda = den > 0.0 ? num / den : 0.0;
-    }
-    for (iteration = 0; iteration < MK_BUNDLE_MAX_ITERATIONS; iteration++) {
-        double num = 0.0;
-        double den = 0.0;
-        double next;
-        for (i = 0; i < dims; i++) {
-            size_t k;
-            size_t best = offsets[i];
-            double best_value;
+    for (i = 0; i < dims; i++) {
+        size_t k;
+        const mk_option *best;
+        double best_value;
+        const mk_option *best_weighted = NULL;
+        double best_weighted_value = 0.0;
 
-            if (counts[i] == 0) {
-                continue;
-            }
-            best_value = options[best].weight * (options[best].diff - lambda);
-            for (k = 1; k < counts[i]; k++) {
-                const mk_option *o = &options[offsets[i] + k];
-                double value = o->weight * (o->diff - lambda);
-                if (maximise ? value > best_value : value < best_value) {
-                    best = offsets[i] + k;
-                    best_value = value;
-                }
-            }
-            num += options[best].weight * options[best].diff;
-            den += options[best].weight;
+        /* A dimension neither cell can reach has no option, and its slot
+         * belongs to the next dimension; it contributes nothing. */
+        if (counts[i] == 0) {
+            continue;
         }
-        next = den > 0.0 ? num / den : 0.0;
+        best = &options[offsets[i]];
+        best_value = best->weight * (best->diff - lambda);
+        for (k = 0; k < counts[i]; k++) {
+            const mk_option *o = &options[offsets[i] + k];
+            double value = o->weight * (o->diff - lambda);
+            if (maximise ? value > best_value : value < best_value) {
+                best = o;
+                best_value = value;
+            }
+            if (o->weight > 0.0 &&
+                (best_weighted == NULL ||
+                 (maximise ? value > best_weighted_value : value < best_weighted_value))) {
+                best_weighted = o;
+                best_weighted_value = value;
+            }
+        }
+        num += best->weight * best->diff;
+        den += best->weight;
+        if (best_weighted != NULL) {
+            double cost = maximise ? best_value - best_weighted_value : best_weighted_value - best_value;
+            if (cost < repair_cost) {
+                repair_cost = cost;
+                repair_old = best;
+                repair_new = best_weighted;
+            }
+        }
+    }
+    if (den <= 0.0) {
+        if (repair_new == NULL) {
+            return false;
+        }
+        num += repair_new->weight * repair_new->diff - repair_old->weight * repair_old->diff;
+        den += repair_new->weight - repair_old->weight;
+    }
+    *num_out = num;
+    *den_out = den;
+    return true;
+}
+
+/* The extreme of sum(w*d)/sum(w) over one option per dimension, among the
+ * completions that compare at least one dimension (sum(w) > 0). Dinkelbach:
+ * for a trial ratio lambda, mk_select solves the constrained step exactly;
+ * the ratio of its choice moves lambda monotonically over a finite set of
+ * values and stops at the optimum, where min (or max) of sum(w*(d - lambda))
+ * is 0. Returns false, leaving *out at 0, when no completion compares
+ * anything. */
+static bool mk_extreme(
+    const mk_option *options,
+    const size_t *offsets,
+    const size_t *counts,
+    size_t dims,
+    int maximise,
+    double *out
+)
+{
+    double num = 0.0;
+    double den = 0.0;
+    double lambda;
+    int iteration;
+
+    *out = 0.0;
+    /* Any feasible completion starts the iteration. */
+    if (!mk_select(options, offsets, counts, dims, maximise, 0.0, &num, &den)) {
+        return false;
+    }
+    lambda = num / den;
+    for (iteration = 0; iteration < MK_BUNDLE_MAX_ITERATIONS; iteration++) {
+        double next;
+
+        if (!mk_select(options, offsets, counts, dims, maximise, lambda, &num, &den)) {
+            return false;
+        }
+        next = num / den;
         if (fabs(next - lambda) <= 1e-15) {
-            return next;
+            *out = next;
+            return true;
         }
         if (maximise ? next < lambda : next > lambda) {
-            return lambda;
+            *out = lambda;
+            return true;
         }
         lambda = next;
     }
-    return lambda;
+    *out = lambda;
+    return true;
 }
 
 mk_status mk_bundle_compare(
@@ -1236,8 +1295,14 @@ mk_status mk_bundle_compare(
         }
     }
     out->why = out->coverage == 0.0 ? MK_CMP_NO_SHARED_DIMENSION : MK_CMP_OK;
-    out->minimum = mk_extreme(options, offsets, counts, a->column_count, 0);
-    out->maximum = mk_extreme(options, offsets, counts, a->column_count, 1);
+    /* Bounds over the completions that compare something; when there is
+     * none, both are 0 and the comparison is flagged. */
+    if (!mk_extreme(options, offsets, counts, a->column_count, 0, &out->minimum) ||
+        !mk_extreme(options, offsets, counts, a->column_count, 1, &out->maximum)) {
+        out->minimum = 0.0;
+        out->maximum = 0.0;
+        out->why = MK_CMP_NO_SHARED_DIMENSION;
+    }
     free(options);
     free(offsets);
     free(counts);
