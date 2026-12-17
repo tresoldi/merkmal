@@ -233,7 +233,7 @@ For any reflex compatible with `*N` (`m`, `n`, `ŋ`), `minimum` is `0.0` while
 
 Because distances can move when an inventory table, the geometry, the diacritic
 rules, or the resolver changes — even without any change to function signatures
-— neither a system name (`"distinctive"`) nor a package version (`"0.13.0"`) is
+— neither a system name (`"descriptive"`) nor a package version (`"0.22.1"`) is
 enough to identify stored numbers.
 
 Store three pieces of metadata alongside cached distances, alignments, or
@@ -257,22 +257,27 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | Task | C (`merkmal.h`) | Python (`merkmal`) | CLI (`merkmal`) | R (`merkmal`) | Web (`web/`) |
 | --- | --- | --- | --- | --- | --- |
 | List systems | `mk_registry_list_systems` | `list_systems()` | `merkmal systems` | `list_systems()` | System selector |
-| System inventory | `mk_system_inventory` | `inventory(system=)` | — | `system_inventory()` | — |
+| System inventory | `mk_system_inventory` | `inventory(system=)` | — | `system_inventory()` | Queries & Edits tab |
 | Check validity | `mk_system_is_segment` | `is_segment(g)` | `merkmal diagnose` | `is_segment(x)` | Tokenizer / Features |
 | Diagnose refusal | `mk_system_diagnose` | `diagnose(g)` | `merkmal diagnose` | `diagnose(x)` | Automatic on refusal |
+| Reading trace | `mk_system_reading` | `reading(g)` | — | `reading(x)` | Features / Tokenizer |
 | Lookup features | `mk_system_grapheme_features` | `get_features(g)` | `merkmal features` | `get_features(x)` | Features tab |
 | Numeric vector | `mk_system_feature_vector` | `feature_vector(g)` | — | `feature_vectors(x)` | Features tab |
 | Pairwise distance | `mk_system_segment_distance` | `distance(a, b)` | `merkmal distance` | `distance(a, b)` | Distance tab |
 | Distance + coverage | `mk_system_segment_distance_ex` | `distance_with_coverage(a, b)` | `merkmal distance` | `distance_with_coverage(a, b)` | Distance tab |
+| Detailed compare | `mk_system_segment_compare` | `compare(a, b)` | — | `compare(a, b)` | Distance tab |
 | Distance matrix | loop over `segment_distance` | comprehension / NumPy | — | `distance_matrix(x)` | Matrix tab |
-| Orthographic split | `mk_segment_ipa` | `segment_ipa(s)` | `merkmal segment` | `segment_ipa(x)` | Tokenizer (System-aware off) |
-| System-aware split | `mk_system_segment_ipa` | `system_segment_ipa(s)` | `merkmal -s SYS segment` | `system_segment_ipa(x)` | Tokenizer (System-aware on) |
+| Orthographic split | `mk_segment_ipa` | `segment_ipa(s)` | `merkmal segment` | `segment_ipa(x)` | Tokenizer |
+| System-aware split | `mk_system_segment_ipa` | `system_segment_ipa(s)` | `merkmal -s SYS segment` | `system_segment_ipa(x)` | Tokenizer (System-aware) |
 | Tone merge / split | `mk_merge_tone_digits`, `mk_split_tone` | `merge_tone_digits`, `split_tone` | — | `merge_tone_digits`, `split_tone` | Tokenizer (Merge tones) |
-| ASCII Chao rewrite | `mk_ascii_chao_digits` | `ascii_chao_digits(s)` | — | `ascii_chao_digits(x)` | — |
+| ASCII Chao rewrite | `mk_ascii_chao_digits` | `ascii_chao_digits(s)` | — | `ascii_chao_digits(x)` | Tokenizer |
 | Normalize grapheme | `mk_normalize_grapheme` | `normalize(g)` | `merkmal normalize` | `normalize(x)` | Refusal hint |
-| Abstract segments | `mk_bundle_*` | `AbstractSegment` | — | `abstract_segment`, `compare_abstract` | — |
+| Feature queries | `mk_bundle_*` + `mk_system_inventory` | `matching`, `shared_features`, `minimal_matrix` | — | `matching`, `shared_features`, `minimal_matrix` | Queries & Edits tab |
+| Abstract segments | `mk_bundle_*` | `AbstractSegment` | — | `abstract_segment`, `compare_abstract` | Uncertain tab |
+| Candidate sets | `mk_candidates_*` | `CandidateSet` | — | `compare_candidates` | Uncertain tab |
+| Natural classes | `mk_natural_classes_*` | `NaturalClasses` | — | `natural_classes` | Natural Classes tab |
 | Custom runtime model | `mk_registry_add_model_text_ex` | `Registry.add_model_text` | — | `mk_registry()`, `add_model()` | Register a custom model |
-| Fingerprint | `mk_system_semantic_fingerprint` | `system_fingerprint`, `operation_fingerprint` | `merkmal fingerprint` | `system_fingerprint`, `operation_fingerprint` | — |
+| Fingerprint | `mk_system_semantic_fingerprint` | `system_fingerprint`, `operation_fingerprint` | `merkmal fingerprint` | `system_fingerprint`, `operation_fingerprint` | Global fingerprint bar |
 
  Notice one deliberate difference in error handling across languages:
 

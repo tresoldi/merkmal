@@ -85,20 +85,24 @@ static int show_distance(const mk_system *system)
         return 1;
     }
 
-    /* Coverage means different things by kind, so a caller that stores a system
-     * pointer and reports numbers from it wants to say which kind produced
-     * them. A valued system skips any dimension either segment leaves unset, so
-     * its coverage is a real fraction and a segment can be under 1.0 even
-     * against itself. A categorical one weighs whatever either segment
-     * specifies, so an ordinary pair is fully covered. Both strings are
-     * borrowed: the name lives as long as the registry, the kind is static. */
+    /* Coverage is the share of the system's declared dimensions that entered
+     * the score: in a categorical system an ordinary pair specifies only the
+     * dimensions that apply to its major class (e.g. 7/65 for p vs b in
+     * descriptive), and in a valued system any dimension unset on either side
+     * is skipped by default. Both strings are borrowed: the name lives as long
+     * as the registry, the kind is static. */
     if (mk_system_name(system, &name) != MK_OK ||
         mk_system_kind(system, &kind) != MK_OK) {
         fprintf(stderr, "system identity: unavailable\n");
         return 1;
     }
 
-    printf("\nd(p, b) = %.4f  (coverage %.2f, comparability %d)\n", distance, coverage, (int)why);
+    printf(
+        "\nd(p, b) = %.4f  (coverage %.3f, comparability %s)\n",
+        distance,
+        coverage,
+        mk_comparability_string(why)
+    );
     printf("  scored by %s, a %s system\n", name, kind);
     return 0;
 }

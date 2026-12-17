@@ -109,6 +109,7 @@ typedef struct mk_reading {
 mk_status mk_system_reading(const mk_system *system, const char *utf8_grapheme,
                             mk_reading *out);
 void mk_reading_clear(mk_reading *reading);
+const char *mk_reading_kind_string(mk_reading_kind kind);
 ```
 
 Before a grapheme is scored it is normalized, looked up and, when no row
@@ -158,6 +159,7 @@ mk_status mk_system_segment_distance_ex(const mk_system *system,
                                         const char *node_weights,
                                         double *out, double *coverage,
                                         mk_comparability *why);
+const char *mk_comparability_string(mk_comparability why);
 ```
 
 `coverage` is required (NULL returns `MK_ERR_INVALID_ARGUMENT`); `why` may be
@@ -184,8 +186,7 @@ application.
 Categorical systems weigh every dimension that either segment specifies, and a
 segment specifies few of the declared dimensions: `("p", "b")` in
 `descriptive` compares 7 of 65 (`0.108`). A pair that reaches no scored
-dimension at all reports `0.0`. (Before 0.22.1, a categorical pair reported
-1.0 whenever it reached a scored dimension.)
+dimension at all reports `0.0`.
 
 For a synthesized cluster (a diphthong, an untied consonant sequence), coverage
 combines the coverage of each part comparison with the weights the distance
@@ -313,9 +314,11 @@ what the policy changes. In `phoible`, `p` against itself has coverage 27/38
 and joint specification 1.
 
 The Python binding exposes the same as `merkmal.compare(a, b, system=None,
-node_weights=None, missing=None)`, returning a `SegmentComparison`, and takes
-`missing=` in `merkmal.distance`; R has `compare()` and a `missing` argument in
-`distance()`, `distance_with_coverage()` and `distance_matrix()`.
+node_weights=None, missing=None, unknown=None, inapplicable=None)`, returning
+a `SegmentComparison`, and takes `missing=`, `unknown=`, and `inapplicable=` in
+`merkmal.distance`; R has `compare()` and `missing`, `unknown`, and
+`inapplicable` arguments in `distance()`, `distance_with_coverage()`, and
+`distance_matrix()`.
 
 ## Feature vectors
 
@@ -369,8 +372,8 @@ lead every vector and are those of the grapheme itself, so a caller that only
 compares segments can read them alone. With the cluster columns, graphemes with
 equal vectors are at distance zero, clusters included. Valued systems
 synthesize no clusters and have the segment columns only. The widths in the
-built-in data are 269 for `distinctive` (67 segment columns), 277 for
-`descriptive` (69), 38 for `phoible` and 23 for `pbase-hc`. Callers should obtain the width and order from
+built-in data are 273 for `distinctive` (68 segment columns), 281 for
+`descriptive` (70), 38 for `phoible` and 23 for `pbase-hc`. Callers should obtain the width and order from
 `mk_system_vector_width` and `mk_system_vector_labels` rather than assume them;
 the labels are unique within a system, so a column can be addressed by name.
 
@@ -486,10 +489,11 @@ open, bounds the same comparison at 0.5 to 0.711, because it also admits
 places none of the candidates has.
 
 Python has `merkmal.CandidateSet(graphemes, system=None, registry=None)`,
-whose `compare(other, node_weights=None, missing=None)` takes a segment or
-another set and returns a `CandidateComparison` (minimum, maximum, mean,
-nearest and farthest pair, pairs). R has `compare_candidates(candidates,
-other, other_is_set = FALSE, ...)`.
+whose `compare(other, node_weights=None, missing=None, unknown=None,
+inapplicable=None)` takes a segment or another set and returns a
+`CandidateComparison` (minimum, maximum, mean, nearest and farthest pair,
+pairs). R has `compare_candidates(candidates, other, other_is_set = FALSE,
+...)`.
 
 ## Natural classes
 
@@ -607,11 +611,12 @@ const char *mk_status_string(mk_status status);
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */
 const char *mk_unicode_version(void);  /* Unicode version of the NFC/NFD tables */
+const char *mk_default_system(void);   /* default system name ("descriptive") */
 ```
 
 The macros describe the header a caller compiled against and the functions
 the library actually linked; the two can differ after a shared-library
-upgrade. All three functions return static storage and cannot fail. The
+upgrade. All four functions return static storage and cannot fail. The
 version is that of the API. The data profile and the Unicode version can also
 change a result between builds of one version, and
 `mk_system_semantic_fingerprint` is the value to store with any result that is
@@ -627,6 +632,7 @@ mk_status mk_registry_get_system(const mk_registry *registry, const char *name, 
 mk_status mk_registry_add_model_text(mk_registry *registry, const char *model_text);
 mk_status mk_registry_add_model_text_ex(mk_registry *registry, const char *model_text, char **diagnostic_out);
 mk_status mk_registry_add_model_text_n(mk_registry *registry, const char *model_text, size_t model_text_length, char **diagnostic_out);
+mk_status mk_registry_add_model_text_named(mk_registry *registry, const char *model_text, size_t model_text_length, const char **name_out, char **diagnostic_out);
 ```
 
 `mk_registry_new_builtin` creates a registry containing the compiled-in
@@ -657,8 +663,10 @@ naming the offending line and token; it is freed with `mk_string_free`.
 The first two forms take a NUL-terminated string.
 `mk_registry_add_model_text_n` takes a pointer and a byte count, for a buffer
 without a terminator, such as a mapped file or a Python `bytes` object, and
-reads nothing past `model_text_length`. The other two forms are equivalent to
-this one with `strlen`. An embedded NUL byte returns `MK_ERR_PARSE` rather than
+reads nothing past `model_text_length`. `mk_registry_add_model_text_named` also
+writes the registered system name into `*name_out` (borrowed from the registry)
+on `MK_OK`. The other two forms are equivalent to
+`mk_registry_add_model_text_n` with `strlen`. An embedded NUL byte returns `MK_ERR_PARSE` rather than
 truncating the text: the format is line-oriented, and a NUL would otherwise
 end the model early and register the part before it as the whole model.
 
@@ -676,6 +684,8 @@ mk_status mk_system_is_segment(const mk_system *system, const char *utf8_graphem
 mk_status mk_system_grapheme_features(const mk_system *system, const char *utf8_grapheme, mk_string_list **out);
 mk_status mk_system_segment_distance(const mk_system *system, const char *utf8_a, const char *utf8_b, double *out);
 mk_status mk_system_segment_distance_with_weights(const mk_system *system, const char *utf8_a, const char *utf8_b, const char *node_weights, double *out);
+mk_status mk_weight_presets(mk_string_list **out);
+bool mk_weight_preset_valid(const char *node_weights);
 ```
 
 `mk_system_name` and `mk_system_kind` serve a caller that holds a system
@@ -696,7 +706,9 @@ included, since that set is unbounded.
 `"ignore-tone"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` and `"balanced"`,
 defined in
 [`data/geometries/merkmal-default.json`](../../data/geometries/merkmal-default.json).
-An unknown preset returns `MK_ERR_INVALID_ARGUMENT`.
+An unknown preset returns `MK_ERR_INVALID_ARGUMENT`. `mk_weight_presets` lists
+the compiled-in preset names in table order, and `mk_weight_preset_valid` tests
+whether a name (or `NULL` for default) is valid.
 
 In the categorical systems (among the built-in ones, `distinctive` and
 `descriptive`), lookup and distance also accept segments that are not listed in the table but
@@ -926,14 +938,17 @@ size_t mk_string_list_size(const mk_string_list *list);
 const char *mk_string_list_get(const mk_string_list *list, size_t index);
 void mk_string_list_free(mk_string_list *list);
 void mk_string_free(char *s);
+mk_status mk_sha256_hex(const char *data, size_t length, char **digest_out);
 ```
 
 `mk_string_list_new` copies caller-provided UTF-8 strings into an owned list.
 It serves functions such as `mk_merge_tone_digits` when the segments do not
-come from `mk_segment_ipa`. `mk_string_free` releases individual `char *`
+come from `mk_segment_ipa`. `mk_sha256_hex` computes the lowercase 64-character
+hexadecimal SHA-256 digest of `length` bytes at `data` (used by bindings to
+hash operation fingerprints). `mk_string_free` releases individual `char *`
 buffers allocated by the library (`mk_normalize_grapheme`,
 `mk_unicode_normalize`, `mk_ascii_chao_digits`, `mk_split_tone`,
-`mk_system_semantic_fingerprint`, `mk_registry_add_model_text_ex`,
+`mk_system_semantic_fingerprint`, `mk_sha256_hex`, `mk_registry_add_model_text_ex`,
 `mk_bundle_to_text`, `mk_bundle_get`).
 
 ## References

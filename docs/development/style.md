@@ -192,11 +192,12 @@ error checks, trivial getters, declarations whose names already say it.
 
 ### Public declarations
 
-In `merkmal.h`, lead with the contract, then give at most a few lines of
-rationale. When the reasoning needs more room, put it in `docs/guide/c-api.md` and
-point there ("See docs/guide/c-api.md, Distance with coverage."). Name tags such as
-`@param` and `@return` are not used: they repeat the signature. Say only what
-the signature cannot.
+In `merkmal.h`, document every public type, enum, macro, and function with
+Doxygen `/** ... */` comments (`@brief`, `@param[in]`/`@param[out]`,
+`@return`/`@retval`), grouped into `@defgroup` sections. Lead with the
+contract (ownership, lifetime, nullability, status codes, thread safety) and
+keep prose terse; longer rationale goes in `docs/guide/c-api.md`. Build the
+reference with `doxygen Doxyfile` (configured with `WARN_AS_ERROR = YES`).
 
 ### History and figures
 

@@ -1,3 +1,45 @@
+/**
+ * @file merkmal.h
+ * @brief Public C99 API for merkmal: phonological feature systems, segment
+ *        distances, abstract segments, candidate sets, and natural classes.
+ *
+ * The library is strict ISO C99 (usable directly from C++ through its
+ * `extern "C"` guard), has no runtime dependencies, and reports every error
+ * through an explicit ::mk_status return code rather than `errno` or process
+ * termination.
+ *
+ * @par Ownership and lifetimes
+ * - Objects returned through `T **out` parameters are owned by the caller and
+ *   released with their matching destructor: mk_registry_free(),
+ *   mk_bundle_free(), mk_candidates_free(), mk_natural_classes_free(),
+ *   mk_string_list_free(), mk_reading_clear(), or mk_string_free() for `char *`.
+ * - Every destructor and clear function tolerates `NULL`.
+ * - On any non-::MK_OK return, the library leaves nothing for the caller to
+ *   free.
+ * - Handles returned through `const T **` (such as `const mk_system *`) and
+ *   borrowed `const char *` strings remain valid until their owning object
+ *   (registry, list, candidate set, or natural-classes object) is freed.
+ *   Adding a runtime model to a registry does not invalidate existing
+ *   `const mk_system *` pointers.
+ * - Every ::mk_bundle, ::mk_candidates, and ::mk_natural_classes borrows its
+ *   `const mk_system *` and must be freed before the ::mk_registry that owns
+ *   that system.
+ *
+ * @par Thread safety
+ * - Once populated, a ::mk_registry and every `const mk_system *` obtained
+ *   from it are immutable and safe for concurrent read-only calls from
+ *   multiple threads without external locking.
+ * - ::mk_candidates and ::mk_natural_classes are immutable after creation and
+ *   safe for concurrent read-only calls.
+ * - Mutating calls (mk_registry_add_model_text(), mk_registry_add_model_text_ex(),
+ *   mk_registry_add_model_text_n(), mk_registry_add_model_text_named(), and
+ *   mk_bundle_set()) require external synchronization against any concurrent
+ *   use of the same object.
+ * - Stateless functions (normalization, tokenization, mk_feature_distance(),
+ *   mk_sound_distance(), mk_sha256_hex(), build-identity getters) are
+ *   thread-safe.
+ */
+
 #ifndef MERKMAL_H
 #define MERKMAL_H
 
@@ -20,138 +62,236 @@
 extern "C" {
 #endif
 
-/** A borrowed feature set: the array and the strings both belong to the
- * caller and must outlive the call. `features` may be NULL only when `count`
- * is 0. Feature order carries no meaning.
+/**
+ * @defgroup mk_types Core types, status codes, and build identity
+ * @brief Fundamental opaque handles, value types, error codes, and version
+ *        metadata.
+ * @{
+ */
+
+/**
+ * @brief A borrowed feature set: the array and strings both belong to the
+ *        caller and must outlive the call.
  *
- * A public value type rather than an opaque one: it is exactly a pointer and
- * a count, so there is nothing to hide, and every function that scores
- * features takes the same two fields. */
+ * `features` may be `NULL` only when `count` is 0. Feature order carries no
+ * meaning.
+ */
 typedef struct mk_feature_view {
-    const char *const *features;
-    size_t count;
+    const char *const *features; /**< Array of NUL-terminated UTF-8 feature names. */
+    size_t count;                /**< Number of elements in @ref features. */
 } mk_feature_view;
 
+/** @brief Opaque registry holding built-in and caller-added feature systems. */
 typedef struct mk_registry mk_registry;
+/** @brief Opaque feature system handle borrowed from an ::mk_registry. */
 typedef struct mk_system mk_system;
+/** @brief Opaque owned list of NUL-terminated UTF-8 strings. */
 typedef struct mk_string_list mk_string_list;
 
-/** Every public function that can fail returns one of these.
+/**
+ * @brief Status code returned by every fallible public function.
  *
  * New statuses are appended, never inserted, so existing values keep their
- * numbers. mk_status_string names each. */
+ * numbers. mk_status_string() names each value.
+ */
 typedef enum mk_status {
-    MK_OK = 0,
-    MK_ERR_INVALID_ARGUMENT,
-    MK_ERR_UNKNOWN_SYSTEM,
-    MK_ERR_UNKNOWN_GRAPHEME,
-    MK_ERR_UNSUPPORTED_MODEL,
-    MK_ERR_PARSE,
-    MK_ERR_OOM,
-    /** The token is CLDF/CLTS markup, not a transcription of a sound: CLTS's
+    MK_OK = 0,               /**< Success. */
+    MK_ERR_INVALID_ARGUMENT, /**< NULL required pointer, bad preset, or out-of-range value. */
+    MK_ERR_UNKNOWN_SYSTEM,   /**< No system with the requested name exists in the registry. */
+    MK_ERR_UNKNOWN_GRAPHEME, /**< The system cannot resolve the grapheme. */
+    MK_ERR_UNSUPPORTED_MODEL,/**< Operation, model type, or geometry not supported by this system. */
+    MK_ERR_PARSE,            /**< Malformed input (runtime model text, tone sequence, or bundle cell). */
+    MK_ERR_OOM,              /**< Memory allocation failed. */
+    /**
+     * The token is CLDF/CLTS markup, not a transcription of a sound: CLTS's
      * `<?>`, CLDF's `<<...>>`, or a `+`, `_` or `#` boundary marker. The
-     * source has a gap here; MK_ERR_UNKNOWN_GRAPHEME would say the library
-     * lacks the sound. See docs/guide/c-api.md, Status Codes. */
+     * source has a gap here; ::MK_ERR_UNKNOWN_GRAPHEME would say the library
+     * lacks the sound. See `docs/guide/c-api.md`, Status Codes.
+     */
     MK_ERR_SOURCE_MARKER,
-    /** A registry already holds a system by that name, including a
-     * compiled-in one. Nothing was installed. Its own status rather than
-     * MK_ERR_INVALID_ARGUMENT, so the caller can tell it from a null pointer
-     * and rename, skip or warn. See docs/guide/c-api.md, Registry. */
+    /**
+     * A registry already holds a system by that name, including a compiled-in
+     * one. Nothing was installed. See `docs/guide/c-api.md`, Registry.
+     */
     MK_ERR_DUPLICATE_SYSTEM,
-    /** A feature has no path in the geometry tree, so no tree distance is
-     * defined for it. See mk_feature_distance. */
+    /**
+     * A feature has no path in the geometry tree, so no tree distance is
+     * defined for it. See mk_feature_distance().
+     */
     MK_ERR_NO_TREE_PATH,
-    /** A feature label the geometry does not know, given to
-     * mk_sound_distance, or a column name a bundle does not have. Not
-     * skipped: a skipped typo would score like no label at all. See
-     * docs/guide/c-api.md, Geometry And Unicode. */
+    /**
+     * A feature label the geometry does not know (passed to mk_sound_distance()),
+     * or a column name a bundle does not have. Not skipped: a skipped typo
+     * would score like an absent label.
+     */
     MK_ERR_UNKNOWN_FEATURE
 } mk_status;
 
-/** The stable English label for a status code, in static storage that must
- * not be freed. A value outside the enum gives "unknown status". Total. */
+/**
+ * @brief Return the stable English label for a status code.
+ *
+ * @param[in] status Status code to describe.
+ * @return Static NUL-terminated string (never freed). Out-of-range values
+ *         return `"unknown status"`. Total.
+ */
 MK_API const char *mk_status_string(mk_status status);
 
-/** Build identity.
- *
- * The macros are the version of the header a caller compiled against; the
- * three functions below answer for the library actually linked, which can
- * differ under a shared-library upgrade. Each function returns static storage
- * and cannot fail. The version is the API's, not the data's: store
- * mk_system_semantic_fingerprint with any result kept. See docs/guide/c-api.md,
- * Build Identity. */
+/** @name Compile-time version macros
+ *  Version of the header compiled against. Query mk_version_string() for the
+ *  version of the linked library at run time.
+ *  @{
+ */
 #define MK_VERSION_MAJOR 0
 #define MK_VERSION_MINOR 22
 #define MK_VERSION_PATCH 1
 #define MK_VERSION_STRING "0.22.1"
+/** @} */
 
-/** The linked library's version, as "MAJOR.MINOR.PATCH". */
+/**
+ * @brief Return the linked library's version as `"MAJOR.MINOR.PATCH"`.
+ * @return Static storage; never freed. Cannot fail.
+ */
 MK_API const char *mk_version_string(void);
-/** The compiled-in data profile: "full" or "cc-by". See NOTICE. */
+
+/**
+ * @brief Return the compiled-in data profile (`"full"` or `"cc-by"`).
+ * @return Static storage; never freed. See `NOTICE`.
+ */
 MK_API const char *mk_data_profile(void);
-/** The Unicode version of the compiled-in normalization tables, e.g. "16.0.0". */
+
+/**
+ * @brief Return the Unicode version of the compiled-in normalization tables
+ *        (e.g. `"16.0.0"`).
+ * @return Static storage; never freed.
+ */
 MK_API const char *mk_unicode_version(void);
-/** The default system name used by bindings when a caller names none. Static
- * storage; never freed. */
+
+/**
+ * @brief Return the default system name used by bindings when a caller names
+ *        none (currently `"descriptive"`).
+ * @return Static storage; never freed.
+ */
 MK_API const char *mk_default_system(void);
 
-/** Creates a registry containing the compiled-in systems. On MK_OK *out is
- * owned by the caller and freed with mk_registry_free; on failure it is NULL. */
+/** @} */ /* end of mk_types */
+
+/**
+ * @defgroup mk_registry Registries, runtime models, and system metadata
+ * @brief Creating registries, registering custom models, and inspecting system
+ *        identity and fingerprints.
+ * @{
+ */
+
+/**
+ * @brief Create a registry populated with all compiled-in feature systems.
+ *
+ * @param[out] out Receives the new registry on ::MK_OK (free with
+ *                 mk_registry_free()); set to `NULL` on failure.
+ * @retval MK_OK                   Registry created.
+ * @retval MK_ERR_INVALID_ARGUMENT `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_registry_new_builtin(mk_registry **out);
-/** Frees a registry and every system in it, which invalidates every system
- * pointer and borrowed name taken from it. Tolerates NULL. */
+
+/**
+ * @brief Free a registry and every system in it.
+ *
+ * Invalidates every `const mk_system *` handle and borrowed name obtained from
+ * this registry. Free all ::mk_bundle, ::mk_candidates, and
+ * ::mk_natural_classes objects referencing its systems first.
+ *
+ * @param[in] registry Registry to free, or `NULL` (no-op).
+ */
 MK_API void mk_registry_free(mk_registry *registry);
 
-/** An owned list of system names in registration order, compiled-in systems
- * first. Free with mk_string_list_free. */
+/**
+ * @brief List system names in registration order (compiled-in systems first).
+ *
+ * @param[in]  registry Registry to query.
+ * @param[out] out      Receives an owned string list (free with
+ *                      mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `registry` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_registry_list_systems(
     const mk_registry *registry,
     mk_string_list **out
 );
 
-/** Looks up a system by exact name. *out is borrowed from the registry and
- * stays valid until mk_registry_free, even across later additions. An unknown
- * name returns MK_ERR_UNKNOWN_SYSTEM and sets *out to NULL. */
+/**
+ * @brief Look up a system by exact name.
+ *
+ * @param[in]  registry Registry to search.
+ * @param[in]  name     Exact NUL-terminated system name.
+ * @param[out] out      Receives a borrowed pointer valid until
+ *                      mk_registry_free(), even across later model additions.
+ *                      Set to `NULL` on failure.
+ * @retval MK_OK                   System found.
+ * @retval MK_ERR_INVALID_ARGUMENT `registry`, `name`, or `out` is `NULL`.
+ * @retval MK_ERR_UNKNOWN_SYSTEM   No system with that name is registered.
+ */
 MK_API mk_status mk_registry_get_system(
     const mk_registry *registry,
     const char *name,
     const mk_system **out
 );
 
-/** Adds a categorical or valued model described by the runtime text format (see
- * docs/guide/runtime-model-format.md). The text is copied; it need not outlive the
- * call. A name already registered returns MK_ERR_DUPLICATE_SYSTEM, malformed
- * or invalid text MK_ERR_PARSE, and a model type or geometry other than
- * categorical or valued over merkmal-default MK_ERR_UNSUPPORTED_MODEL. On any
- * failure the registry is unchanged.
+/**
+ * @brief Add a categorical or valued model in the runtime text format.
  *
- * Validation is strict unless the model says '@validation permissive': every
- * feature must reach a scoring dimension (or, in a valued model, be declared
- * with '@feature FEATURE NODE' on a real geometry node), graphemes must be
- * unique, and unrecognized lines are rejected. Otherwise a model whose features
- * the geometry does not know would score every comparison as zero. See
- * docs/guide/c-api.md, Registry. */
+ * The text is copied and need not outlive the call. Validation is strict
+ * unless the text specifies `@validation permissive`: every feature must reach
+ * a scoring dimension (or, in a valued model, be declared with
+ * `@feature FEATURE NODE` on a known geometry node), graphemes must be unique,
+ * and unrecognized lines are rejected. On any failure the registry is
+ * unchanged. See `docs/guide/runtime-model-format.md`.
+ *
+ * @param[in,out] registry   Target registry (caller must synchronize writes).
+ * @param[in]     model_text NUL-terminated UTF-8 model definition.
+ * @retval MK_OK                    Model registered.
+ * @retval MK_ERR_INVALID_ARGUMENT  `registry` or `model_text` is `NULL`.
+ * @retval MK_ERR_DUPLICATE_SYSTEM  A system with that name already exists.
+ * @retval MK_ERR_PARSE             Malformed or invalid model text.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Unsupported `@type`, `@geometry`, or `@format_version`.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
 MK_API mk_status mk_registry_add_model_text(
     mk_registry *registry,
     const char *model_text
 );
 
-/** As mk_registry_add_model_text, but on failure *diagnostic_out may receive
- * an owned message naming the offending line and token; free it with
- * mk_string_free. It is NULL on success. `diagnostic_out` itself may be NULL
- * when the caller does not want the detail. */
+/**
+ * @brief As mk_registry_add_model_text(), optionally returning a diagnostic
+ *        message on failure.
+ *
+ * @param[in,out] registry       Target registry.
+ * @param[in]     model_text     NUL-terminated UTF-8 model definition.
+ * @param[out]    diagnostic_out Optional (`NULL` allowed). On failure, may
+ *                               receive an owned string naming the offending
+ *                               line and token (free with mk_string_free());
+ *                               set to `NULL` on success.
+ * @return Same statuses as mk_registry_add_model_text().
+ */
 MK_API mk_status mk_registry_add_model_text_ex(
     mk_registry *registry,
     const char *model_text,
     char **diagnostic_out
 );
 
-/** As mk_registry_add_model_text_ex, but for text that need not be
- * NUL-terminated: `model_text_length` is a byte count and nothing past it is
- * read. The other two forms are this one with strlen.
+/**
+ * @brief As mk_registry_add_model_text_ex(), for non-NUL-terminated buffers.
  *
- * An embedded NUL returns MK_ERR_PARSE rather than truncating: it would end
- * the model early and register the part before it as if it were whole. */
+ * Nothing past `model_text_length` bytes is read. An embedded NUL byte returns
+ * ::MK_ERR_PARSE rather than silently truncating the model.
+ *
+ * @param[in,out] registry          Target registry.
+ * @param[in]     model_text        UTF-8 model bytes.
+ * @param[in]     model_text_length Length of `model_text` in bytes.
+ * @param[out]    diagnostic_out    Optional diagnostic output (free with
+ *                                  mk_string_free()).
+ * @return Same statuses as mk_registry_add_model_text().
+ */
 MK_API mk_status mk_registry_add_model_text_n(
     mk_registry *registry,
     const char *model_text,
@@ -159,9 +299,20 @@ MK_API mk_status mk_registry_add_model_text_n(
     char **diagnostic_out
 );
 
-/** As mk_registry_add_model_text_n, and on MK_OK writes the registered system
- * name into *name_out (borrowed from the registry, valid until
- * mk_registry_free). `name_out` and `diagnostic_out` may each be NULL. */
+/**
+ * @brief As mk_registry_add_model_text_n(), also returning the registered
+ *        system name.
+ *
+ * @param[in,out] registry          Target registry.
+ * @param[in]     model_text        UTF-8 model bytes.
+ * @param[in]     model_text_length Length of `model_text` in bytes.
+ * @param[out]    name_out          Optional (`NULL` allowed). On ::MK_OK,
+ *                                  receives the system name borrowed from
+ *                                  `registry` (valid until mk_registry_free()).
+ * @param[out]    diagnostic_out    Optional diagnostic output (free with
+ *                                  mk_string_free()).
+ * @return Same statuses as mk_registry_add_model_text().
+ */
 MK_API mk_status mk_registry_add_model_text_named(
     mk_registry *registry,
     const char *model_text,
@@ -170,65 +321,462 @@ MK_API mk_status mk_registry_add_model_text_named(
     char **diagnostic_out
 );
 
-/** The system's registered name. *out is borrowed from the registry and
- * valid until mk_registry_free; mk_system_kind's string, behind the same
- * signature, is static instead. See docs/guide/c-api.md, Systems. */
+/**
+ * @brief Return a system's registered name.
+ *
+ * @param[in]  system System handle.
+ * @param[out] out    Receives a borrowed string valid until mk_registry_free().
+ * @retval MK_OK                   Success.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ */
 MK_API mk_status mk_system_name(const mk_system *system, const char **out);
-/** Either "categorical" or "valued", in static storage. */
+
+/**
+ * @brief Return a system's kind (`"categorical"` or `"valued"`).
+ *
+ * @param[in]  system System handle.
+ * @param[out] out    Receives a static string (never freed).
+ * @retval MK_OK                   Success.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ */
 MK_API mk_status mk_system_kind(const mk_system *system, const char **out);
 
-/** The canonical system-level semantic fingerprint and its SHA-256 digest.
- * Both outputs are owned strings, freed with mk_string_free. Either of
- * `payload_out` and `digest_out` may be NULL when the caller needs only the
- * other, but not both.
+/**
+ * @brief Compute the canonical system-level semantic fingerprint and its
+ *        SHA-256 digest.
  *
- * The payload identifies the model data, scorer, geometry and diacritic
- * data, resolver and tone policies, and is separate from the library version:
- * two builds of one version can produce different results. It describes the
- * system only; record per-call choices such as a non-default weight preset or
- * a tokenization policy alongside it. See docs/method/semantic-fingerprint.md. */
+ * Identifies the model data, scorer, geometry, diacritic tables, and resolver
+ * and tone policies, independently of the library version. Record per-call
+ * options (such as a weight preset or missing-value policy) alongside it.
+ * See `docs/method/semantic-fingerprint.md`.
+ *
+ * @param[in]  system      System handle.
+ * @param[out] payload_out Optional (`NULL` allowed if `digest_out` is non-NULL).
+ *                         Owned canonical payload; free with mk_string_free().
+ * @param[out] digest_out  Optional (`NULL` allowed if `payload_out` is non-NULL).
+ *                         Owned 64-char lowercase hex SHA-256; free with
+ *                         mk_string_free().
+ * @retval MK_OK                   Fingerprint computed.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` is `NULL`, or both outputs are `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_system_semantic_fingerprint(
     const mk_system *system,
     char **payload_out,
     char **digest_out
 );
 
-/** Lowercase hexadecimal SHA-256 digest of `length` bytes at `data`.
- * `data` may be NULL only when `length` is 0. *digest_out is caller-owned
- * (64 hex chars + NUL) and freed with mk_string_free. */
+/**
+ * @brief Compute the lowercase hexadecimal SHA-256 digest of a byte buffer.
+ *
+ * @param[in]  data       Input bytes (`NULL` allowed only when `length` is 0).
+ * @param[in]  length     Number of bytes at `data`.
+ * @param[out] digest_out Receives an owned 64-hex-char string (free with
+ *                        mk_string_free()).
+ * @retval MK_OK                   Digest computed.
+ * @retval MK_ERR_INVALID_ARGUMENT `digest_out` is `NULL`, or `data` is `NULL`
+ *                                 with `length > 0`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_sha256_hex(
     const char *data,
     size_t length,
     char **digest_out
 );
 
-/** Whether the system recognizes this grapheme, without allocating a feature
- * result.
+/** @} */ /* end of mk_registry */
+
+/**
+ * @defgroup mk_inspection Segment resolution, features, vectors, and diagnostics
+ * @brief Resolving graphemes, inspecting features and numeric vectors, reading
+ *        traces, and diagnosing refusals.
+ * @{
+ */
+
+/**
+ * @brief Check whether a system recognizes a grapheme without allocating a
+ *        feature list.
  *
- * Input the system does not recognize, input it recognizes and rejects (an
- * over-long Chao run), and source markup all set *out to false and return
- * MK_OK. Other failures are still returned with *out false: a tone-bearing
- * grapheme in a system without tone support is MK_ERR_UNSUPPORTED_MODEL, and
- * NULL arguments are MK_ERR_INVALID_ARGUMENT. Use mk_system_grapheme_features
- * or mk_system_diagnose when the reason matters. */
+ * Unrecognized input, malformed tone runs, and source markup set `*out` to
+ * `false` and return ::MK_OK. A tone-bearing grapheme in a system without tone
+ * support returns ::MK_ERR_UNSUPPORTED_MODEL with `*out` set to `false`. Use
+ * mk_system_grapheme_features() or mk_system_diagnose() when the refusal
+ * reason matters.
+ *
+ * @param[in]  system        System handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Receives `true` if recognized, `false` otherwise.
+ * @retval MK_OK                    Check completed.
+ * @retval MK_ERR_INVALID_ARGUMENT  Any argument is `NULL`.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Tone-bearing token in a system without tone support.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
 MK_API mk_status mk_system_is_segment(
     const mk_system *system,
     const char *utf8_grapheme,
     bool *out
 );
 
-/** The features of one grapheme, as an owned list in no meaningful order;
- * free with mk_string_list_free. A refusal returns MK_ERR_UNKNOWN_GRAPHEME,
- * MK_ERR_PARSE, MK_ERR_SOURCE_MARKER or MK_ERR_UNSUPPORTED_MODEL; see
- * docs/guide/c-api.md, Status Codes. */
+/**
+ * @brief Resolve a grapheme to its list of phonological features.
+ *
+ * @param[in]  system        System handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Receives an owned feature list in no meaningful
+ *                           order (free with mk_string_list_free()).
+ * @retval MK_OK                    Resolved.
+ * @retval MK_ERR_INVALID_ARGUMENT  Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  Not recognized by `system`.
+ * @retval MK_ERR_PARSE             Malformed tone sequence.
+ * @retval MK_ERR_SOURCE_MARKER     CLDF/CLTS markup rather than a sound.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Tone-bearing token in a system without tone support.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
 MK_API mk_status mk_system_grapheme_features(
     const mk_system *system,
     const char *utf8_grapheme,
     mk_string_list **out
 );
 
-/** The system's distance between two graphemes, with the default weights.
- * Either grapheme failing to resolve returns its status. */
+/**
+ * @brief List the graphemes stored in a system's own inventory table.
+ *
+ * Returned in storage order (UTF-8 byte order for compiled-in systems, file
+ * order for runtime models). Synthesized base+diacritic forms are not included.
+ *
+ * @param[in]  system System handle.
+ * @param[out] out    Receives an owned string list (free with
+ *                    mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_system_inventory(const mk_system *system, mk_string_list **out);
+
+/**
+ * @brief Return the fixed width (number of columns) of a system's feature
+ *        vectors.
+ *
+ * @param[in]  system System handle.
+ * @param[out] out    Receives the column count.
+ * @retval MK_OK                   Success.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ */
+MK_API mk_status mk_system_vector_width(const mk_system *system, size_t *out);
+
+/**
+ * @brief Return the column names of a system's feature vectors, in order.
+ *
+ * The columns are exactly the dimensions the system's scorer reads, so
+ * graphemes with equal vectors are at distance zero:
+ * - valued systems: inventory columns;
+ * - scalar systems (`distinctive`): declared scalar dimensions, then ordered
+ *   scales, then cluster slots (`components`, `c1:...`, `c2:...`, `c3:...`);
+ * - leaf-scored systems (`descriptive`): geometry leaves, ordered scales,
+ *   node-group labels (`Node=label`), then cluster slots.
+ *
+ * @param[in]  system System handle.
+ * @param[out] out    Receives an owned string list (free with
+ *                    mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_system_vector_labels(const mk_system *system, mk_string_list **out);
+
+/**
+ * @brief Write a fixed-width numeric feature vector for a grapheme.
+ *
+ * Encoding follows `soundvectors` (Rubehn, Nieder, Forkel & List 2024):
+ * - `+1.0`: feature present;
+ * - `-1.0`: feature applies and is absent;
+ * - `0.0`: does not apply (or unspecified in a table that does not separate
+ *   the two);
+ * - `NaN`: valued system's `?` (unknown).
+ *
+ * Ordered scales of @f$n@f$ levels map level @f$i@f$ to @f$i/n \in (0, 1]@f$
+ * so `0.0` still means inapplicable. In categorical systems, segment columns
+ * are followed by `components` and three component blocks (`c1:...`, `c2:...`,
+ * `c3:...`).
+ *
+ * If `capacity` is smaller than mk_system_vector_width() (including
+ * `values == NULL` with `capacity == 0`), returns ::MK_ERR_INVALID_ARGUMENT
+ * and writes the required width to `*written` (when non-NULL).
+ *
+ * @param[in]  system        System handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] values        Caller-allocated buffer of at least `capacity`
+ *                           `double`s.
+ * @param[in]  capacity      Number of `double` entries available in `values`.
+ * @param[out] written       Optional (`NULL` allowed). Receives the number of
+ *                           entries written on ::MK_OK, or the required width
+ *                           when `capacity` is too small.
+ * @retval MK_OK                    Vector written.
+ * @retval MK_ERR_INVALID_ARGUMENT  Invalid arguments or `capacity` too small.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  Grapheme not recognized.
+ * @retval MK_ERR_PARSE             Malformed tone sequence.
+ * @retval MK_ERR_SOURCE_MARKER     Source markup token.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Tone in a system without tone support.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
+MK_API mk_status mk_system_feature_vector(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    double *values,
+    size_t capacity,
+    size_t *written
+);
+
+/**
+ * @brief Diagnostic report explaining why a grapheme was refused.
+ *
+ * Prefixes longer than 256 bytes are not probed, bounding cost on arbitrary
+ * input. There is no "nearest valid grapheme" guess.
+ */
+typedef struct mk_diagnosis {
+    mk_status status;          /**< Resolution verdict (::MK_OK if valid). */
+    size_t valid_prefix_bytes; /**< Longest UTF-8 prefix (in bytes) that resolves. */
+    size_t offending_offset;   /**< Byte offset immediately past the valid prefix. */
+    char offending[8];         /**< NUL-terminated UTF-8 character at @ref offending_offset, or empty. */
+} mk_diagnosis;
+
+/**
+ * @brief Diagnose why a grapheme is accepted or refused by a system.
+ *
+ * A refused grapheme is the normal case and is reported in `out->status` while
+ * the function itself returns ::MK_OK.
+ *
+ * @param[in]  system        System handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Caller-provided struct to fill.
+ * @retval MK_OK                   Diagnosis written to `out`.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed (`out` may be partially filled).
+ */
+MK_API mk_status mk_system_diagnose(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_diagnosis *out
+);
+
+/**
+ * @brief Bitmask flags classifying transformations applied while reading a
+ *        grapheme (stored in mk_reading::kinds).
+ */
+typedef enum mk_reading_kind {
+    /** Same symbol with different code points (canonical decomposition, mark
+     *  order, ligature, lookalike letter, ASCII stand-in). */
+    MK_READING_ENCODING = 1u << 0,
+    /** Documented notational alias (`:` for length, Chao digits, macron below
+     *  for retraction, `tˢ` for `ts`). */
+    MK_READING_ALIAS = 1u << 1,
+    /** Library policy decision (marks read as a set, digraph/tied pair as a
+     *  complex segment, doubled letter as long, leading apostrophe). */
+    MK_READING_POLICY = 1u << 2,
+    /** Information set aside (dropped stress mark, slash alternate, or labels
+     *  that no dimension of the system compares). */
+    MK_READING_PROJECTION = 1u << 3
+} mk_reading_kind;
+
+/**
+ * @brief Trace of how a grapheme was read: resolution path, normalized
+ *        spelling, and ordered transformation steps.
+ *
+ * Always release with mk_reading_clear().
+ */
+typedef struct mk_reading {
+    mk_status status;      /**< Resolution verdict (::MK_OK if resolved). */
+    unsigned kinds;        /**< Bitwise OR of ::mk_reading_kind flags. */
+    const char *path;      /**< Static path label (`"inventory"`, `"tie-stripped"`,
+                            *   `"affricate-retracted"`, `"vowel-cluster"`,
+                            *   `"diacritics"`, `"complex"`, `"consonant-cluster"`,
+                            *   `"tone"`, or `"none"`). */
+    char *read_as;         /**< Owned spelling looked up (NULL on normalization failure). */
+    mk_string_list *steps; /**< Owned ordered `"kind: description"` steps. */
+} mk_reading;
+
+/**
+ * @brief Trace how a system reads a grapheme.
+ *
+ * Always release `out` with mk_reading_clear(). A refused grapheme is reported
+ * in `out->status` with ::MK_OK returned.
+ *
+ * @param[in]  system        System handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Caller-provided struct filled by the call.
+ * @retval MK_OK                   Reading populated in `out`.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_system_reading(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_reading *out
+);
+
+/**
+ * @brief Free allocations owned by an ::mk_reading and zero the struct.
+ *
+ * @param[in,out] reading Reading struct to clear, or `NULL` (no-op).
+ */
+MK_API void mk_reading_clear(mk_reading *reading);
+
+/**
+ * @brief Return the lowercase label for a ::mk_reading_kind flag.
+ *
+ * @param[in] kind Single reading-kind flag.
+ * @return Static string: `"encoding"`, `"alias"`, `"policy"`, `"projection"`,
+ *         or `"unknown"`. Total.
+ */
+MK_API const char *mk_reading_kind_string(mk_reading_kind kind);
+
+/** @} */ /* end of mk_inspection */
+
+/**
+ * @defgroup mk_scoring Segment distances, scoring options, and geometry
+ * @brief Computing segment distances, coverage, detailed comparisons, weight
+ *        presets, and standalone geometry distances.
+ * @{
+ */
+
+/**
+ * @brief Whether two segments were comparable, and if not, why.
+ */
+typedef enum mk_comparability {
+    /** Both occupy the same tier and share at least one scored dimension. */
+    MK_CMP_OK = 0,
+    /** One is a tone and the other a segment; distance is the geometry's
+     *  `cross_tier_cost` and coverage is `0.0`. */
+    MK_CMP_CROSS_TIER,
+    /** Same tier, but no dimension is compared; a distance of `0.0` here means
+     *  nothing was compared, not identity. */
+    MK_CMP_NO_SHARED_DIMENSION
+} mk_comparability;
+
+/**
+ * @brief Return the lowercase label for a comparability code.
+ *
+ * @param[in] why Comparability value.
+ * @return Static string (`"ok"`, `"cross-tier"`, `"no-shared-dimension"`, or
+ *         `"unknown"`). Total.
+ */
+MK_API const char *mk_comparability_string(mk_comparability why);
+
+/**
+ * @brief Policy for a dimension that has a value on one side only.
+ *
+ * Dimensions absent on both sides are never compared; dimensions present on
+ * both sides are always compared. Ordered scales inapplicable to one side are
+ * never compared under any policy. See `docs/guide/c-api.md`, Missing values.
+ */
+typedef enum mk_missing_policy {
+    MK_MISSING_SYSTEM = 0, /**< System's own rule (categorical: half/full; valued: joint). */
+    MK_MISSING_JOINT,      /**< Compare only dimensions specified on both sides. */
+    MK_MISSING_HALF,       /**< Charge half the dimension's weight. */
+    MK_MISSING_FULL        /**< Charge the full dimension's weight. */
+} mk_missing_policy;
+
+/**
+ * @brief Return the lowercase label for a missing-value policy.
+ *
+ * @param[in] policy Policy value.
+ * @return Static string (`"system"`, `"joint"`, `"half"`, `"full"`, or
+ *         `"unknown"`). Total.
+ */
+MK_API const char *mk_missing_policy_string(mk_missing_policy policy);
+
+/**
+ * @brief Parse a missing-value policy label.
+ *
+ * @param[in]  label Lowercase policy name (`"system"`, `"joint"`, `"half"`, `"full"`).
+ * @param[out] out   Receives the parsed policy.
+ * @retval MK_OK                   Parsed.
+ * @retval MK_ERR_INVALID_ARGUMENT `label` or `out` is `NULL`, or unknown label.
+ */
+MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out);
+
+/**
+ * @brief Refinement of ::mk_missing_policy by why a value is absent on one side
+ *        (`unknown` vs `inapplicable`).
+ *
+ * Categorical systems have no unknown cells, so `unknown` has no effect there.
+ */
+typedef enum mk_cell_policy {
+    MK_CELL_DEFAULT = 0, /**< Follow mk_score_options::missing. */
+    MK_CELL_SKIP,        /**< Do not compare the dimension. */
+    MK_CELL_HALF,        /**< Charge half the dimension's weight. */
+    MK_CELL_FULL         /**< Charge the full dimension's weight. */
+} mk_cell_policy;
+
+/**
+ * @brief Return the lowercase label for a cell policy.
+ *
+ * @param[in] policy Cell policy value.
+ * @return Static string (`"default"`, `"skip"`, `"half"`, `"full"`, or
+ *         `"unknown"`). Total.
+ */
+MK_API const char *mk_cell_policy_string(mk_cell_policy policy);
+
+/**
+ * @brief Parse a cell policy label.
+ *
+ * @param[in]  label Lowercase policy name (`"default"`, `"skip"`, `"half"`, `"full"`).
+ * @param[out] out   Receives the parsed cell policy.
+ * @retval MK_OK                   Parsed.
+ * @retval MK_ERR_INVALID_ARGUMENT `label` or `out` is `NULL`, or unknown label.
+ */
+MK_API mk_status mk_cell_policy_from_string(const char *label, mk_cell_policy *out);
+
+/**
+ * @brief Scoring options for mk_system_segment_compare() and candidate-set
+ *        comparisons.
+ *
+ * A zero-initialized struct (or `NULL` pointer) selects all defaults.
+ */
+typedef struct mk_score_options {
+    const char *node_weights;    /**< Named weight preset, or `NULL` for default. */
+    mk_missing_policy missing;   /**< One-sided dimension policy. */
+    mk_cell_policy unknown;      /**< Override when the absent side is unknown (`?`/`.`). */
+    mk_cell_policy inapplicable; /**< Override when the absent side is inapplicable (`0`/unset). */
+} mk_score_options;
+
+/**
+ * @brief Full breakdown of a segment comparison.
+ *
+ * For single-segment comparisons, `distance` equals `numerator / denominator`
+ * (`0.0` when nothing was compared). When `composite` is `true` (synthesized
+ * clusters/diphthongs or cross-tier pairs), `numerator`, `denominator`, and
+ * the dimension counts are `0`.
+ */
+typedef struct mk_comparison_detail {
+    double distance;            /**< Dissimilarity in `[0, 1]`. */
+    double numerator;           /**< Weighted sum of differences. */
+    double denominator;         /**< Total weight of compared dimensions. */
+    size_t dimensions_declared; /**< Total dimensions the system's scorer reads. */
+    size_t dimensions_either;   /**< Dimensions specified on at least one side. */
+    size_t dimensions_both;     /**< Dimensions specified on both sides. */
+    size_t dimensions_compared; /**< Dimensions that entered @ref denominator. */
+    double joint_specification; /**< `dimensions_both / dimensions_either` (`0.0` if 0/0). */
+    double coverage;            /**< Share of declared dimensions compared (`[0, 1]`). */
+    mk_comparability why;       /**< Comparability status. */
+    bool composite;             /**< `true` for multi-part clusters or cross-tier rules. */
+} mk_comparison_detail;
+
+/**
+ * @brief Compute the distance between two graphemes with default weights.
+ *
+ * @param[in]  system System handle.
+ * @param[in]  utf8_a First NUL-terminated UTF-8 grapheme.
+ * @param[in]  utf8_b Second NUL-terminated UTF-8 grapheme.
+ * @param[out] out    Receives the dissimilarity in `[0, 1]`.
+ * @retval MK_OK                   Distance computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME Either grapheme failed to resolve.
+ * @retval MK_ERR_PARSE            Malformed tone sequence.
+ * @retval MK_ERR_SOURCE_MARKER    Source markup token.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Tone in a system without tone support.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_system_segment_distance(
     const mk_system *system,
     const char *utf8_a,
@@ -236,9 +784,18 @@ MK_API mk_status mk_system_segment_distance(
     double *out
 );
 
-/** As mk_system_segment_distance, with a named weight preset, or NULL for the
- * default. An unknown preset returns MK_ERR_INVALID_ARGUMENT. The presets are
- * listed in docs/guide/c-api.md, Systems. */
+/**
+ * @brief Compute the distance between two graphemes under a named weight preset.
+ *
+ * @param[in]  system       System handle.
+ * @param[in]  utf8_a       First grapheme.
+ * @param[in]  utf8_b       Second grapheme.
+ * @param[in]  node_weights Preset name (see mk_weight_presets()), or `NULL`
+ *                          for the default weights.
+ * @param[out] out          Receives the dissimilarity in `[0, 1]`.
+ * @return Same statuses as mk_system_segment_distance(), plus
+ *         ::MK_ERR_INVALID_ARGUMENT for an unknown preset name.
+ */
 MK_API mk_status mk_system_segment_distance_with_weights(
     const mk_system *system,
     const char *utf8_a,
@@ -247,260 +804,20 @@ MK_API mk_status mk_system_segment_distance_with_weights(
     double *out
 );
 
-/** Hop count between two feature names along the geometry tree.
- *
- * Defined only over features that are points on the tree. Either feature
- * being off the tree returns MK_ERR_NO_TREE_PATH and leaves *out unwritten,
- * even when the two are the same string, so a misspelling is never 0 against
- * itself. Many labels a system returns are off the tree (`bilabial`,
- * `tone-onset-1`).
- *
- * A tree measurement, not a phonological distance: compare segments with
- * mk_system_segment_distance. See docs/guide/c-api.md, Geometry And Unicode. */
-MK_API mk_status mk_feature_distance(
-    const char *feature_a,
-    const char *feature_b,
-    int *out
-);
-
-/** Distance between two caller-provided feature sets, scored against the
- * compiled geometry with no system, registry, or grapheme involved. Both
- * views are borrowed for the call only.
- *
- * `node_weights` names a weight preset, or is NULL for the default. An unknown
- * preset returns MK_ERR_INVALID_ARGUMENT rather than a score.
- *
- * A label the geometry does not know, scored or metadata, returns
- * MK_ERR_UNKNOWN_FEATURE. Labels are privative: a negative value is the
- * opposite label (`voiceless`), never a sign (`-voice`). */
-MK_API mk_status mk_sound_distance(
-    mk_feature_view a,
-    mk_feature_view b,
-    const char *node_weights,
-    double *out
-);
-
-/** Lists the compiled-in weight preset names in table order. Free with
- * mk_string_list_free. */
-MK_API mk_status mk_weight_presets(mk_string_list **out);
-
-/** Whether `node_weights` names a valid weight preset, or is NULL (no
- * preset). Total; "" and "None" are not preset names. */
-MK_API bool mk_weight_preset_valid(const char *node_weights);
-
-/** Normalizes one UTF-8 grapheme to merkmal's NFC form, with its IPA
- * rewrites (U+0067 g to U+0261 ɡ, ɫ to lˠ, ...). *utf8_out is owned; free with
- * mk_string_free.
- *
- * The result is for display and comparison of spellings, not a lookup key: a
- * lookup tries the spelling as written before the rewrites, so that a system
- * listing the written form (PHOIBLE lists ɫ) keeps it, and a system's
- * inventory may list the unrewritten form (g). Pass graphemes to the system
- * functions as written. */
-MK_API mk_status mk_normalize_grapheme(
-    const char *utf8_in,
-    char **utf8_out
-);
-
-/** Orthographic tokenization into an owned list (free with
- * mk_string_list_free): a new token starts at each new base code point unless
- * a tie bar joins it to the previous one. A stress mark (ˈ, ˌ) ends a token and
- * is dropped.
- *
- * Stable and language-neutral, but not phonological segmentation: "tʃa"
- * splits into t, ʃ, a although the descriptive system accepts untied "tʃ".
- * Use mk_system_segment_ipa when tokens must agree with a system's inventory,
- * or supply your own boundaries. See docs/guide/c-api.md, Geometry And Unicode. */
-MK_API mk_status mk_segment_ipa(
-    const char *utf8_in,
-    mk_string_list **out
-);
-
-/** System-aware tokenization into an owned list (free with
- * mk_string_list_free): longest match against the system's inventory and
- * synthesis grammar, so "tʃa" becomes [tʃ, a] and "kpa" becomes [kp, a] where
- * those tokens are recognized.
- *
- * A space in the input is a boundary that no merge crosses, so "t s a" stays
- * [t, s, a]. Only the last token of a merged run may carry marks, so "tʰs" is
- * not the affricate. A modifier letter that can precede a consonant (ⁿ, ʰ, ʲ,
- * ʷ, ˀ) and that ends a vowel token moves to the consonant after it when the
- * system reads both results, so "aⁿda" gives [a, ⁿd, a].
- *
- * Input the system does not recognize is passed through as its orthographic
- * token rather than dropped, so the function is total over its input; check
- * mk_system_is_segment per token if you need a guarantee. Longest match is a
- * policy ("kp" may be /k.p/, "mb" /m.b/), and results depend on the system and
- * its inventory version: record both with any stored tokenization. */
-MK_API mk_status mk_system_segment_ipa(
-    const mk_system *system,
-    const char *utf8_in,
-    mk_string_list **out
-);
-
-/** Rewrites the ASCII digits 0-5 in a UTF-8 string as the superscript Chao
- * digits, so "ma55" becomes "ma⁵⁵"; every other character is copied. No other
- * function does this: in a romanization (Jyutping ji6, Pinyin i1) ASCII digits
- * number tone categories, not pitch levels, so a caller applies it only to
- * text known to write Chao levels in ASCII. Returns an owned string; free with
- * mk_string_free. */
-MK_API mk_status mk_ascii_chao_digits(const char *utf8_in, char **utf8_out);
-
-/** Merges Chao tone tokens into the preceding eligible segment; a tone with no
- * such segment in its word, and the neutral tone `⁰`, are kept as tokens of
- * their own. `segments` is
- * borrowed; *out is a new owned list, freed with mk_string_list_free. */
-MK_API mk_status mk_merge_tone_digits(
-    const mk_string_list *segments,
-    mk_string_list **out
-);
-
-/** mk_segment_ipa followed by mk_merge_tone_digits, into one owned list. */
-MK_API mk_status mk_segment_ipa_merged(
-    const char *utf8_in,
-    mk_string_list **out
-);
-
-/** Inverse of mk_merge_tone_digits: separates a merged segment such as "a¹"
- * into its base grapheme ("a") and its Chao tone token ("¹").
- *
- * On MK_OK both outputs are caller-owned and freed with mk_string_free;
- * *tone_out is NULL when the segment carries no tone, which is not an error.
- * On a refusal or MK_ERR_OOM both are NULL. A token consisting only of tone
- * digits returns MK_ERR_UNKNOWN_GRAPHEME: standalone tone clusters are not
- * segments.
- *
- * The split is orthographic: it cuts at the first Chao digit without reading
- * the run, so "a¹²³⁴" splits with MK_OK though the recognizer rejects it. Use
- * mk_system_is_segment or mk_system_grapheme_features when the content
- * matters. See docs/guide/c-api.md, Geometry And Unicode. */
-MK_API mk_status mk_split_tone(
-    const char *segment,
-    char **base_out,
-    char **tone_out
-);
-
-/** Why a grapheme was refused, for checking transcriptions.
- *
- * `status` is what resolving the grapheme returns: MK_OK when it is fine, and
- * otherwise a refusal such as MK_ERR_UNKNOWN_GRAPHEME, MK_ERR_PARSE,
- * MK_ERR_SOURCE_MARKER or MK_ERR_UNSUPPORTED_MODEL (a tone-bearing grapheme
- * in a system without tone support).
- *
- * `valid_prefix_bytes` is the length in bytes of the longest prefix, cut at a
- * character boundary, that does resolve: 0 when none does and the whole
- * length when nothing is wrong. `offending_offset` is the byte offset just
- * past that prefix, and `offending` holds the UTF-8 character there,
- * NUL-terminated, empty when there is none.
- *
- * Prefixes longer than 256 bytes are not tried, so the cost is bounded for any
- * input; no segment is that long.
- *
- * There is no "nearest valid grapheme". See docs/guide/c-api.md, Diagnosing a
- * refusal.
- */
-typedef struct mk_diagnosis {
-    mk_status status;
-    size_t valid_prefix_bytes;
-    size_t offending_offset;
-    char offending[8];
-} mk_diagnosis;
-
-/** Fills `out`. A refused grapheme is the normal case and is reported in
- * `out->status` with MK_OK returned. NULL arguments return
- * MK_ERR_INVALID_ARGUMENT, and a failed allocation MK_ERR_OOM, which leaves
- * `out` partly filled. */
-MK_API mk_status mk_system_diagnose(
-    const mk_system *system,
-    const char *utf8_grapheme,
-    mk_diagnosis *out
-);
-
-/** The kinds of transformation a reading can apply, as bits of
- * mk_reading.kinds. See docs/guide/c-api.md, How a grapheme was read. */
-typedef enum mk_reading_kind {
-    /** The same symbol written with other code points: canonical decomposition
-     *  or mark order, a ligature, a lookalike letter, an ASCII stand-in. */
-    MK_READING_ENCODING = 1u << 0,
-    /** Another notation of the same segment, by a documented convention: `:`
-     *  for length, Chao tone digits, the macron below for retraction, `tˢ` for
-     *  `ts`. */
-    MK_READING_ALIAS = 1u << 1,
-    /** A decision of this library about what a spelling means: marks read as
-     *  a set, two letters or a tied pair read as one complex segment, a
-     *  doubled letter read as long, an apostrophe before the letter as
-     *  glottalization. */
-    MK_READING_POLICY = 1u << 2,
-    /** Information set aside: a dropped stress mark, the form after a slash,
-     *  and labels of the reading that no dimension of the system compares. */
-    MK_READING_PROJECTION = 1u << 3
-} mk_reading_kind;
-
-/** How a grapheme was read: what was looked up, by which path, and every
- * transformation on the way, classified.
- *
- * `status` is what resolving the grapheme returns, as in mk_diagnosis.
- * `path` is a static string: "inventory" (a row, as written after
- * normalization), "tie-stripped", "affricate-retracted", "vowel-cluster",
- * "diacritics", "complex", "consonant-cluster", "tone", or "none" for a
- * refusal. The three inventory paths are attested rows; the others are
- * synthesized from parts. `read_as` is the spelling that was looked up (owned,
- * NULL when normalization failed). `steps` lists the transformations in order,
- * each as "kind: description" with kind one of "encoding", "alias", "policy",
- * "projection"; `kinds` is the OR of their mk_reading_kind bits. */
-typedef struct mk_reading {
-    mk_status status;
-    unsigned kinds;
-    const char *path;
-    char *read_as;
-    mk_string_list *steps;
-} mk_reading;
-
-/** Fills `out`; release it with mk_reading_clear, on any status. A refused
- * grapheme is reported in `out->status` with MK_OK returned. NULL arguments
- * return MK_ERR_INVALID_ARGUMENT and a failed allocation MK_ERR_OOM. */
-MK_API mk_status mk_system_reading(
-    const mk_system *system,
-    const char *utf8_grapheme,
-    mk_reading *out
-);
-
-/** Frees what mk_system_reading allocated and zeroes the struct. NULL-safe. */
-MK_API void mk_reading_clear(mk_reading *reading);
-
-/** "encoding", "alias", "policy", "projection", or "unknown". */
-MK_API const char *mk_reading_kind_string(mk_reading_kind kind);
-
-/** Whether two segments were comparable at all, and if not, why not. */
-typedef enum mk_comparability {
-    /** They share a tier and dimensions; the score means what it says. */
-    MK_CMP_OK = 0,
-    /** One is a tone and the other a segment. They occupy different tiers, and
-     *  the score is the geometry's declared `tier_policy.cross_tier_cost`
-     *  rather than a measurement; coverage is 0.0. See docs/guide/c-api.md,
-     *  Distance with coverage. */
-    MK_CMP_CROSS_TIER,
-    /** Same tier, but no dimension on which both have a value. A valued
-     *  system's 0.0 here means "nothing to compare", not "identical". */
-    MK_CMP_NO_SHARED_DIMENSION
-} mk_comparability;
-
-/** The stable lowercase label for a comparability code ("ok", "cross-tier",
- * "no-shared-dimension"), in static storage that must not be freed. Total. */
-MK_API const char *mk_comparability_string(mk_comparability why);
-
-/** Distance, with the share of dimensions the comparison actually used.
- *
- * `coverage` is required (NULL returns MK_ERR_INVALID_ARGUMENT); `why` may be
- * NULL. Otherwise the statuses are those of
- * mk_system_segment_distance_with_weights, and on failure *out and *coverage
- * are 0.0.
+/**
+ * @brief Compute segment distance together with coverage and comparability.
  *
  * `*coverage` is the share of the system's declared dimensions that the score
- * compared, in `[0, 1]`. It is relative to the system, not the segment, so a
- * segment compared with itself is below 1.0 when it leaves a dimension unset.
- * A pair that reaches no scored dimension reports 0.0. The library sets
- * no threshold. See docs/guide/c-api.md, Distance with coverage.
+ * compared, in `[0, 1]`. On failure `*out` and `*coverage` are set to `0.0`.
+ *
+ * @param[in]  system       System handle.
+ * @param[in]  utf8_a       First grapheme.
+ * @param[in]  utf8_b       Second grapheme.
+ * @param[in]  node_weights Preset name, or `NULL` for default.
+ * @param[out] out          Receives the dissimilarity in `[0, 1]`.
+ * @param[out] coverage     Required (`NULL` returns ::MK_ERR_INVALID_ARGUMENT).
+ * @param[out] why          Optional (`NULL` allowed). Receives comparability.
+ * @return Same statuses as mk_system_segment_distance_with_weights().
  */
 MK_API mk_status mk_system_segment_distance_ex(
     const mk_system *system,
@@ -512,126 +829,27 @@ MK_API mk_status mk_system_segment_distance_ex(
     mk_comparability *why
 );
 
-/** What a comparison does with a dimension that has a value on one side only.
+/**
+ * @brief Resolve two graphemes and return the full comparison breakdown under
+ *        `options`.
  *
- * A dimension both segments leave without a value is never compared. One with
- * a value on each side is always compared. Between the two, the systems
- * differ, and this choice is a large part of what makes them differ:
+ * With default (`NULL` or zero-initialized) options, `out->distance` matches
+ * mk_system_segment_distance_ex(). On failure `*out` is zeroed.
  *
- * - MK_MISSING_SYSTEM: the system's own rule. A categorical system charges
- *   half the weight of a binary dimension (one pole against neither), the
- *   full weight of a privative one (present against absent) and of a node
- *   group (a label against none); a valued system compares only the
- *   dimensions both segments specify.
- * - MK_MISSING_JOINT: compare only the dimensions both segments specify.
- * - MK_MISSING_HALF: charge half the dimension's weight.
- * - MK_MISSING_FULL: charge its full weight.
- *
- * The policy applies to binary dimensions, privative leaves, node groups and a
- * valued system's features. An ordered scale (vowel height, tone level) that
- * does not apply to one of the two is never compared under any policy: the
- * major class or tone presence already carries that difference. Abstract
- * segments, which keep unknown values open and report bounds, ignore it.
- * See docs/guide/c-api.md, Missing values. */
-typedef enum mk_missing_policy {
-    MK_MISSING_SYSTEM = 0,
-    MK_MISSING_JOINT,
-    MK_MISSING_HALF,
-    MK_MISSING_FULL
-} mk_missing_policy;
-
-/** The stable lowercase label of a policy ("system", "joint", "half",
- * "full"), in static storage. Total: an out-of-range value reads "unknown". */
-MK_API const char *mk_missing_policy_string(mk_missing_policy policy);
-
-/** The policy for a label written as mk_missing_policy_string writes it.
- * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
-MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_policy *out);
-
-/** What a comparison does with a dimension that has a value on one side and,
- * on the other, a cell of one particular kind. It refines mk_missing_policy by
- * the reason the value is absent:
- *
- * - unknown: the value exists but is not recorded (a valued system's `?` and
- *   `.`, or a feature its row does not list);
- * - inapplicable: the dimension does not apply to that segment (a valued
- *   system's `0`; in a categorical system, a dimension one segment leaves
- *   unset, since its rows mark every dimension that applies).
- *
- * MK_CELL_DEFAULT follows `missing`; MK_CELL_SKIP does not compare the
- * dimension; MK_CELL_HALF and MK_CELL_FULL charge half or all of its weight.
- * Two cells of the same kind, or an unknown against an inapplicable one, are
- * never compared. Categorical systems have no unknown cells, so `unknown`
- * changes nothing there. See docs/guide/c-api.md, Missing values. */
-typedef enum mk_cell_policy {
-    MK_CELL_DEFAULT = 0,
-    MK_CELL_SKIP,
-    MK_CELL_HALF,
-    MK_CELL_FULL
-} mk_cell_policy;
-
-/** The stable lowercase label of a cell policy ("default", "skip", "half",
- * "full"), in static storage. Total: an out-of-range value reads "unknown". */
-MK_API const char *mk_cell_policy_string(mk_cell_policy policy);
-
-/** The cell policy for a label written as mk_cell_policy_string writes it.
- * NULL or an unknown label returns MK_ERR_INVALID_ARGUMENT. */
-MK_API mk_status mk_cell_policy_from_string(const char *label, mk_cell_policy *out);
-
-/** How to score. Zero-initialized options (or a NULL pointer) are the defaults:
- * no weight preset, the system's own missing-value rule, and both cell
- * policies following it. `node_weights` is a preset name as for
- * mk_system_segment_distance_with_weights. */
-typedef struct mk_score_options {
-    const char *node_weights;
-    mk_missing_policy missing;
-    mk_cell_policy unknown;
-    mk_cell_policy inapplicable;
-} mk_score_options;
-
-/** A comparison with everything behind its score.
- *
- * `distance` is `numerator / denominator`: the weighted differences over the
- * weight of the dimensions compared (0.0 when nothing was compared). The
- * dimension counts say what the ratio rests on:
- *
- * - `dimensions_declared`: the dimensions the system's scorer can read;
- * - `dimensions_either`: those with a value on at least one side (an ordered
- *   scale that does not apply to one of the two is not counted);
- * - `dimensions_both`: those with a value on both sides;
- * - `dimensions_compared`: those that entered the denominator, which depends
- *   on the missing-value policy.
- *
- * `joint_specification` is `dimensions_both / dimensions_either` (0.0 when
- * neither side specifies anything): how much of what the two segments say is
- * said by both. `coverage` and `why` are what mk_system_segment_distance_ex
- * reports, kept so the two calls agree.
- *
- * `composite` is true when the score combines several feature comparisons
- * (a cluster or diphthong scored part by part, a doubled spelling scored as
- * its long counterpart against a cluster) or comes from an abstract segment
- * or a cross-tier rule. Then the score is not a single ratio: `numerator` and
- * `denominator` are 0.0 and the dimension counts are 0. See
- * docs/guide/c-api.md, Missing values. */
-typedef struct mk_comparison_detail {
-    double distance;
-    double numerator;
-    double denominator;
-    size_t dimensions_declared;
-    size_t dimensions_either;
-    size_t dimensions_both;
-    size_t dimensions_compared;
-    double joint_specification;
-    double coverage;
-    mk_comparability why;
-    bool composite;
-} mk_comparison_detail;
-
-/** Resolves two graphemes and compares them under `options` (NULL for the
- * defaults). The statuses are those of mk_system_segment_distance_ex, plus
- * MK_ERR_INVALID_ARGUMENT for a NULL `out`, an unknown preset or an
- * out-of-range policy; on failure `*out` is zeroed. With default options the
- * distance equals mk_system_segment_distance_ex's. */
+ * @param[in]  system  System handle.
+ * @param[in]  utf8_a  First grapheme.
+ * @param[in]  utf8_b  Second grapheme.
+ * @param[in]  options Scoring options, or `NULL` for defaults.
+ * @param[out] out     Receives the filled ::mk_comparison_detail.
+ * @retval MK_OK                   Comparison computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Required pointer is `NULL`, unknown preset,
+ *                                 or out-of-range policy enum.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME Either grapheme failed to resolve.
+ * @retval MK_ERR_PARSE            Malformed tone sequence.
+ * @retval MK_ERR_SOURCE_MARKER    Source markup token.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Tone in a system without tone support.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_system_segment_compare(
     const mk_system *system,
     const char *utf8_a,
@@ -640,43 +858,98 @@ MK_API mk_status mk_system_segment_compare(
     mk_comparison_detail *out
 );
 
-/** Number of columns a system's feature vectors have. Fixed per system. */
-MK_API mk_status mk_system_vector_width(const mk_system *system, size_t *out);
-
-/** Column names for a system's feature vectors, in order.
+/**
+ * @brief Hop count between two feature names along the geometry tree.
  *
- * The basis differs by system, because the systems do. The columns are exactly
- * the dimensions the system's scorer reads, so graphemes with equal vectors
- * are at distance zero:
- * - a valued system: its own inventory columns;
- * - a system declaring scalar_dimensions: those, then the geometry's ordered
- *   scales (vowel height, backness, ...);
- * - the rest: the geometry's leaves, its ordered scales, then one column per
- *   node-group label, named `Node=label` (`Manner=fricative`).
- * Ask rather than assume. Free with mk_string_list_free.
+ * Defined only over features on the geometry tree. Either feature being off
+ * the tree returns ::MK_ERR_NO_TREE_PATH and leaves `*out` unwritten (even
+ * when both strings are identical, so a misspelling is never 0 against itself).
+ *
+ * @param[in]  feature_a First feature name.
+ * @param[in]  feature_b Second feature name.
+ * @param[out] out       Receives the hop count.
+ * @retval MK_OK                   Distance computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_NO_TREE_PATH     Either feature is not on the geometry tree.
  */
-MK_API mk_status mk_system_vector_labels(const mk_system *system, mk_string_list **out);
+MK_API mk_status mk_feature_distance(
+    const char *feature_a,
+    const char *feature_b,
+    int *out
+);
 
 /**
- * Lists the graphemes of a system's own inventory, in the order the system
- * stores them (UTF-8 byte order for a compiled-in system, file order for a
- * runtime model). Graphemes the resolver would synthesize from a base and
- * diacritics are not included: that set is unbounded. Free with
- * mk_string_list_free.
+ * @brief Score two caller-provided feature sets directly against the compiled
+ *        geometry, without a system or registry.
+ *
+ * Labels are privative (`voiceless`, never `-voice`). Unknown labels return
+ * ::MK_ERR_UNKNOWN_FEATURE rather than being silently ignored.
+ *
+ * @param[in]  a            First borrowed feature view.
+ * @param[in]  b            Second borrowed feature view.
+ * @param[in]  node_weights Preset name, or `NULL` for default.
+ * @param[out] out          Receives the dissimilarity in `[0, 1]`.
+ * @retval MK_OK                   Distance computed.
+ * @retval MK_ERR_INVALID_ARGUMENT `out` is `NULL`, invalid view, or unknown preset.
+ * @retval MK_ERR_UNKNOWN_FEATURE  A label is unknown to the geometry.
+ * @retval MK_ERR_OOM              Allocation failed.
  */
-MK_API mk_status mk_system_inventory(const mk_system *system, mk_string_list **out);
+MK_API mk_status mk_sound_distance(
+    mk_feature_view a,
+    mk_feature_view b,
+    const char *node_weights,
+    double *out
+);
 
-/** Unicode canonical normalization forms for mk_unicode_normalize. */
+/**
+ * @brief List the compiled-in weight preset names in table order.
+ *
+ * @param[out] out Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_weight_presets(mk_string_list **out);
+
+/**
+ * @brief Check whether `node_weights` names a valid weight preset, or is `NULL`
+ *        (default weights).
+ *
+ * @param[in] node_weights Preset name, or `NULL`.
+ * @return `true` if `NULL` or a compiled-in preset name; `false` otherwise
+ *         (`""` and `"None"` return `false`). Total.
+ */
+MK_API bool mk_weight_preset_valid(const char *node_weights);
+
+/** @} */ /* end of mk_scoring */
+
+/**
+ * @defgroup mk_tokenization Normalization, IPA tokenization, and Chao tones
+ * @brief Unicode normalization, IPA rewrites, orthographic and system-aware
+ *        segmentation, and Chao tone helpers.
+ * @{
+ */
+
+/**
+ * @brief Unicode canonical normalization forms for mk_unicode_normalize().
+ */
 typedef enum mk_normalization_form {
-    MK_NFD = 0,
-    MK_NFC = 1
+    MK_NFD = 0, /**< Canonical Decomposition (NFD). */
+    MK_NFC = 1  /**< Canonical Decomposition followed by Canonical Composition (NFC). */
 } mk_normalization_form;
 
 /**
- * Plain Unicode canonical normalization (UAX #15) of a NUL-terminated UTF-8
- * string, at the Unicode version merkmal's tables carry. Unlike
- * mk_normalize_grapheme it applies no IPA rewrites. Malformed bytes pass
- * through unchanged. Returns an owned string; free with mk_string_free.
+ * @brief Plain Unicode canonical normalization (UAX #15) at the Unicode version
+ *        reported by mk_unicode_version(), with no IPA rewrites.
+ *
+ * Malformed UTF-8 bytes pass through unchanged.
+ *
+ * @param[in]  utf8_in  NUL-terminated input string.
+ * @param[in]  form     ::MK_NFD or ::MK_NFC.
+ * @param[out] utf8_out Receives an owned string (free with mk_string_free()).
+ * @retval MK_OK                   Normalized.
+ * @retval MK_ERR_INVALID_ARGUMENT `utf8_in` or `utf8_out` is `NULL`, or invalid `form`.
+ * @retval MK_ERR_OOM              Allocation failed.
  */
 MK_API mk_status mk_unicode_normalize(
     const char *utf8_in,
@@ -684,150 +957,433 @@ MK_API mk_status mk_unicode_normalize(
     char **utf8_out
 );
 
-/** Writes a fixed-width numeric vector for a grapheme.
+/**
+ * @brief Normalize one UTF-8 grapheme to merkmal's NFC form with IPA rewrites
+ *        (`g` -> `ɡ`, `ɫ` -> `lˠ`, etc.).
  *
- * `values` must have room for mk_system_vector_width entries; on
- * MK_ERR_INVALID_ARGUMENT from too small a buffer, or from `values` NULL with
- * `capacity` 0, `*written` reports the width needed, so one failed call is
- * enough to size it. A grapheme that does not
- * resolve returns its refusal status with `*written` 0.
+ * Intended for display and spelling comparison, not as a lookup key: pass
+ * graphemes as written to system functions so attested spellings (such as
+ * PHOIBLE's `ɫ`) are tried before rewrites.
  *
- * Encoding, following `soundvectors` (Rubehn, Nieder, Forkel & List 2024); see
- * docs/guide/c-api.md, Feature vectors:
- *
- * - `+1` the feature is present
- * - `-1` it applies to this kind of segment and is absent
- * - `0` it does not apply (or, in a table that does not distinguish the two,
- *   it does not apply or the source does not say)
- * - `NaN` a valued system's `?`: the value is not known here
- *
- * Ordered scales cannot use `0` for a middle level, since `0` already means "no
- * value". A scale of n levels maps level i to i/n, so scale columns land in
- * (0, 1] and `0` still means the scale does not apply.
- *
- * In a categorical system the segment columns are followed by `components`,
- * the number of parts of a synthesized cluster (0 for a single segment), and
- * three blocks of segment columns, one per part (`c1:...`, `c2:...`,
- * `c3:...`), zero where there is no part. Graphemes with equal vectors are at
- * distance zero, clusters included.
+ * @param[in]  utf8_in  NUL-terminated UTF-8 string.
+ * @param[out] utf8_out Receives an owned string (free with mk_string_free()).
+ * @retval MK_OK                   Normalized.
+ * @retval MK_ERR_INVALID_ARGUMENT `utf8_in` or `utf8_out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
  */
-MK_API mk_status mk_system_feature_vector(
-    const mk_system *system,
-    const char *utf8_grapheme,
-    double *values,
-    size_t capacity,
-    size_t *written
+MK_API mk_status mk_normalize_grapheme(
+    const char *utf8_in,
+    char **utf8_out
 );
 
-/** Abstract segments: feature bundles with no grapheme as identity.
+/**
+ * @brief Orthographic IPA tokenization.
  *
- * A bundle belongs to one system and has one cell per dimension that system's
- * scorer reads: binary columns, ordered scales (`vowel_height`), and, for
- * leaf-scored systems, one cell per node group (`Manner`). A cell holds every
- * value the segment may have. Text form of a cell:
+ * Starts a new token at each new base code point unless a tie bar joins it to
+ * the previous one; stress marks (`ˈ`, `ˌ`) end a token and are dropped.
  *
- *   0  the dimension does not apply      ?  unknown, applies     *  unknown, may not apply
- *   binary   + - (and n, the P-base third value, in valued systems); alternatives a|b
- *   ordinal  a level, a range lo..hi, alternatives a|b
- *   group    a label, alternatives l1|l2 (exactly one of them), or one exact set l1&l2
+ * @param[in]  utf8_in NUL-terminated UTF-8 string.
+ * @param[out] out     Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   Tokenized.
+ * @retval MK_ERR_INVALID_ARGUMENT `utf8_in` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_segment_ipa(
+    const char *utf8_in,
+    mk_string_list **out
+);
+
+/**
+ * @brief System-aware longest-match IPA tokenization.
  *
- * and `|0` adds "may not apply" to anything. A whole bundle is
- * `column=cell;column=cell...`; columns left out are `*`.
+ * Joins adjacent tokens when the system recognizes the merged run (e.g. `tʃa`
+ * -> `[tʃ, a]`), respects spaces as hard boundaries, and moves consonant
+ * prefix modifiers (`ⁿ`, `ʰ`, `ʲ`, `ʷ`, `ˀ`) from a preceding vowel to the
+ * following consonant when both halves resolve (e.g. `aⁿda` -> `[a, ⁿd, a]`).
+ * Unrecognized tokens pass through intact, so the function is total.
  *
- * Identity is the system (record its semantic fingerprint) and the cells,
- * never a grapheme. See docs/method/abstract-segments.md. */
+ * @param[in]  system  System handle.
+ * @param[in]  utf8_in NUL-terminated UTF-8 string.
+ * @param[out] out     Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   Tokenized.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_system_segment_ipa(
+    const mk_system *system,
+    const char *utf8_in,
+    mk_string_list **out
+);
+
+/**
+ * @brief Convert ASCII digits `0`–`5` in a UTF-8 string to superscript Chao
+ *        tone digits (`⁰`–`⁵`); all other characters are copied unchanged.
+ *
+ * Apply only to text known to encode Chao pitch levels in ASCII (not category
+ * numbers such as Pinyin or Jyutping).
+ *
+ * @param[in]  utf8_in  NUL-terminated UTF-8 string.
+ * @param[out] utf8_out Receives an owned string (free with mk_string_free()).
+ * @retval MK_OK                   Converted.
+ * @retval MK_ERR_INVALID_ARGUMENT `utf8_in` or `utf8_out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_ascii_chao_digits(const char *utf8_in, char **utf8_out);
+
+/**
+ * @brief Attach standalone Chao tone tokens to the nearest preceding syllabic
+ *        segment within the same `+`-delimited word.
+ *
+ * Unattached tones and the neutral tone `⁰` remain standalone tokens.
+ *
+ * @param[in]  segments Borrowed input token list.
+ * @param[out] out      Receives a new owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   Merged.
+ * @retval MK_ERR_INVALID_ARGUMENT `segments` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_merge_tone_digits(
+    const mk_string_list *segments,
+    mk_string_list **out
+);
+
+/**
+ * @brief Orthographic tokenization followed by mk_merge_tone_digits().
+ *
+ * @param[in]  utf8_in NUL-terminated UTF-8 string.
+ * @param[out] out     Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   Tokenized and merged.
+ * @retval MK_ERR_INVALID_ARGUMENT `utf8_in` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_segment_ipa_merged(
+    const char *utf8_in,
+    mk_string_list **out
+);
+
+/**
+ * @brief Inverse of mk_merge_tone_digits(): split a segment such as `"a¹³"`
+ *        into its base grapheme (`"a"`) and Chao tone run (`"¹³"`).
+ *
+ * The split is orthographic (cuts at the first Chao digit without validating
+ * the tone grammar). A token consisting solely of tone digits returns
+ * ::MK_ERR_UNKNOWN_GRAPHEME.
+ *
+ * @param[in]  segment  NUL-terminated UTF-8 segment.
+ * @param[out] base_out Receives an owned base string (free with mk_string_free()).
+ * @param[out] tone_out Receives an owned tone string (free with mk_string_free()),
+ *                      or `NULL` when `segment` carries no tone.
+ * @retval MK_OK                   Split completed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME Input is empty or consists only of tone digits.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_split_tone(
+    const char *segment,
+    char **base_out,
+    char **tone_out
+);
+
+/** @} */ /* end of mk_tokenization */
+
+/**
+ * @defgroup mk_bundles Abstract segments (feature bundles)
+ * @brief Partially specified feature bundles with exact Dinkelbach distance
+ *        bounds over all completions.
+ *
+ * A bundle belongs to one `const mk_system *` and has one cell per dimension
+ * the system's scorer reads. Cell grammar:
+ * - `0`: inapplicable; `?`: unknown, applies; `*`: unknown, may not apply
+ * - binary: `+`, `-` (and `n` in P-base), alternatives `a|b`
+ * - ordinal: level, range `lo..hi`, alternatives `a|b`
+ * - group: label, alternatives `l1|l2`, or exact set `l1&l2`
+ * - `|0` adds "may not apply" to any cell.
+ *
+ * Whole bundles serialize as `column=cell;column=cell...`; omitted columns are
+ * `*`. See `docs/method/abstract-segments.md`.
+ * @{
+ */
+
+/** @brief Opaque abstract segment (feature bundle) borrowing an ::mk_system. */
 typedef struct mk_bundle mk_bundle;
 
-/** A bundle against a bundle.
- *
- * `distance`: the system's scorer formula over the dimensions specified on
- * both sides, with its own skip rules; a bundle made from a grapheme scores as
- * that grapheme does. `coverage`: the share of declared dimensions compared, as
- * mk_system_segment_distance_ex reports it. `minimum` and `maximum`: the exact extremes of the
- * distance over every completion of the unspecified cells. */
+/**
+ * @brief Result of comparing two abstract segments.
+ */
 typedef struct mk_bundle_comparison {
-    double distance;
-    double coverage;
-    double minimum;
-    double maximum;
-    mk_comparability why;
+    double distance;      /**< Point distance over dimensions known on both sides. */
+    double coverage;      /**< Share of declared dimensions compared (`[0, 1]`). */
+    double minimum;       /**< Exact lower bound across all valid completions. */
+    double maximum;       /**< Exact upper bound across all valid completions. */
+    mk_comparability why; /**< Comparability status. */
 } mk_bundle_comparison;
 
-/** A bundle with every cell `*`. Free with mk_bundle_free. */
+/**
+ * @brief Create a bundle for `system` with every cell set to `*`.
+ *
+ * @param[in]  system System handle (must outlive the bundle).
+ * @param[out] out    Receives an owned bundle (free with mk_bundle_free()).
+ * @retval MK_OK                   Bundle created.
+ * @retval MK_ERR_INVALID_ARGUMENT `system` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_bundle_new(const mk_system *system, mk_bundle **out);
-/** A fully specified bundle from a grapheme. Clusters the resolver
- *  synthesizes and tones return MK_ERR_UNSUPPORTED_MODEL: neither is one
- *  feature set on the segmental tier. */
-MK_API mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grapheme, mk_bundle **out);
-/** Parses the text form above. An unknown column is MK_ERR_UNKNOWN_FEATURE,
- *  a bad cell MK_ERR_PARSE. */
-MK_API mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out);
-/** An independent copy over the same borrowed system. Free with
- *  mk_bundle_free. */
+
+/**
+ * @brief Create a fully specified bundle from a grapheme.
+ *
+ * Synthesized clusters and tones return ::MK_ERR_UNSUPPORTED_MODEL because
+ * neither is a single segmental feature set.
+ *
+ * @param[in]  system        System handle (must outlive the bundle).
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Receives an owned bundle (free with mk_bundle_free()).
+ * @retval MK_OK                    Bundle created.
+ * @retval MK_ERR_INVALID_ARGUMENT  Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  Grapheme not recognized.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Synthesized cluster or tone.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
+MK_API mk_status mk_bundle_from_grapheme(
+    const mk_system *system,
+    const char *utf8_grapheme,
+    mk_bundle **out
+);
+
+/**
+ * @brief Parse a bundle from its `column=cell;...` text representation.
+ *
+ * @param[in]  system System handle (must outlive the bundle).
+ * @param[in]  text   NUL-terminated bundle text.
+ * @param[out] out    Receives an owned bundle (free with mk_bundle_free()).
+ * @retval MK_OK                   Bundle parsed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
+ * @retval MK_ERR_PARSE            Malformed cell or syntax.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_bundle_from_text(
+    const mk_system *system,
+    const char *text,
+    mk_bundle **out
+);
+
+/**
+ * @brief Clone a bundle over the same borrowed system.
+ *
+ * @param[in]  bundle Source bundle.
+ * @param[out] out    Receives an owned copy (free with mk_bundle_free()).
+ * @retval MK_OK                   Copied.
+ * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_bundle_copy(const mk_bundle *bundle, mk_bundle **out);
-/** Tolerates NULL. Free every bundle before the registry its system is in. */
+
+/**
+ * @brief Free a bundle.
+ *
+ * Free every bundle before the ::mk_registry that owns its system.
+ *
+ * @param[in] bundle Bundle to free, or `NULL` (no-op).
+ */
 MK_API void mk_bundle_free(mk_bundle *bundle);
-/** Canonical text, every column in order. Owned; free with mk_string_free. */
+
+/**
+ * @brief Serialize a bundle to canonical text (`column=cell;...` in column order).
+ *
+ * @param[in]  bundle Bundle to format.
+ * @param[out] out    Receives an owned string (free with mk_string_free()).
+ * @retval MK_OK                   Formatted.
+ * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out);
+
+/**
+ * @brief Return the number of columns (dimensions) in a bundle.
+ *
+ * @param[in]  bundle Bundle handle.
+ * @param[out] out    Receives the column count.
+ * @retval MK_OK                   Success.
+ * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`.
+ */
 MK_API mk_status mk_bundle_column_count(const mk_bundle *bundle, size_t *out);
-/** Borrowed; valid as long as the registry. An index at or past
- * mk_bundle_column_count returns MK_ERR_INVALID_ARGUMENT. */
-MK_API mk_status mk_bundle_column_name(const mk_bundle *bundle, size_t index, const char **out);
-/** The values a column can take, in order. */
-MK_API mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, mk_string_list **out);
-/** Replaces one cell, written in the cell grammar of docs/method/abstract-segments.md.
- *  An unknown column is MK_ERR_UNKNOWN_FEATURE and a cell that does not parse
- *  is MK_ERR_PARSE; on any failure the bundle is unchanged. */
-MK_API mk_status mk_bundle_set(mk_bundle *bundle, const char *column, const char *cell);
-/** Owned canonical text of one cell; free with mk_string_free. */
-MK_API mk_status mk_bundle_get(const mk_bundle *bundle, const char *column, char **cell_out);
-/** Both bundles must belong to the same system object. */
+
+/**
+ * @brief Return the name of column `index` in a bundle.
+ *
+ * @param[in]  bundle Bundle handle.
+ * @param[in]  index  Zero-based column index (`< mk_bundle_column_count()`).
+ * @param[out] out    Receives a borrowed string valid as long as the registry.
+ * @retval MK_OK                   Success.
+ * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`, or `index` out of range.
+ */
+MK_API mk_status mk_bundle_column_name(
+    const mk_bundle *bundle,
+    size_t index,
+    const char **out
+);
+
+/**
+ * @brief Return the ordered domain of values a column can take.
+ *
+ * @param[in]  bundle Bundle handle.
+ * @param[in]  column Exact column name.
+ * @param[out] out    Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_bundle_column_values(
+    const mk_bundle *bundle,
+    const char *column,
+    mk_string_list **out
+);
+
+/**
+ * @brief Replace one cell in a bundle.
+ *
+ * On any failure the bundle is unchanged. Caller must synchronize concurrent
+ * mutations.
+ *
+ * @param[in,out] bundle Bundle to modify.
+ * @param[in]     column Exact column name.
+ * @param[in]     cell   Cell expression in the bundle cell grammar.
+ * @retval MK_OK                   Cell updated.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
+ * @retval MK_ERR_PARSE            Malformed cell expression.
+ */
+MK_API mk_status mk_bundle_set(
+    mk_bundle *bundle,
+    const char *column,
+    const char *cell
+);
+
+/**
+ * @brief Read the canonical text of one cell in a bundle.
+ *
+ * @param[in]  bundle   Bundle handle.
+ * @param[in]  column   Exact column name.
+ * @param[out] cell_out Receives an owned string (free with mk_string_free()).
+ * @retval MK_OK                   Cell formatted.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_bundle_get(
+    const mk_bundle *bundle,
+    const char *column,
+    char **cell_out
+);
+
+/**
+ * @brief Compare two bundles belonging to the same system object.
+ *
+ * @param[in]  a            First bundle.
+ * @param[in]  b            Second bundle (must share `a`'s system pointer).
+ * @param[in]  node_weights Weight preset name, or `NULL` for default.
+ * @param[out] out          Receives the point score, coverage, and exact bounds.
+ * @retval MK_OK                   Comparison computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any required pointer is `NULL`, bundles belong
+ *                                 to different systems, or unknown preset.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_bundle_compare(
     const mk_bundle *a,
     const mk_bundle *b,
     const char *node_weights,
     mk_bundle_comparison *out
 );
-/** Whether the grapheme is one of the bundle's completions. */
-MK_API mk_status mk_bundle_compatible(const mk_bundle *bundle, const char *utf8_grapheme, bool *out);
-/** The system's graphemes compatible with the bundle, nearest first (ties by
- *  grapheme). For display: the ranking never decides identity. */
+
+/**
+ * @brief Test whether a grapheme is one of a bundle's completions.
+ *
+ * @param[in]  bundle        Bundle handle.
+ * @param[in]  utf8_grapheme NUL-terminated UTF-8 grapheme.
+ * @param[out] out           Receives `true` if compatible, `false` otherwise.
+ * @retval MK_OK                    Check completed.
+ * @retval MK_ERR_INVALID_ARGUMENT  Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  Grapheme not recognized.
+ * @retval MK_ERR_UNSUPPORTED_MODEL Synthesized cluster or tone.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
+MK_API mk_status mk_bundle_compatible(
+    const mk_bundle *bundle,
+    const char *utf8_grapheme,
+    bool *out
+);
+
+/**
+ * @brief List the system's inventory graphemes compatible with a bundle,
+ *        nearest first (ties broken by grapheme).
+ *
+ * Intended for display; the ranking never defines bundle identity.
+ *
+ * @param[in]  bundle       Bundle handle.
+ * @param[in]  node_weights Weight preset name, or `NULL` for default.
+ * @param[out] out          Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`, or unknown preset.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_bundle_compatible_graphemes(
     const mk_bundle *bundle,
     const char *node_weights,
     mk_string_list **out
 );
 
-/** A finite set of candidate segments: what a reconstruction, a
- * transcription with alternatives, or an archiphoneme such as Bantu *N- may
- * stand for, given as the segments themselves.
+/** @} */ /* end of mk_bundles */
+
+/**
+ * @defgroup mk_candidates Candidate sets
+ * @brief Finite sets of candidate segments (e.g. reconstructions or
+ *        archiphonemes) with exact min/max/mean distances over the listed
+ *        segments.
+ * @{
+ */
+
+/**
+ * @brief Opaque finite set of candidate segments borrowing an ::mk_system.
  *
- * Where an abstract segment (mk_bundle) keeps an unknown value open and bounds
- * the distance over every completion of it, a candidate set bounds it over the
- * listed segments only, so its bounds are exact for that list and never wider
- * than those of the abstract segment covering it. See docs/guide/c-api.md,
- * Candidate sets. */
+ * Free every candidate set before the ::mk_registry that owns its system.
+ * See `docs/guide/c-api.md`, Candidate sets.
+ */
 typedef struct mk_candidates mk_candidates;
 
-/** The distance of a segment, or of every pair of two candidate sets, over the
- * candidates: the least, the greatest and the mean (unweighted) distance, the
- * indexes of the candidates (in `a`, and in `b` for two sets) that reach the
- * least and the greatest, first on a tie, and the number of pairs. */
+/**
+ * @brief Exact bounds and mean distance over a candidate set (or pair of sets).
+ */
 typedef struct mk_candidate_comparison {
-    double minimum;
-    double maximum;
-    double mean;
-    size_t argmin_a;
-    size_t argmin_b;
-    size_t argmax_a;
-    size_t argmax_b;
-    size_t pairs;
+    double minimum;  /**< Minimum distance across all pairs. */
+    double maximum;  /**< Maximum distance across all pairs. */
+    double mean;     /**< Unweighted arithmetic mean across all pairs. */
+    size_t argmin_a; /**< Index in `a` reaching @ref minimum (first on tie). */
+    size_t argmin_b; /**< Index in `b` reaching @ref minimum (`0` for single segment). */
+    size_t argmax_a; /**< Index in `a` reaching @ref maximum (first on tie). */
+    size_t argmax_b; /**< Index in `b` reaching @ref maximum (`0` for single segment). */
+    size_t pairs;    /**< Total number of pairs evaluated. */
 } mk_candidate_comparison;
 
-/** Builds a set of `count` (at least one) graphemes of `system`, copied. Every
- * grapheme must resolve: the first that does not returns its status (such as
- * MK_ERR_UNKNOWN_GRAPHEME) with its index in `*failed_index` when that is not
- * NULL. A repeated candidate is kept once. Free with mk_candidates_free. */
+/**
+ * @brief Build a candidate set from `count` (at least one) graphemes of `system`.
+ *
+ * Strings are copied; duplicate candidates are kept once. Free with
+ * mk_candidates_free() before freeing `system`'s registry.
+ *
+ * @param[in]  system         System handle (must outlive the candidate set).
+ * @param[in]  utf8_graphemes Array of `count` NUL-terminated UTF-8 graphemes.
+ * @param[in]  count          Number of elements in `utf8_graphemes` (`>= 1`).
+ * @param[out] out            Receives an owned candidate set.
+ * @param[out] failed_index   Optional (`NULL` allowed). On a grapheme error,
+ *                            receives the index of the first failing entry.
+ * @retval MK_OK                   Candidate set created.
+ * @retval MK_ERR_INVALID_ARGUMENT `system`, `utf8_graphemes`, or `out` is `NULL`,
+ *                                 or `count == 0`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME A candidate failed to resolve.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_candidates_new(
     const mk_system *system,
     const char *const *utf8_graphemes,
@@ -835,15 +1391,46 @@ MK_API mk_status mk_candidates_new(
     mk_candidates **out,
     size_t *failed_index
 );
+
+/**
+ * @brief Free a candidate set. Tolerates `NULL`.
+ *
+ * @param[in] candidates Candidate set to free, or `NULL` (no-op).
+ */
 MK_API void mk_candidates_free(mk_candidates *candidates);
-/** The number of distinct candidates, and candidate `index` (NULL past the
- *  end); the string is owned by the set. */
+
+/**
+ * @brief Return the number of distinct candidates, or `0` for `NULL`.
+ *
+ * @param[in] candidates Candidate set handle, or `NULL`.
+ * @return Number of distinct candidates.
+ */
 MK_API size_t mk_candidates_size(const mk_candidates *candidates);
+
+/**
+ * @brief Return candidate `index`, or `NULL` if `candidates` is `NULL` or
+ *        `index` is out of range.
+ *
+ * @param[in] candidates Candidate set handle, or `NULL`.
+ * @param[in] index      Zero-based candidate index.
+ * @return Borrowed string valid until mk_candidates_free(), or `NULL`.
+ */
 MK_API const char *mk_candidates_get(const mk_candidates *candidates, size_t index);
 
-/** Compares every candidate with `utf8_segment`, under `options` (NULL for
- * the defaults), as mk_system_segment_compare does. `argmin_b` and `argmax_b`
- * are 0. */
+/**
+ * @brief Compare every candidate in `candidates` with `utf8_segment`.
+ *
+ * Sets `out->argmin_b` and `out->argmax_b` to `0`.
+ *
+ * @param[in]  candidates   Candidate set handle.
+ * @param[in]  utf8_segment NUL-terminated UTF-8 target grapheme.
+ * @param[in]  options      Scoring options, or `NULL` for defaults.
+ * @param[out] out          Receives the comparison summary.
+ * @retval MK_OK                   Comparison computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Invalid arguments or options.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME `utf8_segment` failed to resolve.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_candidates_compare_segment(
     const mk_candidates *candidates,
     const char *utf8_segment,
@@ -851,8 +1438,20 @@ MK_API mk_status mk_candidates_compare_segment(
     mk_candidate_comparison *out
 );
 
-/** Compares every candidate of `a` with every candidate of `b`. The two sets
- * must belong to one system (MK_ERR_INVALID_ARGUMENT otherwise). */
+/**
+ * @brief Compare every candidate of `a` with every candidate of `b`.
+ *
+ * Both sets must belong to the same system object.
+ *
+ * @param[in]  a       First candidate set.
+ * @param[in]  b       Second candidate set (same system as `a`).
+ * @param[in]  options Scoring options, or `NULL` for defaults.
+ * @param[out] out     Receives the comparison summary.
+ * @retval MK_OK                   Comparison computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Required pointer is `NULL`, sets belong to
+ *                                 different systems, or invalid options.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_candidates_compare(
     const mk_candidates *a,
     const mk_candidates *b,
@@ -860,37 +1459,56 @@ MK_API mk_status mk_candidates_compare(
     mk_candidate_comparison *out
 );
 
-/** Natural classes of an inventory, for inventory-relative similarity.
+/** @} */ /* end of mk_candidates */
+
+/**
+ * @defgroup mk_natural_classes Natural classes and inventory-relative similarity
+ * @brief Formal-concept natural classes of a segment inventory and
+ *        Frisch–Pierrehumbert–Broe (2004) natural-class similarity.
+ * @{
+ */
+
+/**
+ * @brief Opaque natural-class lattice of a finite segment inventory.
  *
- * Each segment of the inventory is read as a fully specified abstract segment
- * of `system` (mk_bundle_from_grapheme), and each value it specifies is an
- * atom: a binary pole (`+` or `-`; not P-base's third value), an ordinal
- * level (`vowel_height=close`), or a label of a node group
- * (`Manner=fricative`). A cell that does not apply or is unknown names no
- * atom. The natural classes are the distinct non-empty subsets of the
- * inventory that a conjunction of one or more atoms picks out. Unlike
- * segment distances, they depend on the inventory: adding a segment can split
- * or create classes and change every similarity.
- *
- * The similarity of two segments is that of Frisch, Pierrehumbert and Broe
- * (2004): the number of classes containing both, over the number containing
- * both or exactly one. It is 1 for a segment with itself and for segments
- * the system does not distinguish. See docs/guide/c-api.md, Natural classes.
+ * Each segment is read as a fully specified bundle; natural classes are the
+ * distinct non-empty subsets picked out by a conjunction of one or more
+ * feature atoms. Free before the ::mk_registry that owns its system.
+ * See `docs/guide/c-api.md`, Natural classes.
  */
 typedef struct mk_natural_classes mk_natural_classes;
 
+/**
+ * @brief Frisch, Pierrehumbert, and Broe (2004) natural-class similarity
+ *        between two segments of an inventory.
+ */
 typedef struct mk_natural_class_similarity {
-    double similarity;
-    size_t shared;
-    size_t only_a;
-    size_t only_b;
+    double similarity; /**< `shared / (shared + only_a + only_b)` (`1.0` when identical). */
+    size_t shared;     /**< Natural classes containing both segments. */
+    size_t only_a;     /**< Natural classes containing `a` but not `b`. */
+    size_t only_b;     /**< Natural classes containing `b` but not `a`. */
 } mk_natural_class_similarity;
 
-/** Builds the natural classes of `count` (at least one) graphemes of
- * `system`; a repeated grapheme is kept once. A grapheme that is not a single
- * segment (a cluster, a tone, a refusal) returns its status with its index in
- * `*failed_index` when that is not NULL. More than 2^20 classes returns
- * MK_ERR_UNSUPPORTED_MODEL. Free with mk_natural_classes_free. */
+/**
+ * @brief Compute the natural classes of `count` (at least one) graphemes of
+ *        `system`.
+ *
+ * Duplicate graphemes are kept once. Free with mk_natural_classes_free()
+ * before freeing `system`'s registry.
+ *
+ * @param[in]  system         System handle (must outlive the returned object).
+ * @param[in]  utf8_graphemes Array of `count` NUL-terminated UTF-8 graphemes.
+ * @param[in]  count          Number of elements in `utf8_graphemes` (`>= 1`).
+ * @param[out] out            Receives an owned ::mk_natural_classes object.
+ * @param[out] failed_index   Optional (`NULL` allowed). On a grapheme error,
+ *                            receives the index of the first failing entry.
+ * @retval MK_OK                    Natural classes built.
+ * @retval MK_ERR_INVALID_ARGUMENT  Invalid arguments or `count == 0`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  A grapheme failed to resolve.
+ * @retval MK_ERR_UNSUPPORTED_MODEL A grapheme is a cluster/tone, or the
+ *                                  inventory exceeds @f$2^{20}@f$ classes.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
 MK_API mk_status mk_natural_classes_new(
     const mk_system *system,
     const char *const *utf8_graphemes,
@@ -898,29 +1516,83 @@ MK_API mk_status mk_natural_classes_new(
     mk_natural_classes **out,
     size_t *failed_index
 );
+
+/**
+ * @brief Free a natural-classes object. Tolerates `NULL`.
+ *
+ * @param[in] classes Object to free, or `NULL` (no-op).
+ */
 MK_API void mk_natural_classes_free(mk_natural_classes *classes);
-/** The number of distinct segments, and segment `index` (NULL past the end;
- *  owned by the object). */
+
+/**
+ * @brief Return the number of distinct inventory segments, or `0` for `NULL`.
+ *
+ * @param[in] classes Natural-classes handle, or `NULL`.
+ * @return Segment count.
+ */
 MK_API size_t mk_natural_classes_segment_count(const mk_natural_classes *classes);
+
+/**
+ * @brief Return inventory segment `index`, or `NULL` if out of range.
+ *
+ * @param[in] classes Natural-classes handle, or `NULL`.
+ * @param[in] index   Zero-based segment index.
+ * @return Borrowed string valid until mk_natural_classes_free(), or `NULL`.
+ */
 MK_API const char *mk_natural_classes_segment(const mk_natural_classes *classes, size_t index);
-/** The number of natural classes. */
+
+/**
+ * @brief Return the total number of natural classes, or `0` for `NULL`.
+ *
+ * @param[in] classes Natural-classes handle, or `NULL`.
+ * @return Natural-class count.
+ */
 MK_API size_t mk_natural_classes_count(const mk_natural_classes *classes);
-/** The members of class `class_index`, in inventory order. Free with
- *  mk_string_list_free. */
+
+/**
+ * @brief Return the member segments of class `class_index`, in inventory order.
+ *
+ * @param[in]  classes     Natural-classes handle.
+ * @param[in]  class_index Zero-based class index (`< mk_natural_classes_count()`).
+ * @param[out] out         Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `classes` or `out` is `NULL`, or index out of range.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_natural_classes_members(
     const mk_natural_classes *classes,
     size_t class_index,
     mk_string_list **out
 );
-/** The atoms all members of class `class_index` share, as `column=value`.
- *  Free with mk_string_list_free. */
+
+/**
+ * @brief Return the feature atoms shared by all members of class `class_index`,
+ *        formatted as `column=value`.
+ *
+ * @param[in]  classes     Natural-classes handle.
+ * @param[in]  class_index Zero-based class index (`< mk_natural_classes_count()`).
+ * @param[out] out         Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `classes` or `out` is `NULL`, or index out of range.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_natural_classes_features(
     const mk_natural_classes *classes,
     size_t class_index,
     mk_string_list **out
 );
-/** The similarity of two segments of the inventory. A grapheme not in it
- *  returns MK_ERR_UNKNOWN_GRAPHEME. */
+
+/**
+ * @brief Compute the natural-class similarity of two segments in the inventory.
+ *
+ * @param[in]  classes Natural-classes handle.
+ * @param[in]  utf8_a  First segment (must be in the inventory).
+ * @param[in]  utf8_b  Second segment (must be in the inventory).
+ * @param[out] out     Receives the similarity and class counts.
+ * @retval MK_OK                   Similarity computed.
+ * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME Either segment is not in the inventory.
+ */
 MK_API mk_status mk_natural_classes_similarity(
     const mk_natural_classes *classes,
     const char *utf8_a,
@@ -928,23 +1600,64 @@ MK_API mk_status mk_natural_classes_similarity(
     mk_natural_class_similarity *out
 );
 
-/** Creates an owned list holding copies of `count` caller-provided strings;
- * the caller keeps `items`. Free with mk_string_list_free. */
+/** @} */ /* end of mk_natural_classes */
+
+/**
+ * @defgroup mk_memory String lists and memory management
+ * @brief Owned string lists and string deallocation.
+ * @{
+ */
+
+/**
+ * @brief Create an owned string list copying `count` caller-provided strings.
+ *
+ * @param[in]  items Array of `count` NUL-terminated UTF-8 strings (`NULL`
+ *                   allowed only when `count` is 0).
+ * @param[in]  count Number of strings to copy.
+ * @param[out] out   Receives an owned list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `out` is `NULL`, or `items` is `NULL` with `count > 0`.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
 MK_API mk_status mk_string_list_new(
     const char *const *items,
     size_t count,
     mk_string_list **out
 );
-/** Returns the number of items in a list, or zero for NULL. */
+
+/**
+ * @brief Return the number of items in a string list, or `0` for `NULL`.
+ *
+ * @param[in] list String list handle, or `NULL`.
+ * @return Item count.
+ */
 MK_API size_t mk_string_list_size(const mk_string_list *list);
-/** A borrowed item, valid until the list is freed, or NULL for a NULL list
- * or an index at or past the size. */
+
+/**
+ * @brief Return borrowed item `index`, or `NULL` if `list` is `NULL` or
+ *        `index` is out of range.
+ *
+ * @param[in] list  String list handle, or `NULL`.
+ * @param[in] index Zero-based item index.
+ * @return Borrowed string valid until mk_string_list_free(), or `NULL`.
+ */
 MK_API const char *mk_string_list_get(const mk_string_list *list, size_t index);
-/** Frees a string list and all its strings. Tolerates NULL. */
+
+/**
+ * @brief Free a string list and all of its strings. Tolerates `NULL`.
+ *
+ * @param[in] list String list to free, or `NULL` (no-op).
+ */
 MK_API void mk_string_list_free(mk_string_list *list);
 
-/** Frees a string the library allocated. Tolerates NULL. */
+/**
+ * @brief Free a single string allocated by the library. Tolerates `NULL`.
+ *
+ * @param[in] s Owned string to free, or `NULL` (no-op).
+ */
 MK_API void mk_string_free(char *s);
+
+/** @} */ /* end of mk_memory */
 
 #ifdef __cplusplus
 }
