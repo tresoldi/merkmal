@@ -27,7 +27,7 @@ macOS, Rtools on Windows, `gcc` or `clang` on Linux).
 
 ## Built-in feature systems
 
-Every segment function takes `system` (default `"distinctive"`) and `registry`
+Every segment function takes `system` (default `"descriptive"`) and `registry`
 (default `NULL`, the shared built-in registry):
 
 | System | Kind | Basis | Source |
@@ -46,12 +46,16 @@ Every segment function takes `system` (default `"distinctive"`) and `registry`
 | `list_systems(registry = NULL)` | Character vector of system names |
 | `system_kind(system, registry)` | `"categorical"` or `"valued"` |
 | `system_inventory(system, registry)` | Character vector of graphemes listed in `system`'s base table |
+| `weight_presets()` | Character vector of compiled-in `node_weights` preset names |
 | `is_segment(x, system, registry)` | Logical vector (`NA` for `NA_character_`) |
 | `get_features(x, system, registry)` | Named list of sorted character vectors (`NULL` with warning when refused) |
 | `diagnose(x, system, registry)` | Data frame: `grapheme`, `status`, `ok`, `valid_prefix`, `offset`, `offending` |
-| `distance(a, b, system, node_weights, registry)` | Numeric vector of dissimilarities in `[0, 1]` (recycled over `a`, `b`) |
+| `reading(x, system, registry)` | Data frame: `grapheme`, `status`, `ok`, `path`, `read_as`, list columns `kinds`, `steps` |
+| `distance(a, b, system, node_weights, registry, missing, unknown, inapplicable)` | Numeric vector of dissimilarities in `[0, 1]` (recycled over `a`, `b`) |
 | `distance_with_coverage(a, b, ...)` | Data frame: `a`, `b`, `distance`, `coverage`, `comparability` |
-| `distance_matrix(x, system, node_weights, registry)` | Symmetric numeric matrix with `dimnames` `list(x, x)` |
+| `compare(a, b, ...)` | Data frame: `distance`, `numerator`, `denominator`, dimension counts, `joint_specification`, `coverage`, `comparability`, `composite` |
+| `fixed_space_distance(a, b, system, registry)` | Numeric vector of mean absolute differences between feature vectors |
+| `distance_matrix(x, system, node_weights, registry, missing, unknown, inapplicable)` | Symmetric numeric matrix with `dimnames` `list(x, x)` |
 | `feature_vectors(x, system, registry)` | Numeric matrix (`nrow = length(x)`), columns named by `vector_labels()` |
 | `vector_labels(system, registry)` | Character vector of column names for `feature_vectors()` |
 | `feature_distance(a, b)` | Integer vector of edge counts in the geometry tree (`NA` if off-tree) |
@@ -62,7 +66,10 @@ Every segment function takes `system` (default `"distinctive"`) and `registry`
 | `split_tone(x)` | Data frame: `segment`, `base`, `tone` (`NA` when untoned) |
 | `ascii_chao_digits(x)` | Rewrites ASCII `0`–`5` to superscript Chao digits (`"ma55"` -> `"ma⁵⁵"`) |
 | `mk_registry()`, `add_model(registry, text)` | Custom registry accepting `@type categorical` and `@type valued` models |
-| `abstract_segment()`, `abstract_segment_from_grapheme()`, `with_cells()`, `cells()`, `segment_columns()`, `column_values()`, `compare_abstract()`, `is_compatible()`, `compatible_graphemes()` | Underspecified / reconstructed feature bundles and exact `[minimum, maximum]` intervals |
+| `abstract_segment()`, `abstract_segment_from_grapheme()`, `abstract_segment_covering()`, `with_cells()`, `cells()`, `segment_columns()`, `column_values()`, `compare_abstract()`, `is_compatible()`, `compatible_graphemes()` | Underspecified / reconstructed feature bundles and exact `[minimum, maximum]` intervals |
+| `compare_candidates(candidates, other, ...)` | Exact `[minimum, maximum]` and mean distance over an explicit finite candidate set |
+| `natural_classes(inventory, system, registry)` | Formal-concept natural classes and Frisch–Pierrehumbert–Broe (2004) similarity matrix |
+| `matching()`, `shared_features()`, `minimal_matrix()` | Feature-based inventory queries, shared specifications, and minimal distinguishing matrices |
 | `system_fingerprint()`, `operation_fingerprint()` | `list(payload = ..., digest = ...)` for reproducible provenance |
 | `build_info()` | Named list: `version`, `data_profile`, `unicode_version` |
 

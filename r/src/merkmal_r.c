@@ -163,6 +163,16 @@ SEXP r_mk_registry_add_model(SEXP reg, SEXP text)
     return R_NilValue;
 }
 
+SEXP r_mk_weight_presets(void)
+{
+    mk_string_list *list = NULL;
+    mk_status status = mk_weight_presets(&list);
+    if (status != MK_OK) {
+        fail_status(status, "weight presets");
+    }
+    return take_list(list);
+}
+
 SEXP r_mk_list_systems(SEXP reg)
 {
     mk_string_list *list = NULL;

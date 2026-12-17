@@ -4,6 +4,7 @@
 \alias{distance}
 \alias{distance_with_coverage}
 \alias{compare}
+\alias{fixed_space_distance}
 \alias{distance_matrix}
 \title{Distances between segments}
 \usage{
@@ -39,6 +40,8 @@ compare(
   unknown = NULL,
   inapplicable = NULL
 )
+
+fixed_space_distance(a, b, system = "descriptive", registry = NULL)
 
 distance_matrix(
   x,
@@ -78,9 +81,10 @@ cells of the same kind are never compared.}
 \item{x}{A character vector of graphemes.}
 }
 \value{
-\code{distance()} a numeric vector; \code{distance_with_coverage()} a data
-frame; \code{distance_matrix()} a symmetric matrix named by the segments. A
-pair with a segment the system cannot read is \code{NA}, with a warning.
+\code{distance()} and \code{fixed_space_distance()} a numeric vector;
+\code{distance_with_coverage()} and \code{compare()} a data frame;
+\code{distance_matrix()} a symmetric matrix named by the segments. A pair with
+a segment the system cannot read is \code{NA}, with a warning.
 }
 \description{
 \code{distance()} scores pairs of segments in a feature system, as a number in

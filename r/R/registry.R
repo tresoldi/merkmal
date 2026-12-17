@@ -1,8 +1,8 @@
 #' Registries of feature systems
 #'
-#' A registry holds the built-in feature systems and any categorical models
-#' added at run time. Functions that take a `registry` use a shared built-in
-#' registry when it is `NULL`, so most code never creates one.
+#' A registry holds the built-in feature systems and any categorical or valued
+#' models added at run time. Functions that take a `registry` use a shared
+#' built-in registry when it is `NULL`, so most code never creates one.
 #'
 #' A model is given in merkmal's line-oriented text format: a header naming
 #' the model, then one `grapheme` row per segment with its feature labels. A
@@ -81,4 +81,10 @@ system_kind <- function(system = "descriptive", registry = NULL) {
 #' @export
 system_inventory <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_inventory, .registry_ptr(registry), system)
+}
+
+#' @rdname list_systems
+#' @export
+weight_presets <- function() {
+  .Call(r_mk_weight_presets)
 }

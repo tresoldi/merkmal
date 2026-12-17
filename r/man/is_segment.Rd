@@ -26,7 +26,7 @@ systems.}
 \value{
 \code{is_segment()} a logical vector; \code{get_features()} a named list of
 character vectors (\code{NULL} for a refused grapheme, with a warning);
-\code{diagnose()} a data frame with one row per grapheme.
+\code{diagnose()} and \code{reading()} data frames with one row per grapheme.
 }
 \description{
 \code{is_segment()} says whether a system reads each grapheme. \code{get_features()}
@@ -51,8 +51,8 @@ transformation as \code{"kind: description"}) and \code{kinds} (those that occur
 \code{"encoding"}, \code{"alias"}, \code{"policy"}, \code{"projection"}).
 }
 \examples{
-is_segment(c("tʰ", "pʰ1", "<?>"))
-get_features("tʰ")
-diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>"))
-reading(c("ʧ", "tˢ", "’w"))
+is_segment(c("t\u02b0", "p\u02b01", "<?>"))
+get_features("t\u02b0")
+diagnose(c("t\u02b0", "p\u02b01", "\u0251\u0320\u0320", "<?>"))
+reading(c("\u02a7", "t\u02e2", "\u2019w"))
 }

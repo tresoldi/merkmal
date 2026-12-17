@@ -3,6 +3,7 @@
 \name{abstract_segment}
 \alias{abstract_segment}
 \alias{abstract_segment_from_grapheme}
+\alias{abstract_segment_covering}
 \alias{segment_columns}
 \alias{column_values}
 \alias{cells}
@@ -16,6 +17,12 @@ abstract_segment(text = "", system = "descriptive", registry = NULL)
 
 abstract_segment_from_grapheme(
   grapheme,
+  system = "descriptive",
+  registry = NULL
+)
+
+abstract_segment_covering(
+  graphemes,
   system = "descriptive",
   registry = NULL
 )
@@ -44,6 +51,8 @@ systems.}
 
 \item{grapheme}{A grapheme, for a fully specified bundle.}
 
+\item{graphemes}{A non-empty character vector of graphemes to cover.}
+
 \item{segment, a, b}{Abstract segments.}
 
 \item{column}{A column name, from \code{segment_columns()}.}
@@ -59,9 +68,9 @@ syntactic, such as \code{`vowel_height` = "2..3"}.}
 \item{x}{A character vector of graphemes.}
 }
 \value{
-\code{abstract_segment()}, \code{abstract_segment_from_grapheme()} and
-\code{with_cells()} an abstract segment; \code{segment_columns()} and
-\code{column_values()} character vectors; \code{cells()} a named character vector;
+\code{abstract_segment()}, \code{abstract_segment_from_grapheme()},
+\code{abstract_segment_covering()} and \code{with_cells()} an abstract segment;
+\code{segment_columns()} and \code{column_values()} character vectors; \code{cells()} a
 \code{compare_abstract()} a list with \code{distance}, \code{coverage}, \code{minimum},
 \code{maximum} and \code{comparability}; \code{is_compatible()} a logical vector;
 \code{compatible_graphemes()} the system's graphemes compatible with the

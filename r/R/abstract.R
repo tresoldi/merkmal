@@ -18,15 +18,17 @@
 #' @param column A column name, from `segment_columns()`.
 #' @param ... Cells to replace, as `column = "cell"`; quote names that are not
 #'   syntactic, such as `` `vowel_height` = "2..3" ``.
+#' @param graphemes A non-empty character vector of graphemes to cover.
 #' @param x A character vector of graphemes.
 #' @inheritParams distance
-#' @return `abstract_segment()`, `abstract_segment_from_grapheme()` and
-#'   `with_cells()` an abstract segment; `segment_columns()` and
-#'   `column_values()` character vectors; `cells()` a named character vector;
-#'   `compare_abstract()` a list with `distance`, `coverage`, `minimum`,
-#'   `maximum` and `comparability`; `is_compatible()` a logical vector;
-#'   `compatible_graphemes()` the system's graphemes compatible with the
-#'   segment, nearest first (for display; the order never decides identity).
+#' @return `abstract_segment()`, `abstract_segment_from_grapheme()`,
+#'   `abstract_segment_covering()` and `with_cells()` an abstract segment;
+#'   `segment_columns()` and `column_values()` character vectors; `cells()` a
+#'   named character vector; `compare_abstract()` a list with `distance`,
+#'   `coverage`, `minimum`, `maximum` and `comparability`; `is_compatible()` a
+#'   logical vector; `compatible_graphemes()` the system's graphemes compatible
+#'   with the segment, nearest first (for display; the order never decides
+#'   identity).
 #' @export
 #' @examples
 #' # A voiceless stop at an unknown oral place
@@ -48,6 +50,66 @@ abstract_segment <- function(text = "", system = "descriptive", registry = NULL)
 abstract_segment_from_grapheme <- function(grapheme, system = "descriptive", registry = NULL) {
   ptr <- .registry_ptr(registry)
   .wrap_segment(.Call(r_mk_bundle_from_grapheme, ptr, system, enc2utf8(grapheme)), system)
+}
+
+#' @rdname abstract_segment
+#' @export
+abstract_segment_covering <- function(graphemes, system = "descriptive", registry = NULL) {
+  graphemes <- .strings(graphemes, "graphemes")
+  if (length(graphemes) == 0L || anyNA(graphemes)) {
+    stop("merkmal: abstract_segment_covering: graphemes must be non-empty without NA", call. = FALSE)
+  }
+  blank <- abstract_segment("", system = system, registry = registry)
+  cols <- segment_columns(blank)
+  domains <- lapply(cols, function(col) column_values(blank, col))
+  names(domains) <- cols
+  members <- lapply(graphemes, function(g) {
+    cells(abstract_segment_from_grapheme(g, system = system, registry = registry))
+  })
+  out_cells <- character(length(cols))
+  names(out_cells) <- cols
+  for (col in cols) {
+    domain <- domains[[col]]
+    applies <- character(0)
+    na_flag <- FALSE
+    unknown_flag <- FALSE
+    multi_flag <- FALSE
+    for (member in members) {
+      parts <- strsplit(member[[col]], "|", fixed = TRUE)[[1L]]
+      for (part in parts) {
+        if (part == "0") {
+          na_flag <- TRUE
+        } else if (part %in% c("?", "*")) {
+          unknown_flag <- TRUE
+          if (part == "*") na_flag <- TRUE
+        } else if (grepl("..", part, fixed = TRUE)) {
+          bounds <- strsplit(part, "..", fixed = TRUE)[[1L]]
+          lo_i <- match(bounds[1L], domain)
+          hi_i <- match(bounds[2L], domain)
+          if (!is.na(lo_i) && !is.na(hi_i)) {
+            applies <- union(applies, domain[seq.int(lo_i, hi_i)])
+          }
+        } else if (grepl("&", part, fixed = TRUE)) {
+          multi_flag <- TRUE
+        } else if (nzchar(part)) {
+          applies <- union(applies, part)
+        }
+      }
+    }
+    if (unknown_flag || multi_flag) {
+      cell <- "?"
+    } else if (length(applies) > 0L) {
+      cell <- paste(domain[domain %in% applies], collapse = "|")
+    } else {
+      cell <- ""
+    }
+    if (na_flag) {
+      cell <- if (nzchar(cell)) paste0(cell, "|0") else "0"
+    }
+    out_cells[[col]] <- cell
+  }
+  text <- paste(paste0(cols, "=", unname(out_cells)), collapse = ";")
+  abstract_segment(text, system = system, registry = registry)
 }
 
 .wrap_segment <- function(ptr, system) {

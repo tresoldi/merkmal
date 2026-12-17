@@ -31,9 +31,10 @@
 #'   and in a categorical system any dimension one segment leaves unset. Two
 #'   cells of the same kind are never compared.
 #' @inheritParams list_systems
-#' @return `distance()` a numeric vector; `distance_with_coverage()` a data
-#'   frame; `distance_matrix()` a symmetric matrix named by the segments. A
-#'   pair with a segment the system cannot read is `NA`, with a warning.
+#' @return `distance()` and `fixed_space_distance()` a numeric vector;
+#'   `distance_with_coverage()` and `compare()` a data frame;
+#'   `distance_matrix()` a symmetric matrix named by the segments. A pair with
+#'   a segment the system cannot read is `NA`, with a warning.
 #' @export
 #' @examples
 #' distance("p", c("b", "t", "a"))
@@ -83,6 +84,38 @@ compare <- function(a, b, system = "descriptive", node_weights = NULL, registry 
     comparability = res$comparability, composite = res$composite,
     stringsAsFactors = FALSE
   )
+}
+
+#' @rdname distance
+#' @export
+fixed_space_distance <- function(a, b, system = "descriptive", registry = NULL) {
+  a <- .strings(a, "a")
+  b <- .strings(b, "b")
+  n <- if (length(a) == 0L || length(b) == 0L) 0L else max(length(a), length(b))
+  if (n == 0L) {
+    return(numeric(0))
+  }
+  a <- rep_len(a, n)
+  b <- rep_len(b, n)
+  labels <- vector_labels(system = system, registry = registry)
+  comp_idx <- match("components", labels)
+  va <- feature_vectors(a, system = system, registry = registry)
+  vb <- feature_vectors(b, system = system, registry = registry)
+  out <- rep(NA_real_, n)
+  for (i in seq_len(n)) {
+    left <- va[i, ]
+    right <- vb[i, ]
+    if (all(is.na(left) & !is.nan(left)) || all(is.na(right) & !is.nan(right))) {
+      next
+    }
+    if (!is.na(comp_idx) && identical(left[comp_idx], 0) && identical(right[comp_idx], 0)) {
+      keep <- seq_len(comp_idx - 1L)
+      left <- left[keep]
+      right <- right[keep]
+    }
+    out[i] <- mean(abs(left - right))
+  }
+  out
 }
 
 #' @rdname distance

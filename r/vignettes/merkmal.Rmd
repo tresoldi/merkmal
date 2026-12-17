@@ -1,0 +1,118 @@
+---
+title: "Phonological Features and Segment Distances with merkmal"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Phonological Features and Segment Distances with merkmal}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`merkmal` maps IPA transcriptions to phonological feature representations across
+seven built-in feature systems (`"descriptive"`, `"distinctive"`, `"phoible"`,
+`"pbase-spe"`, `"pbase-jfh"`, `"pbase-hc"`, and `"pbase-uftc"`) and computes
+segment dissimilarities, feature queries, abstract-segment bounds, candidate-set
+bounds, and natural-class similarities through a compiled C99 core.
+
+```{r setup}
+library(merkmal)
+list_systems()
+```
+
+## 1. Auditing a wordlist
+
+R functions are vectorized over character columns and report refused tokens with
+`NA` and a summarized warning rather than aborting a pipeline. Combine
+`is_segment()`, `diagnose()`, and `reading()` to inspect both refusals and
+silent normalizations:
+
+```{r audit}
+tokens <- c("t\u02b0", "k\u02b7", "p\u02b01", "\u0251\u0320\u0320", "<?>")
+is_segment(tokens)
+diagnose(tokens)
+reading(c("\u02a7", "t\u02e2", "\u2019w"))[, c("grapheme", "path", "read_as")]
+```
+
+## 2. Distances, coverage, and missing-value policies
+
+Use `distance()` for pairwise scores, `distance_with_coverage()` when checking
+coverage and cross-tier pairs, and `compare()` for the full breakdown
+(`numerator`, `denominator`, dimension counts, and `joint_specification`).
+`missing`, `unknown`, and `inapplicable` control how one-sided dimensions enter
+the denominator:
+
+```{r compare}
+distance("p", c("b", "t", "a"))
+compare("p", "a", system = "phoible")
+compare("p", "a", system = "phoible", inapplicable = "full")
+```
+
+For clustering or MDS, `distance_matrix()` computes all pairs in C:
+
+```{r matrix}
+inv <- c("p", "b", "m", "t", "d", "n", "k", "g", "\u014b")
+d <- distance_matrix(inv, system = "distinctive")
+round(d[1:4, 1:4], 3)
+```
+
+## 3. Feature queries and segment manipulation
+
+`matching()`, `shared_features()`, and `minimal_matrix()` query a system's
+inventory through its feature dimensions; `with_cells()` edits individual cells
+to perform symbolic segment operations (such as voicing `/p/` to `/b/`):
+
+```{r queries}
+# Voiceless continuant consonants
+head(matching(c(vocoid = "-", voice = "-", continuant = "+")))
+
+# Features shared by /t/, /d/, /s/
+shared_features(c("t", "d", "s"))
+
+# Smallest distinguishing feature matrix for /p b m/
+minimal_matrix(c("p", "b", "m"))
+
+# Symbolic manipulation: /p/ + voiced -> /b/
+voiced_p <- with_cells(abstract_segment_from_grapheme("p"), voice = "+")
+compatible_graphemes(voiced_p)
+```
+
+## 4. Partly known segments and reconstructions
+
+When a reconstructed segment or archiphoneme has uncertain features,
+`abstract_segment()` / `abstract_segment_covering()` compute exact
+`[minimum, maximum]` distance bounds across all completions, while
+`compare_candidates()` bounds an explicit finite list of candidates (such as
+Bantu `*N-` = `{m, n, ŋ}`):
+
+```{r uncertain}
+proto_nasal <- abstract_segment_covering(c("m", "n", "\u014b"))
+compare_abstract(proto_nasal, abstract_segment_from_grapheme("p"))
+
+compare_candidates(c("m", "n", "\u014b"), "p")
+```
+
+## 5. Inventory-relative natural-class similarity
+
+`natural_classes()` builds the formal-concept lattice of a finite inventory and
+computes Frisch, Pierrehumbert, and Broe (2004) natural-class similarity, which
+changes as segments are added to or removed from the inventory:
+
+```{r natural}
+nc3 <- natural_classes(c("i", "u", "a"))
+nc4 <- natural_classes(c("i", "u", "a", "e"))
+c(three_vowel = nc3$similarity["i", "u"], four_vowel = nc4$similarity["i", "u"])
+```
+
+## 6. Reproducible provenance
+
+Record `operation_fingerprint()$digest` and `build_info()$unicode_version` with
+any saved table or alignment:
+
+```{r provenance}
+fp <- operation_fingerprint(system = "descriptive", node_weights = "ignore-tone")
+fp$digest
+build_info()
+```

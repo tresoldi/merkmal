@@ -4,6 +4,7 @@
 \alias{list_systems}
 \alias{system_kind}
 \alias{system_inventory}
+\alias{weight_presets}
 \title{Feature systems}
 \usage{
 list_systems(registry = NULL)
@@ -11,6 +12,8 @@ list_systems(registry = NULL)
 system_kind(system = "descriptive", registry = NULL)
 
 system_inventory(system = "descriptive", registry = NULL)
+
+weight_presets()
 }
 \arguments{
 \item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in

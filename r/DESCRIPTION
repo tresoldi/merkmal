@@ -15,7 +15,8 @@ License: file LICENSE
 URL: https://github.com/tresoldi/merkmal, https://merkmal.tresoldi.org
 BugReports: https://github.com/tresoldi/merkmal/issues
 Depends: R (>= 4.1)
-Suggests: testthat (>= 3.0.0)
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

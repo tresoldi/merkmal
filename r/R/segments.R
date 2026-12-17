@@ -16,13 +16,13 @@
 #' @inheritParams list_systems
 #' @return `is_segment()` a logical vector; `get_features()` a named list of
 #'   character vectors (`NULL` for a refused grapheme, with a warning);
-#'   `diagnose()` a data frame with one row per grapheme.
+#'   `diagnose()` and `reading()` data frames with one row per grapheme.
 #' @export
 #' @examples
-#' is_segment(c("tʰ", "pʰ1", "<?>"))
-#' get_features("tʰ")
-#' diagnose(c("tʰ", "pʰ1", "ɑ̠̠", "<?>"))
-#' reading(c("ʧ", "tˢ", "’w"))
+#' is_segment(c("t\u02b0", "p\u02b01", "<?>"))
+#' get_features("t\u02b0")
+#' diagnose(c("t\u02b0", "p\u02b01", "\u0251\u0320\u0320", "<?>"))
+#' reading(c("\u02a7", "t\u02e2", "\u2019w"))
 is_segment <- function(x, system = "descriptive", registry = NULL) {
   .Call(r_mk_is_segment, .registry_ptr(registry), system, .strings(x))
 }

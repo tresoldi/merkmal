@@ -2,14 +2,13 @@
 
 Three common tasks: finding the segments of a system that match a set of
 feature values, finding the feature values that a set of segments share, and
-finding the fewest features that tell a set of segments apart. Python has an
-entry point for each (`merkmal.matching`, `merkmal.shared_features`,
-`merkmal.minimal_matrix`). The first two are thin wrappers over abstract
-segments (`AbstractSegment` in Python, `abstract_segment()` in R; see
+finding the fewest features that tell a set of segments apart. Both Python and
+R provide an entry point for each (`matching`, `shared_features`,
+`minimal_matrix`). The first two are thin wrappers over abstract segments
+(`AbstractSegment` in Python, `abstract_segment()` in R; see
 [../method/abstract-segments.md](../method/abstract-segments.md) for the cell
-syntax), and this guide shows both the wrapper and what it does, so that the
-same queries can be written in R. All three work in the same way for
-categorical and valued systems.
+syntax), and this guide shows both the wrapper and what it does underneath. All
+three work in the same way for categorical and valued systems.
 
 ## Segments matching a set of feature values
 

@@ -66,10 +66,10 @@ Neither segmentation is a phonological analysis (\code{kp} may be a cluster);
 record the policy and system with any stored segmentation.
 }
 \examples{
-normalize("ʧ")
-segment_ipa("tʃa")
-system_segment_ipa(c("tʃa", "kpa"))
-segment_ipa_merged("tʰoŋ⁵⁵")
-split_tone("o⁵⁵")
+normalize("\u02a7")
+segment_ipa("t\u0283a")
+system_segment_ipa(c("t\u0283a", "kpa"))
+segment_ipa_merged("t\u02b0o\u014b\u2075\u2075")
+split_tone("o\u2075\u2075")
 ascii_chao_digits("ma55")
 }

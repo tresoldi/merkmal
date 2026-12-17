@@ -19,8 +19,8 @@ add_model(registry, text)
 invisibly, after adding the model (an error says why a model was refused).
 }
 \description{
-A registry holds the built-in feature systems and any categorical models
-added at run time. Functions that take a \code{registry} use a shared built-in
+A registry holds the built-in feature systems and any categorical or valued
+models added at run time. Functions that take a \code{registry} use a shared
 registry when it is \code{NULL}, so most code never creates one.
 }
 \details{
