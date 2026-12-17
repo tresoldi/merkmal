@@ -16,14 +16,14 @@ import json
 import re
 from collections.abc import Iterator, Mapping
 from pathlib import Path  # noqa: TC003
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
 from .geometry import Geometry, GeometryError
 
 __version__ = "0.22.1"
 
 try:
-    from merkmal import _native as _native  # type: ignore[attr-defined]
+    from merkmal import _native as _native
 except ImportError as exc:  # pragma: no cover - exercised before extension build
     raise ImportError(
         "merkmal requires its native C extension. Install the package from a built "
@@ -63,7 +63,7 @@ def reading(grapheme: str, *, system: str | None = None) -> dict[str, Any]:
     occur among them: ``"encoding"``, ``"alias"``, ``"policy"``,
     ``"projection"``).
     """
-    return cast("dict[str, Any]", _native.reading(grapheme, system=system))
+    return _native.reading(grapheme, system=system)
 distance = _native.distance
 
 
@@ -84,13 +84,32 @@ class Comparison(NamedTuple):
     comparability: str
 
 
-def distance_with_coverage(*args: Any, **kwargs: Any) -> Comparison:
+def distance_with_coverage(
+    a: str,
+    b: str,
+    system: str | None = None,
+    node_weights: str | None = None,
+) -> Comparison:
     """Return the dissimilarity of two graphemes with its coverage.
 
-    Takes ``(a, b, system=None, node_weights=None)``, as ``distance`` does.
-    The library sets no coverage threshold; see ``Comparison``.
+    Parameters
+    ----------
+    a, b : str
+        IPA graphemes to compare.
+    system : str or None, optional
+        Feature system name (defaults to ``DEFAULT_SYSTEM``).
+    node_weights : str or None, optional
+        Weight preset name, or ``None`` for default weights.
+
+    Returns
+    -------
+    Comparison
+        ``Comparison(score, coverage, comparability)``. The library sets no
+        coverage threshold; see ``Comparison``.
     """
-    return Comparison(*_native.distance_with_coverage(*args, **kwargs))
+    return Comparison(
+        *_native.distance_with_coverage(a, b, system=system, node_weights=node_weights)
+    )
 
 
 MISSING_POLICIES: tuple[str, ...] = ("system", "joint", "half", "full")
@@ -366,39 +385,27 @@ class Registry:
 
     def list_systems(self) -> list[str]:
         """Return the names of built-in and registered systems."""
-        return cast("list[str]", _native.list_systems(registry=self._handle))
+        return _native.list_systems(registry=self._handle)
 
     def inventory(self, *, system: str | None = None) -> list[str]:
         """Return the listed graphemes of ``system``, in inventory order."""
-        return cast("list[str]", _native.inventory(system=system, registry=self._handle))
+        return _native.inventory(system=system, registry=self._handle)
 
     def get_features(self, grapheme: str, *, system: str | None = None) -> frozenset[str]:
         """Return the feature set for ``grapheme`` in ``system``."""
-        return cast(
-            "frozenset[str]",
-            _native.get_features(grapheme, system=system, registry=self._handle),
-        )
+        return _native.get_features(grapheme, system=system, registry=self._handle)
 
     def is_segment(self, grapheme: str, *, system: str | None = None) -> bool:
         """Return whether ``grapheme`` is a valid segment in ``system``."""
-        return cast(
-            "bool",
-            _native.is_segment(grapheme, system=system, registry=self._handle),
-        )
+        return _native.is_segment(grapheme, system=system, registry=self._handle)
 
     def diagnose(self, grapheme: str, *, system: str | None = None) -> dict[str, Any]:
         """Return the resolution diagnosis for ``grapheme`` in ``system``."""
-        return cast(
-            "dict[str, Any]",
-            _native.diagnose(grapheme, system=system, registry=self._handle),
-        )
+        return _native.diagnose(grapheme, system=system, registry=self._handle)
 
     def reading(self, grapheme: str, *, system: str | None = None) -> dict[str, Any]:
         """Return how ``grapheme`` was read in ``system``; see ``merkmal.reading``."""
-        return cast(
-            "dict[str, Any]",
-            _native.reading(grapheme, system=system, registry=self._handle),
-        )
+        return _native.reading(grapheme, system=system, registry=self._handle)
 
     def distance(
         self,
@@ -412,18 +419,15 @@ class Registry:
         inapplicable: str | None = None,
     ) -> float:
         """Return the geometry-weighted distance between two graphemes."""
-        return cast(
-            "float",
-            _native.distance(
-                a,
-                b,
-                system=system,
-                node_weights=node_weights,
-                missing=missing,
-                unknown=unknown,
-                inapplicable=inapplicable,
-                registry=self._handle,
-            ),
+        return _native.distance(
+            a,
+            b,
+            system=system,
+            node_weights=node_weights,
+            missing=missing,
+            unknown=unknown,
+            inapplicable=inapplicable,
+            registry=self._handle,
         )
 
     def compare(
@@ -470,17 +474,11 @@ class Registry:
 
     def feature_vector(self, grapheme: str, *, system: str | None = None) -> tuple[float, ...]:
         """Return the fixed-width numeric vector for ``grapheme`` in ``system``."""
-        return cast(
-            "tuple[float, ...]",
-            _native.feature_vector(grapheme, system=system, registry=self._handle),
-        )
+        return _native.feature_vector(grapheme, system=system, registry=self._handle)
 
     def vector_labels(self, *, system: str | None = None) -> tuple[str, ...]:
         """Return the column names of ``feature_vector`` for ``system``."""
-        return cast(
-            "tuple[str, ...]",
-            _native.vector_labels(system=system, registry=self._handle),
-        )
+        return _native.vector_labels(system=system, registry=self._handle)
 
     def fixed_space_distance(self, a: str, b: str, *, system: str | None = None) -> float:
         """Return the mean absolute difference of two graphemes' feature vectors."""
@@ -492,17 +490,11 @@ class Registry:
 
     def system_segment_ipa(self, ipa: str, *, system: str | None = None) -> list[str]:
         """Segment ``ipa`` by longest match against ``system``'s inventory."""
-        return cast(
-            "list[str]",
-            _native.system_segment_ipa(ipa, system=system, registry=self._handle),
-        )
+        return _native.system_segment_ipa(ipa, system=system, registry=self._handle)
 
     def system_fingerprint(self, *, system: str | None = None) -> tuple[str, str]:
         """Return the canonical semantic payload and SHA-256 for ``system``."""
-        return cast(
-            "tuple[str, str]",
-            _native.system_fingerprint(system=system, registry=self._handle),
-        )
+        return _native.system_fingerprint(system=system, registry=self._handle)
 
     def operation_fingerprint(
         self,
@@ -679,12 +671,9 @@ class AbstractSegment:
         *, system: str | None = None, registry: Registry | None = None
     ) -> list[tuple[str, list[str]]]:
         """Column names and the values each can take, in order."""
-        return cast(
-            "list[tuple[str, list[str]]]",
-            _native.bundle_columns(
-                system=system,
-                registry=None if registry is None else registry._handle,
-            ),
+        return _native.bundle_columns(
+            system=system,
+            registry=None if registry is None else registry._handle,
         )
 
     @property
@@ -743,14 +732,11 @@ class AbstractSegment:
 
         ``node_weights`` names a weight preset, as in ``distance``.
         """
-        return cast(
-            "list[str]",
-            _native.bundle_compatible_graphemes(
-                self.text,
-                system=self.system,
-                registry=self._registry_handle(),
-                node_weights=node_weights,
-            ),
+        return _native.bundle_compatible_graphemes(
+            self.text,
+            system=self.system,
+            registry=self._registry_handle(),
+            node_weights=node_weights,
         )
 
     def __eq__(self, other: object) -> bool:
@@ -849,7 +835,7 @@ class CandidateSet:
             inapplicable=inapplicable,
             registry=handle,
         )
-        others = b if b is not None else [target]
+        others: list[str] = b if b is not None else [other] if isinstance(other, str) else []
         return CandidateComparison(
             lo, hi, mean, (a[ia], others[ib]), (a[ja], others[jb]), pairs
         )

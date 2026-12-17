@@ -2100,27 +2100,42 @@ static PyMethodDef methods[] = {
     {"vector_labels", (PyCFunction)py_vector_labels, METH_VARARGS | METH_KEYWORDS,
      "vector_labels(system=None, registry=None) -> tuple[str, ...]"},
     {"get_features", (PyCFunction)py_get_features, METH_VARARGS | METH_KEYWORDS,
-     "Return features for a grapheme."},
+     "get_features(grapheme, system=None, registry=None) -> frozenset[str]\n\n"
+     "Resolve an IPA grapheme to its phonological features in `system`."},
     {"is_segment", (PyCFunction)py_is_segment, METH_VARARGS | METH_KEYWORDS,
-     "Return whether a grapheme is known."},
+     "is_segment(grapheme, system=None, registry=None) -> bool\n\n"
+     "Return whether `system` recognizes `grapheme` without raising on unknown input."},
     {"distance", (PyCFunction)py_distance, METH_VARARGS | METH_KEYWORDS,
-     "Return segment distance."},
+     "distance(a, b, system=None, node_weights=None, missing=None, registry=None,"
+     " unknown=None, inapplicable=None) -> float\n\n"
+     "Return the dissimilarity in [0, 1] between two IPA graphemes."},
     {"feature_distance", py_feature_distance, METH_VARARGS,
-     "Return geometry feature distance."},
+     "feature_distance(feature_a, feature_b) -> int\n\n"
+     "Return the hop count between two feature names on the geometry tree."},
     {"sound_distance", (PyCFunction)py_sound_distance, METH_VARARGS | METH_KEYWORDS,
-     "Return the geometry distance between two feature sets."},
-    {"normalize", py_normalize, METH_VARARGS, "Normalize an IPA grapheme."},
+     "sound_distance(features_a, features_b, node_weights=None) -> float\n\n"
+     "Return the geometry distance in [0, 1] between two privative feature sets."},
+    {"normalize", py_normalize, METH_VARARGS,
+     "normalize(grapheme) -> str\n\n"
+     "Normalize a UTF-8 grapheme to NFC with merkmal's IPA rewrites."},
     {"ascii_chao_digits", py_ascii_chao_digits, METH_VARARGS,
+     "ascii_chao_digits(text) -> str\n\n"
      "Rewrite ASCII digits 0-5 as superscript Chao tone digits."},
-    {"segment_ipa", py_segment_ipa, METH_VARARGS, "Segment an IPA string orthographically."},
+    {"segment_ipa", py_segment_ipa, METH_VARARGS,
+     "segment_ipa(text) -> list[str]\n\n"
+     "Segment an IPA string orthographically (new token at each base letter)."},
     {"system_segment_ipa", (PyCFunction)py_system_segment_ipa, METH_VARARGS | METH_KEYWORDS,
+     "system_segment_ipa(text, system=None, registry=None) -> list[str]\n\n"
      "Segment an IPA string by longest match against a system's inventory."},
     {"merge_tone_digits", py_merge_tone_digits, METH_VARARGS,
-     "Attach Chao tone digit segments to nuclei."},
+     "merge_tone_digits(segments) -> list[str]\n\n"
+     "Attach standalone Chao tone tokens to the nearest preceding syllabic segment."},
     {"split_tone", py_split_tone, METH_VARARGS,
+     "split_tone(segment) -> tuple[str, str | None]\n\n"
      "Split a merged segment into (base, tone); tone is None when absent."},
     {"segment_ipa_merged", py_segment_ipa_merged, METH_VARARGS,
-     "Segment IPA and attach Chao tone digits to nuclei."},
+     "segment_ipa_merged(text) -> list[str]\n\n"
+     "Segment IPA orthographically and attach Chao tone digits to nuclei."},
     {"registry_new", py_registry_new, METH_NOARGS, "Create a native registry capsule."},
     {"add_model_text", (PyCFunction)py_add_model_text, METH_VARARGS | METH_KEYWORDS,
      "Add runtime model text to a registry and return its registered name."},

@@ -30,7 +30,7 @@ source with `MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal`
 ## Built-in feature systems
 
 Every function taking `system` defaults to `merkmal.DEFAULT_SYSTEM`
-(`"distinctive"`):
+(`"descriptive"`):
 
 | System | Kind | Basis | Source |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ merkmal.list_systems()                            # ['descriptive', 'distinctive
 merkmal.get_features("pʰ")                        # frozenset({'aspirated', 'bilabial', ...})
 merkmal.distance("p", "b")                        # 0.14285714285714285
 merkmal.distance("p", "b", system="phoible")      # 0.040540540540540536
-merkmal.distance_with_coverage("ai", "au")        # Comparison(score=0.10225..., coverage=1.0, comparability='ok')
+merkmal.distance_with_coverage("ai", "au")        # Comparison(score=0.10225..., coverage=0.09846..., comparability='ok')
 merkmal.segment_ipa_merged("tʰoŋ⁵⁵")              # ['tʰ', 'o⁵⁵', 'ŋ']
 ```
 
@@ -70,8 +70,10 @@ merkmal.segment_ipa_merged("tʰoŋ⁵⁵")              # ['tʰ', 'o⁵⁵', 'ŋ
 | `get_features(g, system=)` | `frozenset[str]` of feature labels (`name=state` in valued systems) |
 | `is_segment(g, system=)` | `bool`: whether the system recognizes `g` (never raises on unknown input) |
 | `diagnose(g, system=)` | Dict explaining a refusal: `ok`, `status`, `valid_prefix`, `offset`, `offending` |
-| `distance(a, b, system=, node_weights=)` | Dissimilarity of two graphemes in `[0, 1]` |
+| `reading(g, system=)` | Dict tracing how `g` was resolved: `ok`, `status`, `path`, `read_as`, `steps`, `kinds` |
+| `distance(a, b, system=, node_weights=, missing=, unknown=, inapplicable=)` | Dissimilarity of two graphemes in `[0, 1]` |
 | `distance_with_coverage(a, b, system=, node_weights=)` | `Comparison(score, coverage, comparability)` (alias `compatibility_dissimilarity`) |
+| `compare(a, b, system=, node_weights=, missing=, unknown=, inapplicable=)` | `SegmentComparison` with `numerator`, `denominator`, dimension counts, `joint_specification`, `coverage`, `comparability`, `composite` |
 | `feature_vector(g, system=)`, `vector_labels(system=)` | Fixed-width `tuple[float, ...]` for `g`, and its column names |
 | `fixed_space_distance(a, b, system=)` | Mean absolute difference between two fixed-width feature vectors |
 | `feature_distance(f1, f2)` | Integer edge count between two features in the geometry tree |
@@ -85,12 +87,15 @@ merkmal.segment_ipa_merged("tʰoŋ⁵⁵")              # ['tʰ', 'o⁵⁵', 'ŋ
 | `system_fingerprint(system=)` | `(payload, sha256)` identifying the system's data, geometry and scorer |
 | `operation_fingerprint(...)` | `(payload, sha256)` combining `system_fingerprint` with call settings |
 | `AbstractSegment`, `BundleComparison` | Underspecified feature bundles with exact `[minimum, maximum]` distance intervals |
+| `CandidateSet`, `CandidateComparison` | Explicit finite candidate sets with exact `[minimum, maximum]` and mean distance |
+| `NaturalClasses`, `NaturalClassSimilarity` | Formal-concept natural classes of an inventory and Frisch–Pierrehumbert–Broe (2004) similarity |
+| `matching`, `shared_features`, `minimal_matrix`, `MinimalMatrix` | Feature-based inventory queries, shared specifications, and minimal distinguishing feature tables |
 | `Registry` | Isolated registry holding built-in systems plus runtime `@type categorical` or `@type valued` models |
 | `load_geometry(path)`, `geometry_distance(...)` | Experimental scoring under a custom JSON geometry |
 
-Module constants: `DEFAULT_SYSTEM` (`"distinctive"`), `UNICODE_VERSION` (the
-compiled-in Unicode normalization version, `"16.0.0"`), and `DATA_PROFILE`
-(`"full"` or `"cc-by"`).
+Module constants: `DEFAULT_SYSTEM` (`"descriptive"`), `UNICODE_VERSION` (the
+compiled-in Unicode normalization version, `"16.0.0"`), `DATA_PROFILE`
+(`"full"` or `"cc-by"`), `MISSING_POLICIES`, and `CELL_POLICIES`.
 
 ## Common workflows
 
@@ -149,7 +154,7 @@ merkmal.distance_with_coverage("˥", "a")
 `"tone-heavy"`, `"tone-only"`, `"flat"`, `"balanced"`):
 
 ```python
-merkmal.distance("a⁵⁵", "a¹¹")                                 # 0.1809...
+merkmal.distance("a⁵⁵", "a¹¹")                                 # 0.1956...
 merkmal.distance("a⁵⁵", "a¹¹", node_weights="ignore-tone")     # 0.0
 ```
 
@@ -183,10 +188,10 @@ proto_nasal.compatible("p")                    # False
 # Or start from a concrete grapheme and relax specific dimensions:
 proto_stop = merkmal.AbstractSegment.from_grapheme("t").with_cells(voice="?")
 res = proto_stop.compare("d")
-# BundleComparison(distance=0.0, coverage=0.897..., minimum=0.0, maximum=0.1027..., why='ok')
+# BundleComparison(distance=0.0, coverage=0.123..., minimum=0.0, maximum=0.1145..., why='ok')
 
 res_s = proto_nasal.compare("s")
-# BundleComparison(distance=0.625, coverage=0.670..., minimum=0.4712..., maximum=0.6800..., why='ok')
+# BundleComparison(distance=0.789..., coverage=0.107..., minimum=0.5590..., maximum=0.8000..., why='ok')
 ```
 
 `res.minimum` and `res.maximum` are the exact extremes of the coverage-weighted
@@ -223,10 +228,12 @@ registry.distance("p", "b", system="mini-spe")  # 0.6 (Laryngeal 1/2 vs. Labial 
 ```
 
 `Registry` mirrors the module-level API (`list_systems`, `inventory`,
-`get_features`, `is_segment`, `diagnose`, `distance`, `distance_with_coverage`,
-`feature_vector`, `vector_labels`, `fixed_space_distance`, `system_segment_ipa`,
-`system_fingerprint`, `operation_fingerprint`, `model_manifest`), and
-`AbstractSegment(..., registry=registry)` builds bundles over custom systems.
+`get_features`, `is_segment`, `diagnose`, `reading`, `distance`,
+`distance_with_coverage`, `compare`, `feature_vector`, `vector_labels`,
+`fixed_space_distance`, `system_segment_ipa`, `system_fingerprint`,
+`operation_fingerprint`, `model_manifest`), and `AbstractSegment(...,
+registry=registry)`, `CandidateSet(..., registry=registry)`, and
+`NaturalClasses(..., registry=registry)` operate over custom systems.
 Manifest validation runs before native registration, so a malformed manifest
 never leaves a model half-registered.
 

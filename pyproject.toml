@@ -63,6 +63,7 @@ include = ["merkmal*"]
 [tool.setuptools.package-data]
 merkmal = [
     "py.typed",
+    "_native.pyi",
 ]
 
 [tool.ruff]
