@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>merkmal — phonological features and segment distances</title>
-<meta name="description" content="Browse phonological feature systems, look up segment features, and compute distances between IPA segments.">
+<title>merkmal — phonological features, queries, and segment distances</title>
+<meta name="description" content="Browser workbench for merkmal: inspect IPA features and reading traces, compare segments across feature theories, query inventories, bound partly known reconstructions, and compute natural-class similarities.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,55 +19,84 @@
     <a href="https://github.com/tresoldi/merkmal">Source</a>
   </div>
 
-  <p class="tagline">A C99 library for phonological features and segment distances.</p>
+  <p class="tagline">A C99 library for phonological feature systems, segment distances, feature queries, reconstructions, and natural classes.</p>
 
-  <p class="status-banner">
-    This page runs merkmal in the browser, compiled to WebAssembly; no
-    input is sent to a server. It provides the seven built-in feature
-    systems (distinctive and descriptive from CLTS, phoible from PHOIBLE,
-    and four P-base feature sets) and accepts custom categorical and valued
-    models in merkmal&rsquo;s text format.
+  <p class="status-banner" id="status-banner">
+    Everything on this page runs locally in WebAssembly from the same C99
+    library used by the Python and R packages; no input leaves your browser.
+    Includes all seven built-in feature systems and custom categorical/valued
+    models.
   </p>
 
-  <div class="boundary">
-    <section>
-      <h2>Scope</h2>
-      <p>
-        Given an IPA grapheme and a feature system, merkmal returns the
-        features of that segment. Given two segments, it computes a
-        distance from their features. It also segments IPA transcriptions
-        and computes matrices of pairwise distances.
-      </p>
-    </section>
-    <section class="is-not">
-      <h2>Limitations</h2>
-      <p>
-        merkmal does not align sequences (see
-        <a href="https://github.com/tresoldi/regulae">regulae</a>)
-        and does not reconstruct proto-forms. It does not determine which
-        feature system is appropriate for a dataset; that is a theoretical
-        choice of the analysis.
-      </p>
-    </section>
-  </div>
-
-  <!-- System selector -->
+  <!-- Global system, scoring policy & provenance bar -->
   <div class="controls" id="controls">
     <label for="system">System</label>
     <select id="system" disabled aria-label="Feature system">
       <option>loading…</option>
     </select>
     <span class="system-kind" id="system-kind"></span>
+
+    <label for="weight-preset">Weights</label>
+    <select id="weight-preset" disabled aria-label="Weight preset">
+      <option value="">default</option>
+    </select>
+
+    <label for="missing-policy">Missing</label>
+    <select id="missing-policy" disabled aria-label="Missing-value policy">
+      <option value="system">system</option>
+      <option value="joint">joint</option>
+      <option value="half">half</option>
+      <option value="full">full</option>
+    </select>
+
+    <label for="unknown-policy">Unknown</label>
+    <select id="unknown-policy" disabled aria-label="Unknown cell policy">
+      <option value="">default</option>
+      <option value="skip">skip</option>
+      <option value="half">half</option>
+      <option value="full">full</option>
+    </select>
+
+    <label for="inapp-policy">Inapplicable</label>
+    <select id="inapp-policy" disabled aria-label="Inapplicable cell policy">
+      <option value="">default</option>
+      <option value="skip">skip</option>
+      <option value="half">half</option>
+      <option value="full">full</option>
+    </select>
+
     <span class="spacer"></span>
+    <button type="button" class="fp-badge" id="fp-toggle" disabled title="Inspect and copy semantic fingerprint">
+      sha256: <span id="fp-short">…</span>
+    </button>
+  </div>
+
+  <!-- Provenance / Fingerprint drawer -->
+  <div class="fp-panel" id="fp-panel" hidden>
+    <div class="fp-header">
+      <strong>Semantic &amp; operation fingerprint</strong>
+      <span class="spacer"></span>
+      <button type="button" id="fp-copy-digest">Copy SHA-256</button>
+      <button type="button" id="fp-copy-payload">Copy JSON</button>
+    </div>
+    <pre class="fp-pre" id="fp-payload"></pre>
   </div>
 
   <!-- Custom model registration -->
   <details class="custom-model" id="custom-model">
     <summary>Register a custom model</summary>
+    <div class="preset-row">
+      <span class="preset-label">templates:</span>
+      <button type="button" class="preset-btn" id="tpl-categorical">Categorical</button>
+      <button type="button" class="preset-btn" id="tpl-valued">Valued (mini-SPE)</button>
+      <label class="file-btn">Load file<input type="file" id="model-file" accept=".txt,.tsv,.model" hidden></label>
+      <button type="button" class="preset-btn" id="model-clear-saved">Clear saved models</button>
+    </div>
     <textarea id="model-text" spellcheck="false" autocapitalize="off" autocorrect="off"
-              placeholder="@model custom&#10;@type categorical&#10;@geometry merkmal-default&#10;grapheme p consonant voiceless bilabial stop&#10;grapheme b consonant voiced bilabial stop"></textarea>
+              placeholder="@format_version 1&#10;@model custom&#10;@type categorical&#10;@geometry merkmal-default&#10;grapheme p consonant voiceless bilabial stop&#10;grapheme b consonant voiced bilabial stop"></textarea>
     <div class="model-controls">
       <button id="register-model" disabled>Register</button>
+      <label class="check"><input type="checkbox" id="model-persist" checked> Save in browser</label>
       <span class="model-status" id="model-status"></span>
     </div>
   </details>
@@ -153,7 +182,8 @@
         <button type="button" title="aspirated">ʰ</button><button type="button" title="labialized">ʷ</button>
         <button type="button" title="palatalized">ʲ</button><button type="button" title="velarized">ˠ</button>
         <button type="button" title="pharyngealized">ˤ</button><button type="button" title="nasal release">ⁿ</button>
-        <button type="button" title="lateral release">ˡ</button><button type="button" title="rhotacized">˞</button>
+        <button type="button" title="lateral release">ˡ</button><button type="button" title="ejective">ʼ</button>
+        <button type="button" title="rhotacized">˞</button>
         <button type="button" data-char="̃" title="nasalized">◌̃</button>
         <button type="button" data-char="̥" title="voiceless">◌̥</button>
         <button type="button" data-char="̬" title="voiced">◌̬</button>
@@ -188,64 +218,190 @@
   </details>
 
   <!-- Tabs -->
-  <div class="tabs" id="tabs">
-    <button class="tab on" data-tab="features">Features</button>
-    <button class="tab" data-tab="distance">Distance</button>
-    <button class="tab" data-tab="tokenizer">Tokenizer</button>
-    <button class="tab" data-tab="matrix">Matrix</button>
+  <div class="tabs" id="tabs" role="tablist">
+    <button class="tab on" data-tab="features" role="tab">Features &amp; Reading</button>
+    <button class="tab" data-tab="distance" role="tab">Compare</button>
+    <button class="tab" data-tab="tokenizer" role="tab">Tokenizer &amp; Audit</button>
+    <button class="tab" data-tab="matrix" role="tab">Matrix</button>
+    <button class="tab" data-tab="queries" role="tab">Queries &amp; Edits</button>
+    <button class="tab" data-tab="uncertain" role="tab">Uncertain</button>
+    <button class="tab" data-tab="natural" role="tab">Natural Classes</button>
   </div>
 
-  <!-- Features tab -->
+  <!-- 1. Features & Reading tab -->
   <div class="tab-content" id="tab-features">
     <div class="tool-input">
       <input id="feat-grapheme" type="text" spellcheck="false"
              autocapitalize="off" autocorrect="off"
-             placeholder="type a grapheme, e.g. pʰ" aria-label="Grapheme" disabled>
+             placeholder="type a grapheme, e.g. pʰ, ʧ, tˢ, a⁵⁵" aria-label="Grapheme" disabled>
+    </div>
+    <div class="tool-options">
+      <label class="check"><input type="checkbox" id="feat-nonzero" checked> Non-zero vector entries only</label>
     </div>
     <div class="result" id="feat-result"></div>
   </div>
 
-  <!-- Distance tab -->
+  <!-- 2. Compare & Cross-Theory tab -->
   <div class="tab-content" id="tab-distance" hidden>
     <div class="tool-input">
       <input id="dist-a" type="text" spellcheck="false"
              autocapitalize="off" autocorrect="off"
-             placeholder="first segment, e.g. p" aria-label="First segment" disabled>
+             placeholder="segment A, e.g. p" aria-label="Segment A" disabled>
       <input id="dist-b" type="text" spellcheck="false"
              autocapitalize="off" autocorrect="off"
-             placeholder="second segment, e.g. b" aria-label="Second segment" disabled>
+             placeholder="segment B, e.g. b" aria-label="Segment B" disabled>
+      <input id="dist-c" type="text" spellcheck="false"
+             autocapitalize="off" autocorrect="off"
+             placeholder="optional C (ordering test d(A,B) < d(A,C))" aria-label="Optional segment C" disabled>
+    </div>
+    <div class="tool-options">
+      <label class="check"><input type="checkbox" id="dist-cross-sys" checked> Compare across all systems</label>
+      <span class="preset-label">presets:</span>
+      <button type="button" class="preset-btn" data-dist-preset="p,b,t">p / b / t</button>
+      <button type="button" class="preset-btn" data-dist-preset="p,a,">p vs a (missingness)</button>
+      <button type="button" class="preset-btn" data-dist-preset="ai,au,">ai vs au (coverage)</button>
+      <button type="button" class="preset-btn" data-dist-preset="k,q,tʃ">k / q / tʃ</button>
     </div>
     <div class="result" id="dist-result"></div>
   </div>
 
-  <!-- Tokenizer tab -->
+  <!-- 3. Tokenizer & Wordlist Audit tab -->
   <div class="tab-content" id="tab-tokenizer" hidden>
     <div class="tool-input">
-      <input id="tok-input" type="text" spellcheck="false"
-             autocapitalize="off" autocorrect="off"
-             placeholder="type a transcription, e.g. tʰoŋ⁵⁵" aria-label="Transcription" disabled>
+      <textarea id="tok-input" rows="3" spellcheck="false"
+                autocapitalize="off" autocorrect="off"
+                placeholder="paste one transcription or a multi-line wordlist, e.g.&#10;tʰoŋ⁵⁵&#10;pʰaːtʃi&#10;kʷa <?>" aria-label="Transcription or wordlist" disabled></textarea>
     </div>
     <div class="tool-options">
-      <label class="check">
-        <input type="checkbox" id="tok-system" checked>
-        System-aware
-      </label>
-      <label class="check">
-        <input type="checkbox" id="tok-merge" checked>
-        Merge tones
-      </label>
+      <label class="check"><input type="checkbox" id="tok-system" checked> System-aware</label>
+      <label class="check"><input type="checkbox" id="tok-merge" checked> Merge tones</label>
+      <button type="button" id="tok-chao" disabled title="Convert ASCII 0-5 to superscript Chao digits">ASCII 0–5 → ⁰–⁵</button>
+      <button type="button" id="tok-send-matrix" disabled>Send unique to Matrix</button>
+      <button type="button" id="tok-send-nc" disabled>Send unique to Natural Classes</button>
     </div>
     <div class="result" id="tok-result"></div>
   </div>
 
-  <!-- Matrix tab -->
+  <!-- 4. Distance Matrix tab -->
   <div class="tab-content" id="tab-matrix" hidden>
     <div class="tool-input">
       <input id="mat-input" type="text" spellcheck="false"
              autocapitalize="off" autocorrect="off"
-             placeholder="segments, e.g. p b t d k g" aria-label="Segments" disabled>
+             placeholder="segments (up to 100), e.g. p b m t d n k g ŋ" aria-label="Segments" disabled>
+    </div>
+    <div class="tool-options">
+      <label class="check"><input type="checkbox" id="mat-show-cov"> Show coverage instead of distance</label>
+      <button type="button" id="mat-tsv" disabled>Download TSV</button>
+      <button type="button" id="mat-csv" disabled>Download CSV</button>
+      <span class="preset-label">presets:</span>
+      <button type="button" class="preset-btn" data-mat-preset="p b m t d n k g ŋ">Stops &amp; nasals</button>
+      <button type="button" class="preset-btn" data-mat-preset="i e ɛ a ɔ o u">7-vowel system</button>
     </div>
     <div class="result" id="mat-result"></div>
+  </div>
+
+  <!-- 5. Queries & Edits tab -->
+  <div class="tab-content" id="tab-queries" hidden>
+    <div class="subpanel">
+      <h3>Feature query (<code>matching</code>)</h3>
+      <div class="tool-input">
+        <input id="q-bundle" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="bundle query, e.g. vocoid=-;voice=-;continuant=+" aria-label="Bundle query" disabled>
+      </div>
+      <div class="tool-options">
+        <label class="check"><input type="checkbox" id="q-exact"> Exact (unspecified columns = 0)</label>
+        <span class="preset-label">presets:</span>
+        <button type="button" class="preset-btn" data-q-preset="vocoid=-;voice=-;continuant=+">Voiceless continuants</button>
+        <button type="button" class="preset-btn" data-q-preset="vocoid=+;vowel_height=close;rounded=+">Close rounded vowels</button>
+      </div>
+      <div class="result" id="q-match-result"></div>
+    </div>
+
+    <div class="subpanel">
+      <h3>Segment manipulation (<code>/p/ + voiced = /b/</code>)</h3>
+      <div class="tool-input">
+        <input id="q-edit-base" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="base grapheme, e.g. p" aria-label="Base grapheme" disabled>
+        <input id="q-edit-cells" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="edits, e.g. voice=+ or nasal=+" aria-label="Cell edits" disabled>
+      </div>
+      <div class="tool-options">
+        <span class="preset-label">presets:</span>
+        <button type="button" class="preset-btn" data-edit-preset="p|voice=+">/p/ + voiced</button>
+        <button type="button" class="preset-btn" data-edit-preset="p|voice=+;nasal=+;Manner=nasal">/p/ → nasal</button>
+        <button type="button" class="preset-btn" data-edit-preset="i|rounded=+">/i/ + rounded</button>
+      </div>
+      <div class="result" id="q-edit-result"></div>
+    </div>
+
+    <div class="subpanel">
+      <h3>Shared features &amp; minimal distinguishing matrix</h3>
+      <div class="tool-input">
+        <input id="q-set" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="segments, e.g. p b m or t d s" aria-label="Segment set" disabled>
+      </div>
+      <div class="tool-options">
+        <span class="preset-label">presets:</span>
+        <button type="button" class="preset-btn" data-set-preset="p b m">p b m</button>
+        <button type="button" class="preset-btn" data-set-preset="t d s">t d s</button>
+        <button type="button" class="preset-btn" data-set-preset="i e a o u">i e a o u</button>
+      </div>
+      <div class="result" id="q-set-result"></div>
+    </div>
+  </div>
+
+  <!-- 6. Uncertain & Reconstructions tab -->
+  <div class="tab-content" id="tab-uncertain" hidden>
+    <div class="subpanel">
+      <h3>Abstract segments (exact Dinkelbach bounds)</h3>
+      <div class="tool-input">
+        <input id="unc-base-a" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="start from grapheme (optional), e.g. ħ" aria-label="Abstract base grapheme" disabled>
+        <input id="unc-spec-a" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="cell overrides / bundle text, e.g. voice=?;guttural_place=?" aria-label="Bundle specification" disabled>
+        <input id="unc-target" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="compare against grapheme or bundle, e.g. a" aria-label="Comparison target" disabled>
+      </div>
+      <div class="tool-options">
+        <span class="preset-label">presets:</span>
+        <button type="button" class="preset-btn" data-abs-preset="ħ|voice=?;guttural_place=?|a">Laryngeal /*H/ vs /a/</button>
+        <button type="button" class="preset-btn" data-abs-preset="ħ|voice=?;guttural_place=?|ʕ">Laryngeal /*H/ vs /ʕ/</button>
+        <button type="button" class="preset-btn" data-abs-preset="t|voice=?|d">/*T/ (voice=?) vs /d/</button>
+      </div>
+      <div class="result" id="unc-abs-result"></div>
+    </div>
+
+    <div class="subpanel">
+      <h3>Candidate sets (reconstructions &amp; archiphonemes)</h3>
+      <div class="tool-input">
+        <input id="cand-a" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="candidate set A, e.g. m n ŋ" aria-label="Candidate set A" disabled>
+        <input id="cand-b" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="target segment or set B, e.g. p or t dʰ" aria-label="Target segment or set B" disabled>
+      </div>
+      <div class="tool-options">
+        <label class="check"><input type="checkbox" id="cand-b-set"> Treat B as a candidate set</label>
+        <span class="preset-label">presets:</span>
+        <button type="button" class="preset-btn" data-cand-preset="m n ŋ|p|0">Bantu /*N-/ vs /p/</button>
+        <button type="button" class="preset-btn" data-cand-preset="d tʼ|t dʰ|1">PIE {d, tʼ} vs {t, dʰ}</button>
+      </div>
+      <div class="result" id="unc-cand-result"></div>
+    </div>
+  </div>
+
+  <!-- 7. Natural Classes tab -->
+  <div class="tab-content" id="tab-natural" hidden>
+    <div class="tool-input">
+      <input id="nc-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+             placeholder="inventory segments, e.g. i u a e" aria-label="Inventory segments" disabled>
+    </div>
+    <div class="tool-options">
+      <span class="preset-label">presets:</span>
+      <button type="button" class="preset-btn" data-nc-preset="i u a">3-vowel {i, u, a}</button>
+      <button type="button" class="preset-btn" data-nc-preset="i u a e">4-vowel {i, u, a, e}</button>
+      <button type="button" class="preset-btn" data-nc-preset="p b m t d n k g ŋ">Stops &amp; nasals</button>
+    </div>
+    <div class="result" id="nc-result"></div>
   </div>
 
 </div>

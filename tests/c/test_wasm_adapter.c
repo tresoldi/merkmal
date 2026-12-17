@@ -11,6 +11,54 @@ char *merkmal_grapheme_features(const char *system_name, const char *grapheme);
 char *merkmal_segment_distance(const char *system_name, const char *a, const char *b);
 char *merkmal_distance_matrix(const char *system_name, const char *segments_csv);
 char *merkmal_register_model(const char *model_text);
+char *merkmal_reading(const char *system_name, const char *grapheme);
+char *merkmal_ascii_chao_digits(const char *input);
+char *merkmal_weight_presets(void);
+char *merkmal_system_fingerprint(const char *system_name);
+char *merkmal_sha256(const char *input);
+char *merkmal_system_inventory(const char *system_name);
+char *merkmal_segment_compare(
+    const char *system_name,
+    const char *a,
+    const char *b_seg,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+char *merkmal_distance_matrix_ex(
+    const char *system_name,
+    const char *segments_csv,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+char *merkmal_bundle_columns(const char *system_name);
+char *merkmal_bundle_from_grapheme(const char *system_name, const char *grapheme);
+char *merkmal_bundle_parse(const char *system_name, const char *text);
+char *merkmal_bundle_compare(
+    const char *system_name,
+    const char *text_a,
+    const char *text_b,
+    const char *node_weights
+);
+char *merkmal_bundle_matching(
+    const char *system_name,
+    const char *text,
+    const char *node_weights
+);
+char *merkmal_candidates_compare(
+    const char *system_name,
+    const char *candidates_csv,
+    const char *other_csv,
+    int other_is_set,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+char *merkmal_natural_classes(const char *system_name, const char *segments_csv);
 void merkmal_free(char *text);
 
 /* A list longer than the matrix takes is refused, not cut short, so no
@@ -79,6 +127,115 @@ static int count_nulls(const char *json)
 int main(void)
 {
     int failed = check_matrix_bound();
+    /* Verify all workbench WASM exports natively. */
+    {
+        char *j;
+
+        j = merkmal_reading("descriptive", "\xca\xa7"); /* ʧ */
+        if (!j || !strstr(j, "\"ok\":true") || !strstr(j, "\"encoding\"")) {
+            fprintf(stderr, "merkmal_reading failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_ascii_chao_digits("ma55");
+        if (!j || !strstr(j, "\"ok\":true") || !strstr(j, "ma\xe2\x81\xb5\xe2\x81\xb5")) {
+            fprintf(stderr, "merkmal_ascii_chao_digits failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_weight_presets();
+        if (!j || !strstr(j, "\"ignore-tone\"")) {
+            fprintf(stderr, "merkmal_weight_presets failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_system_fingerprint("descriptive");
+        if (!j || !strstr(j, "\"digest\":\"")) {
+            fprintf(stderr, "merkmal_system_fingerprint failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_sha256("abc");
+        if (!j || !strstr(j, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) {
+            fprintf(stderr, "merkmal_sha256 failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_system_inventory("descriptive");
+        if (!j || !strstr(j, "\"graphemes\":[")) {
+            fprintf(stderr, "merkmal_system_inventory failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_segment_compare("descriptive", "p", "b", "flat", "joint", "", "");
+        if (!j || !strstr(j, "\"dimensions_compared\":")) {
+            fprintf(stderr, "merkmal_segment_compare failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_distance_matrix_ex("descriptive", "p, b, t", "", "system", "", "");
+        if (!j || !strstr(j, "\"coverage\":[[")) {
+            fprintf(stderr, "merkmal_distance_matrix_ex failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_columns("descriptive");
+        if (!j || !strstr(j, "\"name\":\"voice\"")) {
+            fprintf(stderr, "merkmal_bundle_columns failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_from_grapheme("descriptive", "p");
+        if (!j || !strstr(j, "\"cells\":{")) {
+            fprintf(stderr, "merkmal_bundle_from_grapheme failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_parse("descriptive", "vocoid=-;voice=-;continuant=+");
+        if (!j || !strstr(j, "\"ok\":true")) {
+            fprintf(stderr, "merkmal_bundle_parse failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_compare("descriptive", "vocoid=-;voice=?", "vocoid=-;voice=+", "");
+        if (!j || !strstr(j, "\"minimum\":") || !strstr(j, "\"maximum\":")) {
+            fprintf(stderr, "merkmal_bundle_compare failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_matching("descriptive", "vocoid=-;voice=-;continuant=+", "");
+        if (!j || !strstr(j, "\"s\"")) {
+            fprintf(stderr, "merkmal_bundle_matching failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_candidates_compare("descriptive", "m, n, \xc5\x8b", "p", 0, "", "", "", "");
+        if (!j || !strstr(j, "\"pairs\":3")) {
+            fprintf(stderr, "merkmal_candidates_compare failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_natural_classes("descriptive", "i, u, a, e");
+        if (!j || !strstr(j, "\"class_count\":") || !strstr(j, "\"similarity\":[[")) {
+            fprintf(stderr, "merkmal_natural_classes failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+    }
     {
         char *reg_json = merkmal_register_model(
             "@validation permissive\n"

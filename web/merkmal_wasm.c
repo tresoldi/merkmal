@@ -30,6 +30,57 @@ EMSCRIPTEN_KEEPALIVE char *merkmal_distance_matrix(const char *system_name, cons
 EMSCRIPTEN_KEEPALIVE char *merkmal_normalize(const char *grapheme);
 EMSCRIPTEN_KEEPALIVE char *merkmal_diagnose(const char *system_name, const char *grapheme);
 EMSCRIPTEN_KEEPALIVE char *merkmal_register_model(const char *model_text);
+EMSCRIPTEN_KEEPALIVE char *merkmal_reading(const char *system_name, const char *grapheme);
+EMSCRIPTEN_KEEPALIVE char *merkmal_ascii_chao_digits(const char *input);
+EMSCRIPTEN_KEEPALIVE char *merkmal_weight_presets(void);
+EMSCRIPTEN_KEEPALIVE char *merkmal_system_fingerprint(const char *system_name);
+EMSCRIPTEN_KEEPALIVE char *merkmal_sha256(const char *input);
+EMSCRIPTEN_KEEPALIVE char *merkmal_system_inventory(const char *system_name);
+EMSCRIPTEN_KEEPALIVE char *merkmal_segment_compare(
+    const char *system_name,
+    const char *a,
+    const char *b_seg,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+EMSCRIPTEN_KEEPALIVE char *merkmal_distance_matrix_ex(
+    const char *system_name,
+    const char *segments_csv,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_columns(const char *system_name);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_from_grapheme(const char *system_name, const char *grapheme);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_parse(const char *system_name, const char *text);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_compare(
+    const char *system_name,
+    const char *text_a,
+    const char *text_b,
+    const char *node_weights
+);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_matching(
+    const char *system_name,
+    const char *text,
+    const char *node_weights
+);
+EMSCRIPTEN_KEEPALIVE char *merkmal_candidates_compare(
+    const char *system_name,
+    const char *candidates_csv,
+    const char *other_csv,
+    int other_is_set,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+);
+EMSCRIPTEN_KEEPALIVE char *merkmal_natural_classes(
+    const char *system_name,
+    const char *segments_csv
+);
 EMSCRIPTEN_KEEPALIVE const char *merkmal_version(void);
 EMSCRIPTEN_KEEPALIVE void merkmal_free(char *text);
 
@@ -606,6 +657,887 @@ char *merkmal_register_model(const char *model_text)
     jb_cat(&b, "{\"ok\":true,\"name\":");
     jb_str(&b, name ? name : "unknown");
     jb_cat(&b, "}");
+    return jb_finish(&b);
+}
+
+static mk_status parse_score_options(
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable,
+    mk_score_options *out
+)
+{
+    memset(out, 0, sizeof(*out));
+    if (node_weights && *node_weights) {
+        if (!mk_weight_preset_valid(node_weights))
+            return MK_ERR_INVALID_ARGUMENT;
+        out->node_weights = node_weights;
+    }
+    if (missing && *missing) {
+        mk_status st = mk_missing_policy_from_string(missing, &out->missing);
+        if (st != MK_OK)
+            return st;
+    }
+    if (unknown && *unknown) {
+        mk_status st = mk_cell_policy_from_string(unknown, &out->unknown);
+        if (st != MK_OK)
+            return st;
+    }
+    if (inapplicable && *inapplicable) {
+        mk_status st = mk_cell_policy_from_string(inapplicable, &out->inapplicable);
+        if (st != MK_OK)
+            return st;
+    }
+    return MK_OK;
+}
+
+static mk_status split_csv(
+    const char *csv,
+    size_t max_items,
+    char ***items_out,
+    size_t *count_out
+)
+{
+    char **items = NULL;
+    size_t count = 0;
+    size_t cap = 0;
+    const char *p = csv;
+
+    *items_out = NULL;
+    *count_out = 0;
+    if (!csv || !*csv)
+        return MK_ERR_INVALID_ARGUMENT;
+
+    while (*p) {
+        while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')
+            p++;
+        if (!*p || *p == ',') {
+            if (*p == ',')
+                p++;
+            continue;
+        }
+        const char *end = p;
+        while (*end && *end != ',' && *end != '\n' && *end != '\r')
+            end++;
+        const char *trim = end;
+        while (trim > p && (trim[-1] == ' ' || trim[-1] == '\t'))
+            trim--;
+        if (trim > p) {
+            size_t len = (size_t)(trim - p);
+            if (count >= max_items) {
+                for (size_t i = 0; i < count; i++)
+                    free(items[i]);
+                free(items);
+                return MK_ERR_INVALID_ARGUMENT;
+            }
+            if (count >= cap) {
+                cap = cap ? cap * 2 : 16;
+                char **ni = (char **)realloc(items, cap * sizeof(char *));
+                if (!ni) {
+                    for (size_t i = 0; i < count; i++)
+                        free(items[i]);
+                    free(items);
+                    return MK_ERR_OOM;
+                }
+                items = ni;
+            }
+            items[count] = (char *)malloc(len + 1);
+            if (!items[count]) {
+                for (size_t i = 0; i < count; i++)
+                    free(items[i]);
+                free(items);
+                return MK_ERR_OOM;
+            }
+            memcpy(items[count], p, len);
+            items[count][len] = '\0';
+            count++;
+        }
+        p = (*end == ',' || *end == '\n' || *end == '\r') ? end + 1 : end;
+    }
+    if (count == 0) {
+        free(items);
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *items_out = items;
+    *count_out = count;
+    return MK_OK;
+}
+
+static void free_csv(char **items, size_t count)
+{
+    if (!items)
+        return;
+    for (size_t i = 0; i < count; i++)
+        free(items[i]);
+    free(items);
+}
+
+static char *bundle_to_json(const mk_bundle *bundle)
+{
+    char *text = NULL;
+    size_t ncols = 0;
+    jbuf b;
+    mk_status st;
+
+    st = mk_bundle_to_text(bundle, &text);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+    st = mk_bundle_column_count(bundle, &ncols);
+    if (st != MK_OK) {
+        mk_string_free(text);
+        return error_json(st, NULL);
+    }
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"text\":");
+    jb_str(&b, text);
+    mk_string_free(text);
+    jb_cat(&b, ",\"cells\":{");
+    for (size_t i = 0; i < ncols; i++) {
+        const char *col = NULL;
+        char *cell = NULL;
+        if (mk_bundle_column_name(bundle, i, &col) != MK_OK)
+            continue;
+        if (mk_bundle_get(bundle, col, &cell) != MK_OK)
+            continue;
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, col);
+        jb_cat(&b, ":");
+        jb_str(&b, cell);
+        mk_string_free(cell);
+    }
+    jb_cat(&b, "}}");
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_reading(const char *system_name, const char *grapheme)
+{
+    const mk_system *sys = NULL;
+    mk_reading r;
+    mk_status st;
+    jbuf b;
+    bool first_kind = true;
+    static const mk_reading_kind all_kinds[4] = {
+        MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
+    };
+
+    if (!grapheme || !*grapheme)
+        return error_json(MK_ERR_INVALID_ARGUMENT, "empty grapheme");
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+
+    memset(&r, 0, sizeof(r));
+    st = mk_system_reading(sys, grapheme, &r);
+    if (st != MK_OK) {
+        mk_reading_clear(&r);
+        return error_json(st, NULL);
+    }
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"resolved\":");
+    jb_cat(&b, r.status == MK_OK ? "true" : "false");
+    jb_cat(&b, ",\"status\":");
+    jb_str(&b, mk_status_string(r.status));
+    jb_cat(&b, ",\"path\":");
+    jb_str(&b, r.path ? r.path : "none");
+    jb_cat(&b, ",\"read_as\":");
+    if (r.read_as)
+        jb_str(&b, r.read_as);
+    else
+        jb_cat(&b, "null");
+    jb_cat(&b, ",\"kinds\":[");
+    for (size_t i = 0; i < 4; i++) {
+        if ((r.kinds & (unsigned)all_kinds[i]) != 0u) {
+            if (!first_kind)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_reading_kind_string(all_kinds[i]));
+            first_kind = false;
+        }
+    }
+    jb_cat(&b, "],\"steps\":[");
+    for (size_t i = 0; i < mk_string_list_size(r.steps); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(r.steps, i));
+    }
+    jb_cat(&b, "]}");
+    mk_reading_clear(&r);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_ascii_chao_digits(const char *input)
+{
+    char *converted = NULL;
+    mk_status st;
+    jbuf b;
+
+    if (!input)
+        return error_json(MK_ERR_INVALID_ARGUMENT, "empty input");
+    st = mk_ascii_chao_digits(input, &converted);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"output\":");
+    jb_str(&b, converted);
+    jb_cat(&b, "}");
+    mk_string_free(converted);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_weight_presets(void)
+{
+    mk_string_list *presets = NULL;
+    mk_status st = mk_weight_presets(&presets);
+    jbuf b;
+
+    if (st != MK_OK)
+        return error_json(st, NULL);
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"presets\":[");
+    for (size_t i = 0; i < mk_string_list_size(presets); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(presets, i));
+    }
+    jb_cat(&b, "]}");
+    mk_string_list_free(presets);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_system_fingerprint(const char *system_name)
+{
+    const mk_system *sys = NULL;
+    const char *kind = "unknown";
+    char *payload = NULL;
+    char *digest = NULL;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    mk_system_kind(sys, &kind);
+    st = mk_system_semantic_fingerprint(sys, &payload, &digest);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"system\":");
+    jb_str(&b, system_name);
+    jb_cat(&b, ",\"kind\":");
+    jb_str(&b, kind);
+    jb_cat(&b, ",\"unicode_version\":");
+    jb_str(&b, mk_unicode_version());
+    jb_cat(&b, ",\"data_profile\":");
+    jb_str(&b, mk_data_profile());
+    jb_cat(&b, ",\"payload\":");
+    jb_str(&b, payload);
+    jb_cat(&b, ",\"digest\":");
+    jb_str(&b, digest);
+    jb_cat(&b, "}");
+    mk_string_free(payload);
+    mk_string_free(digest);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_sha256(const char *input)
+{
+    char *digest = NULL;
+    mk_status st;
+    jbuf b;
+
+    if (!input)
+        return error_json(MK_ERR_INVALID_ARGUMENT, "null input");
+    st = mk_sha256_hex(input, strlen(input), &digest);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"digest\":");
+    jb_str(&b, digest);
+    jb_cat(&b, "}");
+    mk_string_free(digest);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_system_inventory(const char *system_name)
+{
+    const mk_system *sys = NULL;
+    mk_string_list *inv = NULL;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = mk_system_inventory(sys, &inv);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"graphemes\":[");
+    for (size_t i = 0; i < mk_string_list_size(inv); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(inv, i));
+    }
+    jb_cat(&b, "]}");
+    mk_string_list_free(inv);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_segment_compare(
+    const char *system_name,
+    const char *a,
+    const char *b_seg,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+)
+{
+    const mk_system *sys = NULL;
+    mk_score_options opts;
+    mk_comparison_detail d;
+    mk_status st;
+    jbuf buf;
+
+    if (!a || !*a || !b_seg || !*b_seg)
+        return error_json(MK_ERR_INVALID_ARGUMENT, "empty segment");
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+    if (st != MK_OK)
+        return error_json(st, "invalid scoring option");
+
+    memset(&d, 0, sizeof(d));
+    st = mk_system_segment_compare(sys, a, b_seg, &opts, &d);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&buf);
+    jb_cat(&buf, "{\"ok\":true,\"a\":");
+    jb_str(&buf, a);
+    jb_cat(&buf, ",\"b\":");
+    jb_str(&buf, b_seg);
+    jb_cat(&buf, ",\"distance\":");
+    jb_num(&buf, d.distance);
+    jb_cat(&buf, ",\"numerator\":");
+    jb_num(&buf, d.numerator);
+    jb_cat(&buf, ",\"denominator\":");
+    jb_num(&buf, d.denominator);
+    jb_catf(&buf, ",\"dimensions_declared\":%zu", d.dimensions_declared);
+    jb_catf(&buf, ",\"dimensions_either\":%zu", d.dimensions_either);
+    jb_catf(&buf, ",\"dimensions_both\":%zu", d.dimensions_both);
+    jb_catf(&buf, ",\"dimensions_compared\":%zu", d.dimensions_compared);
+    jb_cat(&buf, ",\"joint_specification\":");
+    jb_num(&buf, d.joint_specification);
+    jb_cat(&buf, ",\"coverage\":");
+    jb_num(&buf, d.coverage);
+    jb_cat(&buf, ",\"comparability\":");
+    jb_str(&buf, mk_comparability_string(d.why));
+    jb_catf(&buf, ",\"composite\":%s}", d.composite ? "true" : "false");
+    return jb_finish(&buf);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_distance_matrix_ex(
+    const char *system_name,
+    const char *segments_csv,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+)
+{
+    const mk_system *sys = NULL;
+    mk_score_options opts;
+    char **items = NULL;
+    size_t count = 0;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+    if (st != MK_OK)
+        return error_json(st, "invalid scoring option");
+    st = split_csv(segments_csv, MK_MATRIX_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 100 segments");
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"segments\":[");
+    for (size_t i = 0; i < count; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, items[i]);
+    }
+    jb_cat(&b, "],\"recognized\":[");
+    for (size_t i = 0; i < count; i++) {
+        bool rec = false;
+        mk_system_is_segment(sys, items[i], &rec);
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, rec ? "true" : "false");
+    }
+    jb_cat(&b, "],\"matrix\":[");
+    for (size_t i = 0; i < count; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "[");
+        for (size_t j = 0; j < count; j++) {
+            mk_comparison_detail d;
+            if (j > 0)
+                jb_cat(&b, ",");
+            if (mk_system_segment_compare(sys, items[i], items[j], &opts, &d) == MK_OK)
+                jb_num(&b, d.distance);
+            else
+                jb_cat(&b, "null");
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "],\"coverage\":[");
+    for (size_t i = 0; i < count; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "[");
+        for (size_t j = 0; j < count; j++) {
+            mk_comparison_detail d;
+            if (j > 0)
+                jb_cat(&b, ",");
+            if (mk_system_segment_compare(sys, items[i], items[j], &opts, &d) == MK_OK)
+                jb_num(&b, d.coverage);
+            else
+                jb_cat(&b, "null");
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "]}");
+    free_csv(items, count);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_columns(const char *system_name)
+{
+    const mk_system *sys = NULL;
+    mk_bundle *bundle = NULL;
+    size_t ncols = 0;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = mk_bundle_new(sys, &bundle);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+    st = mk_bundle_column_count(bundle, &ncols);
+    if (st != MK_OK) {
+        mk_bundle_free(bundle);
+        return error_json(st, NULL);
+    }
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"columns\":[");
+    for (size_t i = 0; i < ncols; i++) {
+        const char *col = NULL;
+        mk_string_list *vals = NULL;
+        if (mk_bundle_column_name(bundle, i, &col) != MK_OK)
+            continue;
+        if (mk_bundle_column_values(bundle, col, &vals) != MK_OK)
+            continue;
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "{\"name\":");
+        jb_str(&b, col);
+        jb_cat(&b, ",\"values\":[");
+        for (size_t j = 0; j < mk_string_list_size(vals); j++) {
+            if (j > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_string_list_get(vals, j));
+        }
+        jb_cat(&b, "]}");
+        mk_string_list_free(vals);
+    }
+    jb_cat(&b, "]}");
+    mk_bundle_free(bundle);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_from_grapheme(const char *system_name, const char *grapheme)
+{
+    const mk_system *sys = NULL;
+    mk_bundle *bundle = NULL;
+    mk_status st;
+    char *out;
+
+    if (!grapheme || !*grapheme)
+        return error_json(MK_ERR_INVALID_ARGUMENT, "empty grapheme");
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = mk_bundle_from_grapheme(sys, grapheme, &bundle);
+    if (st != MK_OK)
+        return error_json(st, grapheme);
+    out = bundle_to_json(bundle);
+    mk_bundle_free(bundle);
+    return out;
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_parse(const char *system_name, const char *text)
+{
+    const mk_system *sys = NULL;
+    mk_bundle *bundle = NULL;
+    mk_status st;
+    char *out;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+    if (st != MK_OK)
+        return error_json(st, text);
+    out = bundle_to_json(bundle);
+    mk_bundle_free(bundle);
+    return out;
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_compare(
+    const char *system_name,
+    const char *text_a,
+    const char *text_b,
+    const char *node_weights
+)
+{
+    const mk_system *sys = NULL;
+    mk_bundle *ba = NULL;
+    mk_bundle *bb = NULL;
+    mk_bundle_comparison cmp;
+    mk_status st;
+    jbuf b;
+    const char *nw = (node_weights && *node_weights) ? node_weights : NULL;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = (text_a && *text_a) ? mk_bundle_from_text(sys, text_a, &ba) : mk_bundle_new(sys, &ba);
+    if (st != MK_OK)
+        return error_json(st, text_a);
+    st = (text_b && *text_b) ? mk_bundle_from_text(sys, text_b, &bb) : mk_bundle_new(sys, &bb);
+    if (st != MK_OK) {
+        mk_bundle_free(ba);
+        return error_json(st, text_b);
+    }
+
+    memset(&cmp, 0, sizeof(cmp));
+    st = mk_bundle_compare(ba, bb, nw, &cmp);
+    mk_bundle_free(ba);
+    mk_bundle_free(bb);
+    if (st != MK_OK)
+        return error_json(st, NULL);
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"distance\":");
+    jb_num(&b, cmp.distance);
+    jb_cat(&b, ",\"coverage\":");
+    jb_num(&b, cmp.coverage);
+    jb_cat(&b, ",\"minimum\":");
+    jb_num(&b, cmp.minimum);
+    jb_cat(&b, ",\"maximum\":");
+    jb_num(&b, cmp.maximum);
+    jb_cat(&b, ",\"comparability\":");
+    jb_str(&b, mk_comparability_string(cmp.why));
+    jb_cat(&b, "}");
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_matching(
+    const char *system_name,
+    const char *text,
+    const char *node_weights
+)
+{
+    const mk_system *sys = NULL;
+    mk_bundle *bundle = NULL;
+    mk_string_list *matches = NULL;
+    char *canon = NULL;
+    mk_status st;
+    jbuf b;
+    const char *nw = (node_weights && *node_weights) ? node_weights : NULL;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+    if (st != MK_OK)
+        return error_json(st, text);
+    st = mk_bundle_to_text(bundle, &canon);
+    if (st != MK_OK) {
+        mk_bundle_free(bundle);
+        return error_json(st, NULL);
+    }
+    st = mk_bundle_compatible_graphemes(bundle, nw, &matches);
+    mk_bundle_free(bundle);
+    if (st != MK_OK) {
+        mk_string_free(canon);
+        return error_json(st, NULL);
+    }
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"text\":");
+    jb_str(&b, canon);
+    mk_string_free(canon);
+    jb_cat(&b, ",\"graphemes\":[");
+    for (size_t i = 0; i < mk_string_list_size(matches); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(matches, i));
+    }
+    jb_cat(&b, "]}");
+    mk_string_list_free(matches);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_candidates_compare(
+    const char *system_name,
+    const char *candidates_csv,
+    const char *other_csv,
+    int other_is_set,
+    const char *node_weights,
+    const char *missing,
+    const char *unknown,
+    const char *inapplicable
+)
+{
+    const mk_system *sys = NULL;
+    mk_score_options opts;
+    char **items_a = NULL;
+    char **items_b = NULL;
+    size_t count_a = 0;
+    size_t count_b = 0;
+    size_t failed_idx = 0;
+    mk_candidates *ca = NULL;
+    mk_candidates *cb = NULL;
+    mk_candidate_comparison cmp;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+    if (st != MK_OK)
+        return error_json(st, "invalid scoring option");
+    st = split_csv(candidates_csv, MK_MATRIX_MAX, &items_a, &count_a);
+    if (st != MK_OK)
+        return error_json(st, "candidates list invalid");
+
+    st = mk_candidates_new(sys, (const char *const *)items_a, count_a, &ca, &failed_idx);
+    if (st != MK_OK) {
+        char *err = error_json(st, failed_idx < count_a ? items_a[failed_idx] : NULL);
+        free_csv(items_a, count_a);
+        return err;
+    }
+    free_csv(items_a, count_a);
+
+    memset(&cmp, 0, sizeof(cmp));
+    if (other_is_set) {
+        st = split_csv(other_csv, MK_MATRIX_MAX, &items_b, &count_b);
+        if (st != MK_OK) {
+            mk_candidates_free(ca);
+            return error_json(st, "second candidate list invalid");
+        }
+        st = mk_candidates_new(sys, (const char *const *)items_b, count_b, &cb, &failed_idx);
+        if (st != MK_OK) {
+            char *err = error_json(st, failed_idx < count_b ? items_b[failed_idx] : NULL);
+            free_csv(items_b, count_b);
+            mk_candidates_free(ca);
+            return err;
+        }
+        free_csv(items_b, count_b);
+        st = mk_candidates_compare(ca, cb, &opts, &cmp);
+    } else {
+        if (!other_csv || !*other_csv) {
+            mk_candidates_free(ca);
+            return error_json(MK_ERR_INVALID_ARGUMENT, "empty target segment");
+        }
+        st = mk_candidates_compare_segment(ca, other_csv, &opts, &cmp);
+    }
+
+    if (st != MK_OK) {
+        mk_candidates_free(ca);
+        mk_candidates_free(cb);
+        return error_json(st, NULL);
+    }
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"candidates_a\":[");
+    for (size_t i = 0; i < mk_candidates_size(ca); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_candidates_get(ca, i));
+    }
+    jb_cat(&b, "],\"candidates_b\":[");
+    if (cb) {
+        for (size_t i = 0; i < mk_candidates_size(cb); i++) {
+            if (i > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_candidates_get(cb, i));
+        }
+    } else {
+        jb_str(&b, other_csv);
+    }
+    jb_cat(&b, "],\"minimum\":");
+    jb_num(&b, cmp.minimum);
+    jb_cat(&b, ",\"maximum\":");
+    jb_num(&b, cmp.maximum);
+    jb_cat(&b, ",\"mean\":");
+    jb_num(&b, cmp.mean);
+    jb_cat(&b, ",\"min_pair\":[");
+    jb_str(&b, mk_candidates_get(ca, cmp.argmin_a));
+    jb_cat(&b, ",");
+    jb_str(&b, cb ? mk_candidates_get(cb, cmp.argmin_b) : other_csv);
+    jb_cat(&b, "],\"max_pair\":[");
+    jb_str(&b, mk_candidates_get(ca, cmp.argmax_a));
+    jb_cat(&b, ",");
+    jb_str(&b, cb ? mk_candidates_get(cb, cmp.argmax_b) : other_csv);
+    jb_catf(&b, "],\"pairs\":%zu}", cmp.pairs);
+
+    mk_candidates_free(ca);
+    mk_candidates_free(cb);
+    return jb_finish(&b);
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_natural_classes(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_natural_classes *nc = NULL;
+    mk_status st;
+    jbuf b;
+    size_t nseg;
+    size_t ncls;
+    size_t max_emit;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = split_csv(segments_csv, MK_MATRIX_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 100 segments");
+
+    st = mk_natural_classes_new(sys, (const char *const *)items, count, &nc, &failed_idx);
+    if (st != MK_OK) {
+        char *err = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return err;
+    }
+    free_csv(items, count);
+
+    nseg = mk_natural_classes_segment_count(nc);
+    ncls = mk_natural_classes_count(nc);
+    max_emit = ncls > 500 ? 500 : ncls;
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"segments\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_natural_classes_segment(nc, i));
+    }
+    jb_catf(&b, "],\"class_count\":%zu,\"classes\":[", ncls);
+    for (size_t k = 0; k < max_emit; k++) {
+        mk_string_list *members = NULL;
+        mk_string_list *feats = NULL;
+        if (k > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "{\"members\":[");
+        if (mk_natural_classes_members(nc, k, &members) == MK_OK) {
+            for (size_t j = 0; j < mk_string_list_size(members); j++) {
+                if (j > 0)
+                    jb_cat(&b, ",");
+                jb_str(&b, mk_string_list_get(members, j));
+            }
+            mk_string_list_free(members);
+        }
+        jb_cat(&b, "],\"features\":[");
+        if (mk_natural_classes_features(nc, k, &feats) == MK_OK) {
+            for (size_t j = 0; j < mk_string_list_size(feats); j++) {
+                if (j > 0)
+                    jb_cat(&b, ",");
+                jb_str(&b, mk_string_list_get(feats, j));
+            }
+            mk_string_list_free(feats);
+        }
+        jb_cat(&b, "]}");
+    }
+    jb_cat(&b, "],\"similarity\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "[");
+        for (size_t j = 0; j < nseg; j++) {
+            mk_natural_class_similarity sim;
+            if (j > 0)
+                jb_cat(&b, ",");
+            if (mk_natural_classes_similarity(
+                    nc,
+                    mk_natural_classes_segment(nc, i),
+                    mk_natural_classes_segment(nc, j),
+                    &sim
+                ) == MK_OK)
+                jb_num(&b, sim.similarity);
+            else
+                jb_cat(&b, "null");
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "],\"shared\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_cat(&b, "[");
+        for (size_t j = 0; j < nseg; j++) {
+            mk_natural_class_similarity sim;
+            if (j > 0)
+                jb_cat(&b, ",");
+            if (mk_natural_classes_similarity(
+                    nc,
+                    mk_natural_classes_segment(nc, i),
+                    mk_natural_classes_segment(nc, j),
+                    &sim
+                ) == MK_OK)
+                jb_catf(&b, "%zu", sim.shared);
+            else
+                jb_cat(&b, "0");
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "]}");
+    mk_natural_classes_free(nc);
     return jb_finish(&b);
 }
 
