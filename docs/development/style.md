@@ -45,7 +45,7 @@ there are no include cycles:
 | Orthography | `normalize`, `ipa`, `tone` |
 | Data | `inventory` (row access), `geometry` (geometry and the three scorers), `generated/builtin_data` |
 | Resolution | `resolver`: a grapheme to its feature set, by lookup or synthesis |
-| Built on resolution | `cluster`, `vector`, `bundle`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
+| Built on resolution | `basis`, `cluster`, `vector`, `bundle`, `candidates`, `classes`, `natural`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
 | Entry points | `system`, `registry`, `tokenize`, `string_list`, `status`, `version` |
 
 A helper used by one module is `static` in that module. Before adding a
@@ -92,7 +92,7 @@ The rule is in the signature:
 - **Inputs are borrowed** and must outlive the call only.
 - Internal structs filled in place are released with `mki_*_clear`, which
   frees what they own, resets every field, and is safe to call twice.
-  `mki_resolve` and `mki_parse_model_text` zero their output once their
+  `mki_resolve` and `mki_parse_model_text_n` zero their output once their
   arguments are valid, so a clear after any later failure is safe; on
   MK_ERR_INVALID_ARGUMENT the output is untouched.
 - `mki_string_list_adopt` takes ownership of the array it is given only on

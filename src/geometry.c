@@ -992,11 +992,6 @@ double mki_node_depth_value(const char *node)
     return mk_node_depth_value(node);
 }
 
-const char *mki_feature_node(const char *feature)
-{
-    return mk_feature_node(feature);
-}
-
 bool mki_node_within(const char *node, const char *ancestor)
 {
     const char *current = node;

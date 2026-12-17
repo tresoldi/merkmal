@@ -9,8 +9,7 @@ The tree is derived from the proposal of Clements and Hume (1995) but does not
 implement it, and it is named `merkmal-default` for that reason: its
 `theory_fidelity` field is `inspired-by`. Models declare
 `"default_geometry": "merkmal-default"`, and runtime models select it with
-`@geometry merkmal-default`. Its names before 0.19.0, `clements-hume` and
-`merkmal-clements-hume-inspired-v1`, are accepted as deprecated aliases. Clements and Hume
+`@geometry merkmal-default`. Clements and Hume
 describe how features are organized, how they spread, and how complex and
 contour segments are represented; they propose no similarity measure and no
 cost of sound change. The numerical choices described here are this library's,
@@ -117,15 +116,13 @@ is part of the system's [semantic fingerprint](semantic-fingerprint.md).
   reads those dimensions and the geometry's ordered scales, and no geometry
   leaf. A dimension that measures what a geometry leaf measures names that
   leaf (`geometry_leaf`), is attached to the leaf's node and takes its weight,
-  so `distinctive` and `descriptive` price the same property alike. From
-  `distinctive` 3.0.0 its `continuant`, `anterior` and `distributed`
-  dimensions read the derived labels below, as `descriptive`'s leaves do (they
-  omitted nasals, trills, vowels, linguolabials and dentals), and a `glide`
-  dimension reads the derived `vocoid`/`consonantal`, so that /w/ is nearer
-  /u/ than /b/. Its `vocoid` dimension stays the vowel/consonant major class:
-  read from the derived label instead, it put `distinctive` significantly
-  below SCA as an alignment cost (−1.03 points against −0.22 with both;
-  [evaluation](evaluation.md)). The four
+  so `distinctive` and `descriptive` price the same property alike. Its
+  `continuant`, `anterior` and `distributed` dimensions read the derived labels
+  below, as `descriptive`'s leaves do, and its `glide` dimension reads the
+  derived `vocoid`/`consonantal`, so that /w/ is nearer /u/ than /b/. Its
+  `vocoid` dimension stays the vowel/consonant major class: keeping both
+  dimensions keeps `distinctive` close to SCA as an alignment cost
+  ([evaluation](evaluation.md)). The four
   dimensions with no counterpart in the geometry (`fricative`, `click`,
   `implosive` and `apical`) declare their weight, set to that of the leaves
   under the same node. The generator and `tools/validate_models.py` refuse a

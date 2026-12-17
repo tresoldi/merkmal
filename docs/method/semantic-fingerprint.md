@@ -43,11 +43,9 @@ order:
 | `behavior_version` | The version of what the code does with the data: resolution, tokenization, tone handling and scoring |
 
 The data hashes identify the tables; `behavior_version` identifies what is
-done with them, so that a code change that moves a feature set or a distance
-moves the fingerprint too. Version 1 of the payload had no such field, and a
-fix to the resolver or a scorer left the fingerprint of results it changed
-identical. The number is bumped with every change that alters a golden
-fixture: `tools/regenerate_golden.py` records it in
+done with them, so that any code change that moves a feature set or a distance
+moves the fingerprint too. The number is bumped with every change that alters a
+golden fixture: `tools/regenerate_golden.py` records it in
 `tests/golden/behavior.tsv` beside a hash of the fixtures, refuses to record
 changed fixtures under an unchanged number, and with `--check` (run in CI)
 fails when the two disagree. The changelog names the behavior version of

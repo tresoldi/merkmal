@@ -85,12 +85,10 @@ bool mki_ordinal_marked(mk_feature_view view, const mki_ordinal_scale *scale);
  * mki_resolve_weight_preset: a NULL name selects no preset (*out NULL,
  * MK_OK); any other name that is not a preset ("" and "None" included), or a
  * NULL out, is MK_ERR_INVALID_ARGUMENT. The preset is static storage.
- * mki_node_depth_value is 2.0 for a node the geometry does not list.
- * mki_feature_node is NULL for a feature mapped to no node; otherwise static. */
+ * mki_node_depth_value is 2.0 for a node the geometry does not list. */
 mk_status mki_resolve_weight_preset(const char *name, const mki_node_weight_preset **out);
 double mki_dimension_weight(const mki_node_weight_preset *preset, const char *node, double base_weight);
 double mki_node_depth_value(const char *node);
-const char *mki_feature_node(const char *feature);
 
 /* True when `node` is `ancestor` or lies below it in the geometry tree. A node
  * the geometry does not list is below nothing but itself. */

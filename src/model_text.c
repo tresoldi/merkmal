@@ -829,18 +829,6 @@ cleanup:
     return status;
 }
 
-mk_status mki_parse_model_text(
-    const char *model_text,
-    mki_parsed_model *out,
-    char **diagnostic
-)
-{
-    if (model_text == NULL) {
-        return MK_ERR_INVALID_ARGUMENT;
-    }
-    return mki_parse_model_text_n(model_text, strlen(model_text), out, diagnostic);
-}
-
 #define MK_MODEL_TEXT_FORMAT_VERSION 1L
 
 static mk_status mk_check_format_version(const char *token, int line_no, char **diagnostic)
@@ -1047,9 +1035,8 @@ static mk_status mk_parse_line(
         }
     } else if ((args = mk_directive_args(trimmed, "@geometry")) != NULL) {
         token = mk_next_token(&args);
-        /* `clements-hume` is the geometry's earlier name, kept as an alias. */
         if (token == NULL || mk_next_token(&args) != NULL ||
-            (strcmp(token, "merkmal-default") != 0 && strcmp(token, "clements-hume") != 0)) {
+            strcmp(token, "merkmal-default") != 0) {
             mk_set_diagnostic(
                 diagnostic,
                 line_no,

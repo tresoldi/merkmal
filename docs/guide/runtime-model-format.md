@@ -40,8 +40,7 @@ Rules:
 - `@type categorical` or `@type valued` is required and appears once.
 - `@geometry merkmal-default` selects the geometry compiled into the library
   (see [geometry.md](../method/geometry.md)). It is optional, since this is
-  the only geometry available. `@geometry clements-hume`, its name before
-  0.19.0, is accepted as a deprecated alias. Any other name is refused with
+  the only geometry available. Any other name is refused with
   `MK_ERR_UNSUPPORTED_MODEL`; geometry files are not loaded at run time.
 - `@validation strict` (the default) or `@validation permissive` selects how
   the model is checked; see [Validation](#validation).
@@ -154,7 +153,7 @@ mk_registry_get_system(registry, "mini-spe", &sys);
 - Missing `@model`, missing `@type`, missing `@feature` in a valued model, or
   no `grapheme` rows: `MK_ERR_PARSE`.
 - A `@type` other than `categorical` or `valued`, a `@geometry` other than
-  `merkmal-default` (or its alias `clements-hume`), or a `@format_version` newer than the library reads:
+  `merkmal-default`, or a `@format_version` newer than the library reads:
   `MK_ERR_UNSUPPORTED_MODEL`.
 - A `grapheme` row with no features, malformed `FEATURE=STATE` syntax or
   duplicate feature assignment in a valued model, duplicate `@feature`, or a

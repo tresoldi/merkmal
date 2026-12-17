@@ -264,15 +264,30 @@ def test_runtime_model_header_is_unambiguous() -> None:
             merkmal.Registry().add_model_text(text)
 
 
-def test_runtime_model_accepts_the_old_geometry_name() -> None:
-    # `clements-hume` was the compiled geometry's name before 0.19.0.
+def test_runtime_model_geometry_validation() -> None:
     rows = (
         "grapheme X consonant voiceless bilabial stop\n"
         "grapheme Y consonant voiced bilabial stop\n"
     )
-    scores = []
-    for name in ("merkmal-default", "clements-hume"):
-        registry = merkmal.Registry()
-        registry.add_model_text(f"@model toy\n@type categorical\n@geometry {name}\n{rows}")
-        scores.append(registry.distance("X", "Y", system="toy"))
-    assert scores[0] == scores[1] > 0.0
+    registry = merkmal.Registry()
+    registry.add_model_text(f"@model toy\n@type categorical\n@geometry merkmal-default\n{rows}")
+    assert registry.distance("X", "Y", system="toy") > 0.0
+    with pytest.raises(NotImplementedError):
+        merkmal.Registry().add_model_text(
+            f"@model toy\n@type categorical\n@geometry clements-hume\n{rows}"
+        )
+
+
+def test_candidate_set_compare_rejects_different_registries() -> None:
+    rows = (
+        "grapheme X consonant voiceless bilabial stop\n"
+        "grapheme Y consonant voiced bilabial stop\n"
+    )
+    reg_a = merkmal.Registry()
+    reg_b = merkmal.Registry()
+    reg_a.add_model_text(f"@model toy\n@type categorical\n{rows}")
+    reg_b.add_model_text(f"@model toy\n@type categorical\n{rows}")
+    set_a = merkmal.CandidateSet(["X"], system="toy", registry=reg_a)
+    set_b = merkmal.CandidateSet(["Y"], system="toy", registry=reg_b)
+    with pytest.raises(ValueError, match="different systems"):
+        set_a.compare(set_b)

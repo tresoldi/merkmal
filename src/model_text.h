@@ -37,7 +37,7 @@ typedef struct mki_owned_valued {
 
 /* A parsed model, before it is installed into a registry. On MK_OK the caller
  * owns `name`, `entries`, and `valued`, and releases them with
- * mki_parsed_model_clear; mki_parse_model_text leaves nothing allocated in it
+ * mki_parsed_model_clear; mki_parse_model_text_n leaves nothing allocated in it
  * on failure. */
 typedef struct mki_parsed_model {
     char *name;
@@ -47,7 +47,8 @@ typedef struct mki_parsed_model {
     mki_owned_valued valued;
 } mki_parsed_model;
 
-/* Parses and validates `model_text`.
+/* Parses and validates `model_text` (`model_text_length` bytes; need not be
+ * NUL-terminated or readable past `model_text_length`).
  *
  * Validation is strict unless the text says '@validation permissive'.
  * `diagnostic` may be NULL when the caller does not want the detail; otherwise
@@ -58,26 +59,16 @@ typedef struct mki_parsed_model {
  *
  * `out` is zeroed before any work unless `out` or `model_text` is NULL.
  *
- * Returns MK_ERR_INVALID_ARGUMENT for a NULL `out` or `model_text`,
- * MK_ERR_PARSE for malformed or invalid text, MK_ERR_UNSUPPORTED_MODEL for a
- * model whose @type or @geometry this implementation has no engine for, and
- * MK_ERR_OOM on allocation failure. */
-mk_status mki_parse_model_text(
-    const char *model_text,
-    mki_parsed_model *out,
-    char **diagnostic
-);
-
-/* As above, for input that is not NUL-terminated. `model_text_length` is in
- * bytes and `model_text` need not be readable past it.
- *
  * An embedded NUL is MK_ERR_PARSE. The parser splits lines with strchr on its
  * own copy, so a NUL in the middle would silently end the model early and
  * register whatever had been read so far -- a truncated inventory that looks
  * like a successful one. Refusing is the only answer that cannot be mistaken
  * for success.
  *
- * mki_parse_model_text is this function with strlen for the length. */
+ * Returns MK_ERR_INVALID_ARGUMENT for a NULL `out` or `model_text`,
+ * MK_ERR_PARSE for malformed or invalid text, MK_ERR_UNSUPPORTED_MODEL for a
+ * model whose @type or @geometry this implementation has no engine for, and
+ * MK_ERR_OOM on allocation failure. */
 mk_status mki_parse_model_text_n(
     const char *model_text,
     size_t model_text_length,

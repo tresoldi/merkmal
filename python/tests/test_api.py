@@ -193,9 +193,8 @@ def test_normalization_is_the_same_in_every_build() -> None:
 
     from merkmal import _native
 
-    assert merkmal.HAVE_UTF8PROC is True
-    assert bool(_native.HAVE_UTF8PROC)
     assert merkmal.UNICODE_VERSION == _native.UNICODE_VERSION
+    assert not hasattr(merkmal, "HAVE_UTF8PROC")
     assert merkmal.normalize("ḛ") == "ḛ"
     assert merkmal.normalize("y\u0303") == "ỹ"
     assert merkmal.normalize("gỹnh") == "ɡỹnh"

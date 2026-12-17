@@ -123,9 +123,10 @@ an unspecified guttural place.
 
 - It is compatible with /h ħ ɦ ʕ ʜ ʢ/, and not with /ʔ/ (it is still
   continuant) or /k/.
-- Against /ʕ/, the point distance is 0 at coverage 0.75, with bounds
+- Against /ʕ/, the point distance is 0 at coverage 5/65 (0.077), with bounds
   [0, 0.25].
-- Against /a/, the point distance is 0.780, with bounds [0.670, 0.811]: the
+- Against /a/, the point distance is 0.780 at coverage 6/65 (0.092), with bounds
+  [0.670, 0.811]: the
   open voice cell matters, since a vowel is voiced, so a voiced completion
   (/ʕ/, /ɦ/) is nearer /a/ than a voiceless one. The point score is computed on
   fewer dimensions than any completion and need not lie inside the bounds;

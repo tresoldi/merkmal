@@ -2067,11 +2067,11 @@ static PyMethodDef methods[] = {
     {"bundle_parse", (PyCFunction)py_bundle_parse, METH_VARARGS | METH_KEYWORDS,
      "bundle_parse(text, system=None, registry=None, from_grapheme=False) -> str"},
     {"bundle_compare", (PyCFunction)py_bundle_compare, METH_VARARGS | METH_KEYWORDS,
-     "bundle_compare(a, b, system=None, registry=None, weights=None) -> (distance, coverage, minimum, maximum, why)"},
+     "bundle_compare(a, b, system=None, registry=None, node_weights=None) -> (distance, coverage, minimum, maximum, why)"},
     {"bundle_compatible", (PyCFunction)py_bundle_compatible, METH_VARARGS | METH_KEYWORDS,
      "bundle_compatible(text, grapheme, system=None, registry=None) -> bool"},
     {"bundle_compatible_graphemes", (PyCFunction)py_bundle_compatible_graphemes, METH_VARARGS | METH_KEYWORDS,
-     "bundle_compatible_graphemes(text, system=None, registry=None, weights=None) -> list[str]"},
+     "bundle_compatible_graphemes(text, system=None, registry=None, node_weights=None) -> list[str]"},
     {"list_systems", (PyCFunction)py_list_systems, METH_VARARGS | METH_KEYWORDS,
      "List the systems in a registry."},
     {"inventory", (PyCFunction)py_inventory, METH_VARARGS | METH_KEYWORDS,
@@ -2218,13 +2218,6 @@ PyMODINIT_FUNC PyInit__native(void)
      * NFD at the Unicode version recorded here. A cache of merkmal output keys
      * on it alongside the system's semantic fingerprint. */
     if (PyModule_AddStringConstant(module, "UNICODE_VERSION", mk_unicode_version()) < 0) {
-        Py_DECREF(module);
-        return NULL;
-    }
-    /* Retained for compatibility with code that checks it to refuse a build
-     * whose normalization is incomplete. Normalization is compiled in, so no
-     * such build exists and it is 1 in every build. */
-    if (PyModule_AddIntConstant(module, "HAVE_UTF8PROC", 1) < 0) {
         Py_DECREF(module);
         return NULL;
     }

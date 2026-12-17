@@ -14,7 +14,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import warnings
 from collections.abc import Iterator, Mapping
 from pathlib import Path  # noqa: TC003
 from typing import Any, NamedTuple, cast
@@ -49,9 +48,6 @@ UNICODE_VERSION: str = _native.UNICODE_VERSION
 DATA_PROFILE: str = _native.DATA_PROFILE
 # The system every call uses when it names none.
 DEFAULT_SYSTEM: str = _native.DEFAULT_SYSTEM
-# Deprecated; True in every build, because Unicode normalization is compiled
-# in. Kept for code that checks it. Key caches on UNICODE_VERSION instead.
-HAVE_UTF8PROC = True
 diagnose = _native.diagnose
 
 
@@ -319,7 +315,7 @@ def operation_fingerprint(
 
 
 class Registry:
-    """A set of systems: the built-in ones and caller-supplied categorical models.
+    """A set of systems: the built-in ones and caller-supplied runtime models.
 
     The native registry lives as long as this object. Each method is the
     module-level function of the same name, applied to this registry instead
@@ -569,22 +565,6 @@ class BundleComparison(NamedTuple):
     why: str
 
 
-def _node_weights_argument(
-    node_weights: str | None, weights: str | None, method: str
-) -> str | None:
-    """The preset from `node_weights`, or from the deprecated `weights`."""
-    if weights is None:
-        return node_weights
-    if node_weights is not None:
-        raise TypeError(f"{method}: pass node_weights, not both node_weights and weights")
-    warnings.warn(
-        f"{method}(weights=...) is deprecated; use node_weights=..., as distance() does",
-        DeprecationWarning,
-        stacklevel=3,
-    )
-    return weights
-
-
 class AbstractSegment:
     """A feature bundle whose identity is not a grapheme.
 
@@ -723,15 +703,12 @@ class AbstractSegment:
         other: AbstractSegment | str,
         *,
         node_weights: str | None = None,
-        weights: str | None = None,
     ) -> BundleComparison:
         """Compare with another bundle, or with a grapheme's bundle.
 
-        ``node_weights`` names a weight preset, as in ``distance``; ``weights``
-        is its former name and is deprecated. Raises ``ValueError`` if the
-        bundles belong to different systems or registries.
+        ``node_weights`` names a weight preset, as in ``distance``. Raises
+        ``ValueError`` if the bundles belong to different systems or registries.
         """
-        node_weights = _node_weights_argument(node_weights, weights, "compare")
         if isinstance(other, str):
             other = AbstractSegment.from_grapheme(
                 other, system=self.system, registry=self._registry
@@ -760,14 +737,12 @@ class AbstractSegment:
         )
 
     def compatible_graphemes(
-        self, *, node_weights: str | None = None, weights: str | None = None
+        self, *, node_weights: str | None = None
     ) -> list[str]:
         """Compatible graphemes, nearest first. For display, never identity.
 
-        ``node_weights`` names a weight preset; ``weights`` is its former name
-        and is deprecated.
+        ``node_weights`` names a weight preset, as in ``distance``.
         """
-        node_weights = _node_weights_argument(node_weights, weights, "compatible_graphemes")
         return cast(
             "list[str]",
             _native.bundle_compatible_graphemes(
@@ -858,7 +833,7 @@ class CandidateSet:
     ) -> CandidateComparison:
         """Compare with a segment or with another candidate set of the same system."""
         if isinstance(other, CandidateSet):
-            if other.system != self.system:
+            if other.system != self.system or other._registry is not self._registry:
                 raise ValueError("compare: candidate sets of different systems")
             target: str | list[str] = list(other.candidates)
         else:
@@ -984,7 +959,6 @@ __all__ = [
     "feature_vector",
     "get_features",
     "inventory",
-    "HAVE_UTF8PROC",
     "UNICODE_VERSION",
     "DATA_PROFILE",
     "DEFAULT_SYSTEM",
