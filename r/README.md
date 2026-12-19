@@ -58,7 +58,7 @@ Every segment function takes `system` (default `"descriptive"`) and `registry`
 | `distance_matrix(x, system, node_weights, registry, missing, unknown, inapplicable)` | Symmetric numeric matrix with `dimnames` `list(x, x)` |
 | `feature_vector(x, system, registry)` | Numeric matrix (`nrow = length(x)`), columns named by `vector_labels()` |
 | `vector_labels(system, registry)` | Character vector of column names for `feature_vector()` |
-| `feature_distance(a, b)` | Integer vector of edge counts in the geometry tree (`NA` if off-tree) |
+| `feature_distance(a, b)` | Integer edge count in the geometry tree (`NA`, with a warning, if off-tree) |
 | `sound_distance(a, b, node_weights)` | Distance in `[0, 1]` between two character vectors of feature labels |
 | `normalize(x)`, `unicode_normalize(x, form)` | merkmal NFC + IPA rewrites (`ʧ` -> `tʃ`); plain `"NFC"` or `"NFD"` |
 | `segment_ipa(x)`, `system_segment_ipa(x, system, registry)` | List of segment vectors (orthographic vs. longest match in `system`) |
