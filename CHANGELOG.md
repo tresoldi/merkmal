@@ -244,6 +244,13 @@ same. The behavior version stays 10.
   valid presets, and bundle and query text by the C diagnostic. Python, R and
   the browser demo use the same words (`tests/wasm/errors_test.cjs`).
 
+### Parity and small fixes before 1.0
+
+- Fixed (R): `fixed_space_distance()` averaged over the cluster columns for
+  two segments, as it compared a named vector element with `identical()`, so
+  it never dropped them: `fixed_space_distance("p", "b")` was 0.0071 and is
+  now 1/35 = 0.0286, the Python value.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

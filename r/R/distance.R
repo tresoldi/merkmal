@@ -128,7 +128,9 @@ fixed_space_distance <- function(a, b, system = "descriptive", registry = NULL) 
     if (all(is.na(left) & !is.nan(left)) || all(is.na(right) & !is.nan(right))) {
       next
     }
-    if (!is.na(comp_idx) && identical(left[comp_idx], 0) && identical(right[comp_idx], 0)) {
+    # Drop the cluster columns when neither grapheme is a cluster. `left` is a
+    # named vector, so its cells are compared as values, not with identical().
+    if (!is.na(comp_idx) && isTRUE(left[[comp_idx]] == 0) && isTRUE(right[[comp_idx]] == 0)) {
       keep <- seq_len(comp_idx - 1L)
       left <- left[keep]
       right <- right[keep]

@@ -37,6 +37,13 @@ test_that("fixed_space_distance computes vector mean absolute difference", {
   expect_equal(d_same, 0)
   expect_gt(d_pb, 0)
   expect_equal(length(fixed_space_distance("p", c("b", "t"))), 2L)
+  # Two segments are compared over the segment columns only, as in Python:
+  # the cluster columns (`components` and after) are left out of the mean.
+  labels <- vector_labels()
+  keep <- seq_len(match("components", labels) - 1L)
+  v <- feature_vector(c("p", "b"))
+  expect_equal(d_pb, mean(abs(v[1, keep] - v[2, keep])), tolerance = 1e-12)
+  expect_equal(d_pb, 1 / 35, tolerance = 1e-12)
 })
 
 test_that("minimal_matrix groups are pairwise indistinguishable", {
