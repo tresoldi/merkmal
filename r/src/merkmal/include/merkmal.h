@@ -78,7 +78,7 @@ extern "C" {
  */
 typedef struct mk_feature_view {
     const char *const *features; /**< Array of NUL-terminated UTF-8 feature names. */
-    size_t count;                /**< Number of elements in @ref features. */
+    size_t count; /**< Number of elements in @ref features. */
 } mk_feature_view;
 
 /** @brief Opaque registry holding built-in and caller-added feature systems. */
@@ -95,13 +95,13 @@ typedef struct mk_string_list mk_string_list;
  * numbers. mk_status_string() names each value.
  */
 typedef enum mk_status {
-    MK_OK = 0,               /**< Success. */
+    MK_OK = 0, /**< Success. */
     MK_ERR_INVALID_ARGUMENT, /**< NULL required pointer, bad preset, or out-of-range value. */
-    MK_ERR_UNKNOWN_SYSTEM,   /**< No system with the requested name exists in the registry. */
+    MK_ERR_UNKNOWN_SYSTEM, /**< No system with the requested name exists in the registry. */
     MK_ERR_UNKNOWN_GRAPHEME, /**< The system cannot resolve the grapheme. */
-    MK_ERR_UNSUPPORTED_MODEL,/**< Operation, model type, or geometry not supported by this system. */
-    MK_ERR_PARSE,            /**< Malformed input (runtime model text, tone sequence, or bundle cell). */
-    MK_ERR_OOM,              /**< Memory allocation failed. */
+    MK_ERR_UNSUPPORTED_MODEL, /**< Operation, model type, or geometry not supported by this system. */
+    MK_ERR_PARSE, /**< Malformed input (runtime model text, tone sequence, or bundle cell). */
+    MK_ERR_OOM, /**< Memory allocation failed. */
     /**
      * The token is CLDF/CLTS markup, not a transcription of a sound: CLTS's
      * `<?>`, CLDF's `<<...>>`, or a `+`, `_` or `#` boundary marker. The
@@ -142,9 +142,9 @@ MK_API const char *mk_status_string(mk_status status);
  *  @{
  */
 #define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 22
-#define MK_VERSION_PATCH 1
-#define MK_VERSION_STRING "0.22.1"
+#define MK_VERSION_MINOR 23
+#define MK_VERSION_PATCH 0
+#define MK_VERSION_STRING "0.23.0"
 /** @} */
 
 /**
@@ -534,10 +534,10 @@ MK_API mk_status mk_system_feature_vector(
  * input. There is no "nearest valid grapheme" guess.
  */
 typedef struct mk_diagnosis {
-    mk_status status;          /**< Resolution verdict (::MK_OK if valid). */
+    mk_status status; /**< Resolution verdict (::MK_OK if valid). */
     size_t valid_prefix_bytes; /**< Longest UTF-8 prefix (in bytes) that resolves. */
-    size_t offending_offset;   /**< Byte offset immediately past the valid prefix. */
-    char offending[8];         /**< NUL-terminated UTF-8 character at @ref offending_offset, or empty. */
+    size_t offending_offset; /**< Byte offset immediately past the valid prefix. */
+    char offending[8]; /**< NUL-terminated UTF-8 character at @ref offending_offset, or empty. */
 } mk_diagnosis;
 
 /**
@@ -585,13 +585,13 @@ typedef enum mk_reading_kind {
  * Always release with mk_reading_clear().
  */
 typedef struct mk_reading {
-    mk_status status;      /**< Resolution verdict (::MK_OK if resolved). */
-    unsigned kinds;        /**< Bitwise OR of ::mk_reading_kind flags. */
-    const char *path;      /**< Static path label (`"inventory"`, `"tie-stripped"`,
+    mk_status status; /**< Resolution verdict (::MK_OK if resolved). */
+    unsigned kinds; /**< Bitwise OR of ::mk_reading_kind flags. */
+    const char *path; /**< Static path label (`"inventory"`, `"tie-stripped"`,
                             *   `"affricate-retracted"`, `"vowel-cluster"`,
                             *   `"diacritics"`, `"complex"`, `"consonant-cluster"`,
                             *   `"tone"`, or `"none"`). */
-    char *read_as;         /**< Owned spelling looked up (NULL on normalization failure). */
+    char *read_as; /**< Owned spelling looked up (NULL on normalization failure). */
     mk_string_list *steps; /**< Owned ordered `"kind: description"` steps. */
 } mk_reading;
 
@@ -671,9 +671,9 @@ MK_API const char *mk_comparability_string(mk_comparability why);
  */
 typedef enum mk_missing_policy {
     MK_MISSING_SYSTEM = 0, /**< System's own rule (categorical: half/full; valued: joint). */
-    MK_MISSING_JOINT,      /**< Compare only dimensions specified on both sides. */
-    MK_MISSING_HALF,       /**< Charge half the dimension's weight. */
-    MK_MISSING_FULL        /**< Charge the full dimension's weight. */
+    MK_MISSING_JOINT, /**< Compare only dimensions specified on both sides. */
+    MK_MISSING_HALF, /**< Charge half the dimension's weight. */
+    MK_MISSING_FULL /**< Charge the full dimension's weight. */
 } mk_missing_policy;
 
 /**
@@ -703,9 +703,9 @@ MK_API mk_status mk_missing_policy_from_string(const char *label, mk_missing_pol
  */
 typedef enum mk_cell_policy {
     MK_CELL_DEFAULT = 0, /**< Follow mk_score_options::missing. */
-    MK_CELL_SKIP,        /**< Do not compare the dimension. */
-    MK_CELL_HALF,        /**< Charge half the dimension's weight. */
-    MK_CELL_FULL         /**< Charge the full dimension's weight. */
+    MK_CELL_SKIP, /**< Do not compare the dimension. */
+    MK_CELL_HALF, /**< Charge half the dimension's weight. */
+    MK_CELL_FULL /**< Charge the full dimension's weight. */
 } mk_cell_policy;
 
 /**
@@ -734,9 +734,9 @@ MK_API mk_status mk_cell_policy_from_string(const char *label, mk_cell_policy *o
  * A zero-initialized struct (or `NULL` pointer) selects all defaults.
  */
 typedef struct mk_score_options {
-    const char *node_weights;    /**< Named weight preset, or `NULL` for default. */
-    mk_missing_policy missing;   /**< One-sided dimension policy. */
-    mk_cell_policy unknown;      /**< Override when the absent side is unknown (`?`/`.`). */
+    const char *node_weights; /**< Named weight preset, or `NULL` for default. */
+    mk_missing_policy missing; /**< One-sided dimension policy. */
+    mk_cell_policy unknown; /**< Override when the absent side is unknown (`?`/`.`). */
     mk_cell_policy inapplicable; /**< Override when the absent side is inapplicable (`0`/unset). */
 } mk_score_options;
 
@@ -749,17 +749,17 @@ typedef struct mk_score_options {
  * the dimension counts are `0`.
  */
 typedef struct mk_comparison_detail {
-    double distance;            /**< Dissimilarity in `[0, 1]`. */
-    double numerator;           /**< Weighted sum of differences. */
-    double denominator;         /**< Total weight of compared dimensions. */
+    double distance; /**< Dissimilarity in `[0, 1]`. */
+    double numerator; /**< Weighted sum of differences. */
+    double denominator; /**< Total weight of compared dimensions. */
     size_t dimensions_declared; /**< Total dimensions the system's scorer reads. */
-    size_t dimensions_either;   /**< Dimensions specified on at least one side. */
-    size_t dimensions_both;     /**< Dimensions specified on both sides. */
+    size_t dimensions_either; /**< Dimensions specified on at least one side. */
+    size_t dimensions_both; /**< Dimensions specified on both sides. */
     size_t dimensions_compared; /**< Dimensions that entered @ref denominator. */
     double joint_specification; /**< `dimensions_both / dimensions_either` (`0.0` if 0/0). */
-    double coverage;            /**< Share of declared dimensions compared (`[0, 1]`). */
-    mk_comparability why;       /**< Comparability status. */
-    bool composite;             /**< `true` for multi-part clusters or cross-tier rules. */
+    double coverage; /**< Share of declared dimensions compared (`[0, 1]`). */
+    mk_comparability why; /**< Comparability status. */
+    bool composite; /**< `true` for multi-part clusters or cross-tier rules. */
 } mk_comparison_detail;
 
 /**
@@ -935,7 +935,7 @@ MK_API bool mk_weight_preset_valid(const char *node_weights);
  */
 typedef enum mk_normalization_form {
     MK_NFD = 0, /**< Canonical Decomposition (NFD). */
-    MK_NFC = 1  /**< Canonical Decomposition followed by Canonical Composition (NFC). */
+    MK_NFC = 1 /**< Canonical Decomposition followed by Canonical Composition (NFC). */
 } mk_normalization_form;
 
 /**
@@ -1111,10 +1111,10 @@ typedef struct mk_bundle mk_bundle;
  * @brief Result of comparing two abstract segments.
  */
 typedef struct mk_bundle_comparison {
-    double distance;      /**< Point distance over dimensions known on both sides. */
-    double coverage;      /**< Share of declared dimensions compared (`[0, 1]`). */
-    double minimum;       /**< Exact lower bound across all valid completions. */
-    double maximum;       /**< Exact upper bound across all valid completions. */
+    double distance; /**< Point distance over dimensions known on both sides. */
+    double coverage; /**< Share of declared dimensions compared (`[0, 1]`). */
+    double minimum; /**< Exact lower bound across all valid completions. */
+    double maximum; /**< Exact upper bound across all valid completions. */
     mk_comparability why; /**< Comparability status. */
 } mk_bundle_comparison;
 
@@ -1356,14 +1356,14 @@ typedef struct mk_candidates mk_candidates;
  * @brief Exact bounds and mean distance over a candidate set (or pair of sets).
  */
 typedef struct mk_candidate_comparison {
-    double minimum;  /**< Minimum distance across all pairs. */
-    double maximum;  /**< Maximum distance across all pairs. */
-    double mean;     /**< Unweighted arithmetic mean across all pairs. */
+    double minimum; /**< Minimum distance across all pairs. */
+    double maximum; /**< Maximum distance across all pairs. */
+    double mean; /**< Unweighted arithmetic mean across all pairs. */
     size_t argmin_a; /**< Index in `a` reaching @ref minimum (first on tie). */
     size_t argmin_b; /**< Index in `b` reaching @ref minimum (`0` for single segment). */
     size_t argmax_a; /**< Index in `a` reaching @ref maximum (first on tie). */
     size_t argmax_b; /**< Index in `b` reaching @ref maximum (`0` for single segment). */
-    size_t pairs;    /**< Total number of pairs evaluated. */
+    size_t pairs; /**< Total number of pairs evaluated. */
 } mk_candidate_comparison;
 
 /**
@@ -1484,9 +1484,9 @@ typedef struct mk_natural_classes mk_natural_classes;
  */
 typedef struct mk_natural_class_similarity {
     double similarity; /**< `shared / (shared + only_a + only_b)` (`1.0` when identical). */
-    size_t shared;     /**< Natural classes containing both segments. */
-    size_t only_a;     /**< Natural classes containing `a` but not `b`. */
-    size_t only_b;     /**< Natural classes containing `b` but not `a`. */
+    size_t shared; /**< Natural classes containing both segments. */
+    size_t only_a; /**< Natural classes containing `a` but not `b`. */
+    size_t only_b; /**< Natural classes containing `b` but not `a`. */
 } mk_natural_class_similarity;
 
 /**

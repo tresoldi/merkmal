@@ -20,7 +20,7 @@ from typing import Any, NamedTuple
 
 from .geometry import Geometry, GeometryError
 
-__version__ = "0.22.1"
+__version__ = "0.23.0"
 
 try:
     from merkmal import _native as _native
