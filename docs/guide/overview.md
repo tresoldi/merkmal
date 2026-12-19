@@ -185,7 +185,7 @@ inventory comparison — not as a diachronic transition model.
 
 Statistical, phylogenetic and machine-learning workflows often need a
 fixed-width numeric matrix rather than sets of string labels. `feature_vector`
-(R: `feature_vectors`) maps each grapheme onto the exact dimensions that its
+(vectorized in R, one row per grapheme) maps each grapheme onto the exact dimensions that its
 system's scorer reads, following the `soundvectors` convention (Rubehn et al.
 2024):
 
@@ -242,8 +242,10 @@ published tables ([semantic-fingerprint.md](../method/semantic-fingerprint.md)):
 1. **Operation or system fingerprint** (`operation_fingerprint` in Python and
    R; `merkmal fingerprint` on the CLI; `mk_system_semantic_fingerprint` in C),
    whose SHA-256 covers the model data, geometry, diacritic table, policy
-   identifiers, `behavior_version`, and (for `operation_fingerprint`) caller
-   settings such as `node_weights` and tokenization policy;
+   identifiers, `behavior_version`, and (for `operation_fingerprint`) the
+   validated scoring options (`node_weights`, `missing`, `unknown`,
+   `inapplicable`), the `tokenization`, and any further options of the
+   caller's, such as a gap cost;
 2. **Unicode version** (`mk_unicode_version()`, `merkmal.UNICODE_VERSION`,
    `build_info()$unicode_version`);
 3. **Upstream data citations** ([`NOTICE`](../../NOTICE)) for every feature
@@ -257,12 +259,12 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | Task | C (`merkmal.h`) | Python (`merkmal`) | CLI (`merkmal`) | R (`merkmal`) | Web (`web/`) |
 | --- | --- | --- | --- | --- | --- |
 | List systems | `mk_registry_list_systems` | `list_systems()` | `merkmal systems` | `list_systems()` | System selector |
-| System inventory | `mk_system_inventory` | `inventory(system=)` | — | `system_inventory()` | Queries & Edits tab |
+| System inventory | `mk_system_inventory` | `inventory(system=)` | — | `inventory()` | Queries & Edits tab |
 | Check validity | `mk_system_is_segment` | `is_segment(g)` | `merkmal diagnose` | `is_segment(x)` | Tokenizer / Features |
 | Diagnose refusal | `mk_system_diagnose` | `diagnose(g)` | `merkmal diagnose` | `diagnose(x)` | Automatic on refusal |
 | Reading trace | `mk_system_reading` | `reading(g)` | — | `reading(x)` | Features / Tokenizer |
 | Lookup features | `mk_system_grapheme_features` | `get_features(g)` | `merkmal features` | `get_features(x)` | Features tab |
-| Numeric vector | `mk_system_feature_vector` | `feature_vector(g)` | — | `feature_vectors(x)` | Features tab |
+| Numeric vector | `mk_system_feature_vector` | `feature_vector(g)` | — | `feature_vector(x)` | Features tab |
 | Pairwise distance | `mk_system_segment_distance` | `distance(a, b)` | `merkmal distance` | `distance(a, b)` | Distance tab |
 | Distance + coverage | `mk_system_segment_compare` | `distance_with_coverage(a, b)` | `merkmal distance` | `distance_with_coverage(a, b)` | Distance tab |
 | Detailed compare | `mk_system_segment_compare` | `compare(a, b)` | — | `compare(a, b)` | Distance tab |
@@ -273,10 +275,11 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | ASCII Chao rewrite | `mk_ascii_chao_digits` | `ascii_chao_digits(s)` | — | `ascii_chao_digits(x)` | Tokenizer |
 | Normalize grapheme | `mk_normalize_grapheme` | `normalize(g)` | `merkmal normalize` | `normalize(x)` | Refusal hint |
 | Feature queries | `mk_system_matching`, `mk_system_shared_features`, `mk_minimal_matrix_*` | `matching`, `shared_features`, `minimal_matrix` | — | `matching`, `shared_features`, `minimal_matrix` | Queries & Edits tab |
-| Abstract segments | `mk_bundle_*` | `AbstractSegment` | — | `abstract_segment`, `compare_abstract` | Uncertain tab |
-| Candidate sets | `mk_candidates_*` | `CandidateSet` | — | `compare_candidates` | Uncertain tab |
+| Abstract segments | `mk_bundle_*` | `AbstractSegment`, `.compare` | — | `abstract_segment`, `compare` | Uncertain tab |
+| Candidate sets | `mk_candidates_*` | `CandidateSet`, `.compare` | — | `candidate_set`, `compare` | Uncertain tab |
 | Natural classes | `mk_natural_classes_*` | `NaturalClasses` | — | `natural_classes` | Natural Classes tab |
-| Custom runtime model | `mk_registry_add_model_text` | `Registry.add_model_text` | — | `mk_registry()`, `add_model()` | Register a custom model |
+| Custom runtime model | `mk_registry_add_model_text` | `Registry().add_model_text` | — | `registry()`, `add_model_text()` | Register a custom model |
+| Weight presets | `mk_weight_presets` | `weight_presets()` | — | `weight_presets()` | Distance tab |
 | Fingerprint | `mk_system_semantic_fingerprint` | `system_fingerprint`, `operation_fingerprint` | `merkmal fingerprint` | `system_fingerprint`, `operation_fingerprint` | Global fingerprint bar |
 
  Notice one deliberate difference in error handling across languages:
@@ -289,3 +292,10 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
   in a 50,000-row wordlist marks that row `NA` without aborting the script;
 - **Web** displays structured error banners with `valid_prefix` and `offending`
   diagnostics in place.
+
+The messages say the same in every binding: which grapheme failed and in
+which argument (`distance: unknown grapheme 'xx%' (second argument)`), which
+system or weight preset is unknown, with the valid ones, and which column or
+cell of bundle or query text failed (`unknown column 'voiced'`, `column
+'voice' given twice`); C gives the last as an optional diagnostic of
+`mk_bundle_from_text` and `mk_system_matching`.

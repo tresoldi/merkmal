@@ -154,6 +154,96 @@ bit for bit those of the former per-pair calls). The behavior version stays 10.
   `CandidateSet(inventory).compare(inventory)` over `descriptive` takes 6.4 s
   instead of 28 s. Anchored `compatible_graphemes` resolves each anchor once.
 
+### Python and R APIs aligned before 1.0
+
+No result changes: every distance, coverage, bound, query and the
+fingerprint of every configuration the former interface could express are the
+same. The behavior version stays 10.
+
+- **Breaking** (C): `mk_bundle_from_text(system, text, out, diagnostic_out)`
+  and `mk_system_matching(system, query, exact, out, diagnostic_out)` take an
+  optional diagnostic, an owned message naming what failed (`unknown column
+  'voiced'`, `column 'voice' given twice`, `cell voice='x' does not parse`, and
+  for `-` on a privative column why); free it with `mk_string_free`. Bundle and
+  query text ignore blanks around names, cells, `=` and `;` and empty items
+  (`" vocoid = - "` is `vocoid=-`), and a column given twice is
+  `MK_ERR_PARSE`; it used to keep the last value.
+- **Breaking** (C): the comparability field of `mk_segment_comparison` and
+  `mk_bundle_comparison` is `comparability`, not `why` (same type and place).
+- **Breaking** (Python): one result vocabulary, keyword-only options and typed
+  results. Every public function is a Python function with a docstring and a
+  signature; the options `system`, `node_weights`, `missing`, `unknown`,
+  `inapplicable` (and `exact`, `tokenization`, `anchor`) are keyword-only in
+  module functions and `Registry` methods, and no public function takes the
+  native registry handle.
+
+  | Python, before | Python, 1.0 |
+  | --- | --- |
+  | `Comparison(score, coverage, comparability)` | `Comparison(distance, coverage, comparability)` |
+  | `BundleComparison(..., why)` | `BundleComparison(..., comparability)` |
+  | `compatibility_dissimilarity(a, b, ...)`, `Registry.compatibility_dissimilarity` | `distance_with_coverage(a, b, ...)` |
+  | `distance_with_coverage(a, b, system=, node_weights=)` | also `missing=`, `unknown=`, `inapplicable=`, as `compare` |
+  | `diagnose(g)` -> `dict` | `Diagnosis(status, ok, valid_prefix, offset, offending)` |
+  | `reading(g)` -> `dict` (`kinds`, `steps` lists) | `Reading(status, ok, path, read_as, kinds, steps)` (tuples) |
+  | `distance(a, b, "phoible")`, `inventory("phoible")`, ... (positional options) | `distance(a, b, system="phoible")`, `inventory(system="phoible")` |
+  | `_native.weight_preset_valid(name)` | `weight_presets()`, the names `node_weights` accepts |
+  | `AbstractSegment.text`, `.system` assignable | read-only; the segment is immutable, hashable and picklable; `anchor` is a read-only property |
+  | `Registry.add_model_text(...)` -> `None` | returns the registered name |
+  | `operation_fingerprint(system=, geometry=, node_weights=, tokenization_policy=, tone_policy=, comparison_policy=, missingness_policy=, **options)` | `operation_fingerprint(*, system=, node_weights=, missing=, unknown=, inapplicable=, tokenization=, **options)` |
+  | `load_geometry`, `geometry_distance`, `Geometry`, `GeometryError`, `merkmal.geometry` | removed |
+
+  `operation_fingerprint` validates what it records: `node_weights` is a
+  preset of `weight_presets()`, `missing` one of `MISSING_POLICIES`, `unknown`
+  and `inapplicable` of `CELL_POLICIES`, and `tokenization` one of
+  `TOKENIZATIONS` (`"orthographic"`, `"orthographic-merged"`, `"system"`: the
+  segmenter that cut the input); anything else raises `ValueError`. Further
+  keyword options are the caller's own (a gap cost) and are recorded verbatim,
+  not validated. The payload keeps schema v1: a configuration that sets none
+  of the options has the digest it had (`bench/system_fingerprints.tsv` is
+  unchanged), and `tokenization="system"` records what `tokenization_policy=
+  "system"` did. The pure-Python geometry scorer is removed because it
+  re-implemented only the leaf scorer and silently disagreed with the library
+  for clusters, tones, placeholders and valued systems, and needed a geometry
+  file the wheel does not ship; `fixed_space_distance` stays (it reads the
+  library's feature vectors).
+- **Breaking** (R): the Python names win wherever the two bindings differed;
+  the old names are removed. A Python class's constructors and methods are
+  functions taking the object first, and `compare()` is an S3 generic that
+  dispatches on graphemes, abstract segments and candidate sets.
+
+  | R, before | R, 1.0 | Python |
+  | --- | --- | --- |
+  | `system_inventory()` | `inventory()` | `inventory()` |
+  | `feature_vectors(x)` | `feature_vector(x)` (still vectorized: a matrix) | `feature_vector(g)` |
+  | `mk_registry()` | `registry()` | `Registry()` |
+  | `add_model(registry, text)` | `add_model_text(registry, text)` | `Registry.add_model_text(text)` |
+  | `compare_abstract(a, b, node_weights)` | `compare(a, b, node_weights = )`; `b` may be a grapheme | `AbstractSegment.compare(other)` |
+  | `is_compatible(segment, x)` | `compatible(segment, x)` | `AbstractSegment.compatible(g)` |
+  | `segment_columns(segment)`, `column_values(segment, column)` | `abstract_segment_columns(system, registry)`, a named list of each column's values | `AbstractSegment.columns()` |
+  | `compare_candidates(x, other, other_is_set = )` | `compare(candidate_set(x), other)`, `other` a grapheme or a `candidate_set()` | `CandidateSet(x).compare(other)` |
+  | `compare_candidates(...)$candidates` | `candidate_set(x)$candidates` | `CandidateSet.candidates` |
+  | `operation_fingerprint(system, node_weights, tokenization_policy, tone_policy, comparison_policy, missingness_policy, ..., registry)` | `operation_fingerprint(system, node_weights, missing, unknown, inapplicable, tokenization, ..., registry)` | `operation_fingerprint(...)` |
+
+  Unchanged, and the same in both: `distance`, `distance_with_coverage`,
+  `compare` (graphemes), `distance_matrix`, `fixed_space_distance`,
+  `get_features`, `is_segment`, `diagnose`, `reading`, `vector_labels`,
+  `feature_distance`, `sound_distance`, `normalize`, `ascii_chao_digits`,
+  `segment_ipa`, `segment_ipa_merged`, `system_segment_ipa`,
+  `merge_tone_digits`, `split_tone`, `list_systems`, `weight_presets`,
+  `system_fingerprint`, `matching`, `shared_features`, `minimal_matrix`,
+  `natural_classes` (`NaturalClasses`), `abstract_segment`
+  (`AbstractSegment`), `abstract_segment_from_grapheme`
+  (`AbstractSegment.from_grapheme`), `abstract_segment_covering`
+  (`AbstractSegment.covering`), `cells`, `with_cells`,
+  `compatible_graphemes`. R-only, with no Python counterpart: `system_kind`,
+  `unicode_normalize`, `build_info` (Python has the constants).
+- Changed (all bindings): errors name what failed. A grapheme is named with
+  its argument (`distance: unknown grapheme 'xx%' (second argument)`, R
+  warnings `'xx%' in `b` (unknown grapheme)`, `graphemes[2]` for a list), an
+  unknown system with the valid systems, an unknown weight preset with the
+  valid presets, and bundle and query text by the C diagnostic. Python, R and
+  the browser demo use the same words (`tests/wasm/errors_test.cjs`).
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

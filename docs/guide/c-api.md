@@ -191,8 +191,8 @@ valued system refuses a mark it has no effect for, so its readings report
 none; an effect on a feature the base row leaves without a value is not applied
 and is not reported.
 
-Python has `merkmal.reading(grapheme, system=None)`, returning a dict with the
-same fields and `kinds` as a list of names, and R has `reading()`, returning a
+Python has `merkmal.reading(grapheme, *, system=None)`, returning a `Reading`
+named tuple with the same fields and `kinds` and `steps` as tuples, and R has `reading()`, returning a
 data frame with `kinds` and `steps` as list columns.
 
 ## Comparing segments
@@ -360,10 +360,11 @@ over `dimensions_either` says how much of that the score rests on, which is
 what the policy changes. In `phoible`, `p` against itself has coverage 27/38
 and joint specification 1.
 
-The Python binding exposes the same as `merkmal.compare(a, b, system=None,
+The Python binding exposes the same as `merkmal.compare(a, b, *, system=None,
 node_weights=None, missing=None, unknown=None, inapplicable=None)`, returning
 a `SegmentComparison`, and takes `missing=`, `unknown=`, and `inapplicable=` in
-`merkmal.distance`; R has `compare()` and `missing`, `unknown`, and
+`merkmal.distance`, `merkmal.distance_with_coverage` and
+`merkmal.distance_matrix`; R has `compare()` and `missing`, `unknown`, and
 `inapplicable` arguments in `distance()`, `distance_with_coverage()`, and
 `distance_matrix()`.
 
@@ -679,8 +680,9 @@ Python has `merkmal.CandidateSet(graphemes, system=None, registry=None)`,
 whose `compare(other, node_weights=None, missing=None, unknown=None,
 inapplicable=None)` takes a segment or another set and returns a
 `CandidateComparison` (minimum, maximum, mean, nearest and farthest pair,
-pairs). R has `compare_candidates(candidates, other, other_is_set = FALSE,
-...)`.
+pairs). R has `candidate_set(graphemes, system, registry)` and
+`compare(set, other, node_weights, missing, unknown, inapplicable)`, with
+`other` a grapheme or another candidate set.
 
 ## Natural classes
 

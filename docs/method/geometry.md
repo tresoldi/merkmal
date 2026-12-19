@@ -362,12 +362,13 @@ would be a change of data with these consequences in view; none is made here.
 ## The deep variant
 
 `data/geometries/merkmal-deep.json` is a deeper variant of the tree. It
-is not compiled into the C library. Python callers can load it with
-`merkmal.load_geometry(path)` and score already resolved feature sets with
-`merkmal.geometry_distance(...)`; this path is experimental and separate from
-`merkmal.distance(...)`. Its results are subject to the same caveats, and a
-result computed with it must be identified by that geometry (as
-`operation_fingerprint(geometry=...)` does) and calibrated separately.
+is not compiled into the C library, and no binding scores with it: the
+former Python scorer for loaded geometries re-implemented only the leaf
+scorer and disagreed with the library for clusters, tones, placeholders and
+valued systems, and was removed before 1.0. Studying the variant means
+compiling it in place of `merkmal-default.json`, which changes every
+fingerprint; its results are subject to the same caveats and must be
+calibrated separately.
 
 ## Open problems
 

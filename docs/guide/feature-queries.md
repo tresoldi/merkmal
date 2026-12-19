@@ -37,6 +37,19 @@ True
 With `exact=True`, the columns left out are `0` instead of `*`, so that a
 segment matches only when no other column applies to it.
 
+Blanks around names, cells, `=` and `;` are ignored, and a column given twice
+is an error rather than the last value winning; an error names the column or
+cell that failed:
+
+```python
+>>> merkmal.matching(" vocoid = - ; voice = - ") == merkmal.matching("vocoid=-;voice=-")
+True
+>>> merkmal.matching("voice=+;voice=-")
+Traceback (most recent call last):
+  ...
+merkmal.ParseError: matching: column 'voice' given twice
+```
+
 The same query syntax works for a valued system, with its own feature names:
 
 ```python

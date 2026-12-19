@@ -88,19 +88,26 @@ Typological sampling is outside the scope of a system identity.
 
 Python and R also provide `operation_fingerprint(...)` (and the CLI provides
 `merkmal fingerprint --node-weights ...`), which composes the system
-payload with caller-selected settings: the weight preset, tokenization, tone,
-comparison and missingness policies, a geometry loaded with `load_geometry` in
-Python (by name, version and hash), a custom model's provenance manifest on a
-Python `Registry`, and any further JSON-serializable options, with keys sorted.
-Its payload begins `schema=merkmal-operation-fingerprint-v1`, and Python and R
-produce identical payloads and SHA-256 digests for identical settings.
+payload with the options that change results, validated: the weight preset
+(`node_weights`), the missing-value policies (`missing`, `unknown`,
+`inapplicable`, recorded as `missingness_policy`, `"default"` when none is
+set) and the segmenter that cut the input (`tokenization`: `"orthographic"`,
+`"orthographic-merged"` or `"system"`, recorded as `tokenization_policy`). An
+unknown preset, policy or tokenization is an error. A custom model's
+provenance manifest on a Python `Registry` is added, and any further
+JSON-serializable options of the caller's (a gap cost, a corpus version) are
+recorded verbatim, not validated, with keys sorted. Its payload begins
+`schema=merkmal-operation-fingerprint-v1`; its `tone_policy` and
+`comparison_policy` fields are fixed at `"default"`, so that a configuration
+that sets no option keeps the digest it had before the options were validated.
+Python and R produce identical payloads and SHA-256 digests for identical
+settings.
 This digest, rather than the system digest, is the appropriate key for cached
 distances and derived results.
 
 ## Related interfaces
 
-For valued systems, `compatibility_dissimilarity(...)` is an alias of
-`distance_with_coverage(...)` that names its semantics: a dissimilarity over
+For valued systems, `distance_with_coverage(...)` is a dissimilarity over
 the dimensions both segments define, not a metric on a fixed space.
 `fixed_space_distance(...)` is an experimental alternative: the mean absolute
 difference between the two fixed-width feature vectors. It treats the vector's

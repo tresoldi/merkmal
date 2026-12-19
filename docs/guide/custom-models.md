@@ -111,13 +111,13 @@ reg.add_model_text(
 reg.distance("p", "b", system="proto-abc")
 ```
 
-In **R**, create a registry with `mk_registry()`, register the text with
-`add_model()`, and pass `registry = reg` to any segment, distance, vector,
+In **R**, create a registry with `registry()`, register the text with
+`add_model_text()`, and pass `registry = reg` to any segment, distance, vector,
 abstract-segment or fingerprint function:
 
 ```r
-reg <- mk_registry()
-add_model(reg, model_text)
+reg <- registry()
+add_model_text(reg, model_text)
 distance("p", "b", system = "proto-abc", registry = reg)
 ```
 
