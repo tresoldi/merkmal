@@ -37,6 +37,45 @@ Behavior version 10: abstract-segment bounds and compatibility change
   in input order: for PHOIBLE's `N`, `ɹ̪̹̩`, `R` (`anterior` `0`, `?`, `+`) they
   are `(N, ɹ̪̹̩)` and `(ɹ̪̹̩, R)`, not one group of three.
 
+- Added (C): the feature queries are functions of the library, so Python, R
+  and the browser demo call one implementation:
+  `mk_system_matching` (the inventory graphemes agreeing with a query, `exact`
+  for columns left out as `0`), `mk_bundle_covering` (the covering bundle of
+  a list of graphemes), `mk_system_shared_features` (its single-valued cells,
+  as `column=value`) and `mk_minimal_matrix_new` with its accessors
+  (`mk_minimal_matrix_segment`, `_column`, `_cell`, `_method`, `_group`, ...;
+  exact up to `MK_MINIMAL_MATRIX_EXACT_LIMIT` = 40 segments, greedy beyond or
+  past `MK_MINIMAL_MATRIX_NODE_BUDGET` search nodes). Their results equal the
+  former Python implementation on 22,050 randomized cases over every built-in
+  system; `tests/golden/queries.tsv` records 282 of them, replayed by the
+  Python, R and WebAssembly suites (`tools/record_queries.py`).
+- Changed (Python, R): `matching`, `shared_features`, `minimal_matrix`,
+  `AbstractSegment.covering` and R's `abstract_segment_covering()` are thin
+  calls to those functions, with the same signatures and results.
+  `merkmal.queries.MINIMAL_MATRIX_EXACT_LIMIT` and `MINIMAL_MATRIX_NODE_BUDGET`
+  are now the C library's constants (setting them has no effect).
+- **Breaking** (C): `mk_bundle_compatible_graphemes(bundle, utf8_anchors,
+  anchor_count, out)` replaces the `node_weights` argument with anchor
+  segments. Compatible graphemes are ranked by their mean plain distance to
+  the anchors, ties in inventory order, and come in inventory order with no
+  anchor; bounds are no longer computed for every row. The former order,
+  "nearest first", ranked by a point distance that is 0 for every compatible
+  row, so it was the byte order of the graphemes. The anchor is an argument
+  rather than part of the bundle, so a bundle's identity stays its cells.
+- **Breaking** (Python, R): `compatible_graphemes` takes `anchor=` (a grapheme,
+  or a list for the mean distance) instead of `node_weights=`. A bundle
+  remembers its anchor: `from_grapheme` (R `abstract_segment_from_grapheme()`)
+  anchors on the grapheme and `with_cells` keeps it, so an edited segment
+  lists its nearest relatives first; `covering` anchors on its members; a
+  bundle from text has none. `matching` returns the system's table order
+  instead of byte order. The anchor is not part of equality.
+- Changed (browser demo): the Queries & Edits tab calls the C queries
+  (`merkmal_matching`, `merkmal_shared_features`, `merkmal_minimal_matrix`,
+  `merkmal_bundle_covering`; `merkmal_bundle_matching` takes anchors instead
+  of a weight preset). Its minimal matrix was always greedy and is now exact up
+  to 40 segments, and its shared features no longer count a column where every
+  segment has `0` or `?`, as in Python and R.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.
