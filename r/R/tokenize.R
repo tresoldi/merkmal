@@ -73,7 +73,7 @@ merge_tone_digits <- function(segments) {
 split_tone <- function(x) {
   x <- .strings(x)
   res <- .Call(r_mk_split_tone, x)
-  .warn_refused(x, res[[3]])
+  .warn_refused(x, res[[3]], "split_tone")
   data.frame(segment = x, base = res[[1]], tone = res[[2]], stringsAsFactors = FALSE)
 }
 

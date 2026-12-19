@@ -4,12 +4,11 @@
 \alias{abstract_segment}
 \alias{abstract_segment_from_grapheme}
 \alias{abstract_segment_covering}
-\alias{segment_columns}
-\alias{column_values}
+\alias{abstract_segment_columns}
 \alias{cells}
 \alias{with_cells}
-\alias{compare_abstract}
-\alias{is_compatible}
+\alias{compare.merkmal_abstract_segment}
+\alias{compatible}
 \alias{compatible_graphemes}
 \title{Abstract segments}
 \usage{
@@ -21,49 +20,49 @@ abstract_segment_from_grapheme(
   registry = NULL
 )
 
-abstract_segment_covering(
-  graphemes,
-  system = "descriptive",
-  registry = NULL
-)
+abstract_segment_covering(graphemes, system = "descriptive", registry = NULL)
 
-segment_columns(segment)
-
-column_values(segment, column)
+abstract_segment_columns(system = "descriptive", registry = NULL)
 
 cells(segment)
 
 with_cells(segment, ...)
 
-compare_abstract(a, b, node_weights = NULL)
+\method{compare}{merkmal_abstract_segment}(a, b, node_weights = NULL, ...)
 
-is_compatible(segment, x)
+compatible(segment, x)
 
 compatible_graphemes(segment, anchor = NULL)
 }
 \arguments{
 \item{text}{A bundle in text form; \code{""} leaves every cell \code{*}.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{grapheme}{A grapheme, for a fully specified bundle.}
 
 \item{graphemes}{A non-empty character vector of graphemes to cover.}
 
-\item{segment, a, b}{Abstract segments.}
+\item{segment}{An abstract segment.}
 
-\item{column}{A column name, from \code{segment_columns()}.}
+\item{...}{For \code{with_cells()}, cells to replace, as \code{column = "cell"}; quote
+names that are not syntactic, such as \code{`vowel_height` = "2..3"}. Not
+used by \code{compare()}.}
 
-\item{...}{Cells to replace, as \code{column = "cell"}; quote names that are not
-syntactic, such as \code{`vowel_height` = "2..3"}.}
+\item{a}{An abstract segment.}
 
-\item{node_weights}{\code{NULL} for the default weights, or a preset:
-\code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
-\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\item{b}{An abstract segment of the same system and registry, or a
+grapheme, read as its fully specified bundle.}
+
+\item{node_weights}{\code{NULL} for the default weights, or a preset
+(\code{\link[=weight_presets]{weight_presets()}}): \code{"ignore-tone"}, \code{"ignore-length"},
+\code{"ignore-secondary"}, \code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"},
+\code{"tone-only"}, \code{"flat"} or \code{"balanced"}; an unknown one is an error that
+lists them. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
 \item{x}{A character vector of graphemes.}
 
@@ -78,12 +77,14 @@ of the segment's identity.}
 }
 \value{
 \code{abstract_segment()}, \code{abstract_segment_from_grapheme()},
-\code{abstract_segment_covering()} and \code{with_cells()} an abstract segment;
-\code{segment_columns()} and \code{column_values()} character vectors; \code{cells()} a
-\code{compare_abstract()} a list with \code{distance}, \code{coverage}, \code{minimum},
-\code{maximum} and \code{comparability}; \code{is_compatible()} a logical vector;
-\code{compatible_graphemes()} the system's graphemes compatible with the
-segment, ranked by \code{anchor} (for display; the order never decides identity).
+\code{abstract_segment_covering()} and \code{with_cells()} an abstract segment
+(\code{with_cells()} returns a new one and keeps the anchor);
+\code{abstract_segment_columns()} a named list of the values each column can
+take, in column order; \code{cells()} a named character vector; \code{compare()} a
+list with \code{distance}, \code{coverage}, \code{minimum}, \code{maximum} and
+\code{comparability}; \code{compatible()} a logical vector; \code{compatible_graphemes()}
+the system's graphemes compatible with the segment, ranked by \code{anchor}
+(for display; the order never decides identity).
 }
 \description{
 An abstract segment is a feature bundle with no grapheme as its identity:
@@ -96,10 +97,17 @@ completion of the unspecified cells.
 Cells are written \code{0} (does not apply), \verb{?} (unknown, applies), \code{*} (unknown,
 may not apply), a value (\code{+}, \code{-}, a level, a label), alternatives \code{a|b}, a
 range of levels \code{lo..hi}, or for a node group an exact set \code{l1&l2}; \verb{|0} adds
-"may not apply". A bundle is \verb{column=cell;column=cell}, and columns left out
-are \code{*}. A privative column of \code{descriptive} or \code{distinctive} (such as
-\code{nasal}, whose \code{column_values()} are only \code{+}) takes \code{+} and \code{0}; \code{-} there is
-an error, and \verb{?} reads as \code{*}.
+"may not apply". A bundle is \verb{column=cell;column=cell}, columns left out
+are \code{*}, and blanks around names, cells, \code{=} and \verb{;} are ignored. A
+privative column of \code{descriptive} or \code{distinctive} (such as \code{nasal}, whose
+values in \code{abstract_segment_columns()} are only \code{+}) takes \code{+} and \code{0}; \code{-}
+there is an error, and \verb{?} reads as \code{*}. An unknown column, a column given
+twice or a cell that does not parse is an error naming it.
+
+These are the Python package's \code{AbstractSegment}, its constructors
+(\code{from_grapheme}, \code{covering}, \code{columns}) and its methods (\code{cells},
+\code{with_cells}, \code{compare}, \code{compatible}, \code{compatible_graphemes}), as
+functions taking the segment first.
 }
 \examples{
 # A voiceless stop at an unknown oral place
@@ -109,6 +117,7 @@ stop <- with_cells(p,
   labial_place = "*", coronal_place = "*", dorsal_place = "*",
   anterior = "*", distributed = "*"
 )
-is_compatible(stop, c("p", "t", "k", "b", "a"))
-compare_abstract(stop, abstract_segment_from_grapheme("b"))
+compatible(stop, c("p", "t", "k", "b", "a"))
+compare(stop, "b")
+names(abstract_segment_columns())[1:5]
 }

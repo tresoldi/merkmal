@@ -32,7 +32,7 @@ is_segment <- function(x, system = "descriptive", registry = NULL) {
 get_features <- function(x, system = "descriptive", registry = NULL) {
   x <- .strings(x)
   res <- .Call(r_mk_features, .registry_ptr(registry), system, x)
-  .warn_refused(x, res[[2]])
+  .warn_refused(x, res[[2]], "get_features")
   out <- lapply(res[[1]], function(f) if (is.null(f)) NULL else sort(f, method = "radix"))
   names(out) <- x
   out
@@ -81,24 +81,24 @@ reading <- function(x, system = "descriptive", registry = NULL) {
 #' 2024).
 #'
 #' @inheritParams is_segment
-#' @return `feature_vectors()` a matrix with one row per grapheme (`NA` for a
+#' @return `feature_vector()` a matrix with one row per grapheme (`NA` for a
 #'   refused grapheme, with a warning) and columns named by
 #'   `vector_labels()`.
 #' @export
 #' @examples
-#' m <- feature_vectors(c("p", "b", "a"), system = "phoible")
+#' m <- feature_vector(c("p", "b", "a"), system = "phoible")
 #' dim(m)
-feature_vectors <- function(x, system = "descriptive", registry = NULL) {
+feature_vector <- function(x, system = "descriptive", registry = NULL) {
   x <- .strings(x)
   ptr <- .registry_ptr(registry)
   res <- .Call(r_mk_feature_vectors, ptr, system, x)
-  .warn_refused(x, res[[2]])
+  .warn_refused(x, res[[2]], "feature_vector")
   m <- res[[1]]
   dimnames(m) <- list(x, .Call(r_mk_vector_labels, ptr, system))
   m
 }
 
-#' @rdname feature_vectors
+#' @rdname feature_vector
 #' @export
 vector_labels <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_vector_labels, .registry_ptr(registry), system)

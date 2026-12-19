@@ -13,16 +13,20 @@ shared_features(graphemes, system = "descriptive", registry = NULL)
 minimal_matrix(graphemes, system = "descriptive", registry = NULL)
 }
 \arguments{
-\item{query}{Either a bundle string (\code{"vocoid=-;voice=-;continuant=+"}) or a
-named character vector (\code{c(vocoid = "-", voice = "-", continuant = "+")}).}
+\item{query}{Either a bundle string (\code{"vocoid=-;voice=-;continuant=+"};
+blanks around names, cells, \code{=} and \verb{;} are ignored) or a named character
+vector (\code{c(vocoid = "-", voice = "-", continuant = "+")}). An unknown
+column, a column given twice or a cell that does not parse is an error
+naming it.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
 \item{exact}{Logical; when \code{FALSE} (default), omitted columns are \code{"*"}
 (unknown and may not apply). When \code{TRUE}, omitted columns are \code{"0"}
 (must not apply).}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{graphemes}{A non-empty character vector of graphemes.}

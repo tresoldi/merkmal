@@ -48,10 +48,10 @@ test_that("segmentation follows the two policies", {
 })
 
 test_that("feature vectors match the distances", {
-  m <- feature_vectors(c("p", "b", "p"), system = "phoible")
+  m <- feature_vector(c("p", "b", "p"), system = "phoible")
   expect_identical(colnames(m), vector_labels("phoible"))
   expect_identical(m[1, ], m[3, ])
   expect_false(identical(m[1, ], m[2, ]))
-  expect_warning(v <- feature_vectors("pʰ1"), "not read")
+  expect_warning(v <- feature_vector("pʰ1"), "not read")
   expect_true(all(is.na(v)))
 })

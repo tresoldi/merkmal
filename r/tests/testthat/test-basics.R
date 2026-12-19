@@ -11,7 +11,7 @@ test_that("the seven built-in systems are listed", {
   )
   expect_identical(system_kind("distinctive"), "categorical")
   expect_identical(system_kind("phoible"), "valued")
-  expect_true("p" %in% system_inventory("distinctive"))
+  expect_true("p" %in% inventory("distinctive"))
 })
 
 test_that("distance is vectorized, recycled and symmetric", {
@@ -27,14 +27,20 @@ test_that("distance is vectorized, recycled and symmetric", {
 
 test_that("a refused segment is NA with a warning, never a number", {
   expect_warning(d <- distance(c("p", "pʰ1"), "b", system = "distinctive"), "not read")
+  expect_warning(distance("p", c("b", "xx%")),
+                 "distance: 1 segment not read, returned as NA: 'xx%' in `b` \\(unknown grapheme\\)")
+  expect_warning(compare("xx%", "b"), "'xx%' in `a`")
   expect_equal(d[[1]], 0.125)
   expect_true(is.na(d[[2]]))
   expect_true(is.na(suppressWarnings(distance(NA_character_, "b"))))
 })
 
 test_that("unknown systems and presets are errors", {
-  expect_error(distance("p", "b", system = "nonesuch"), "unknown system")
-  expect_error(distance("p", "b", node_weights = "nonesuch"), "unknown weight preset")
+  expect_error(distance("p", "b", system = "nonesuch"),
+               "unknown system 'nonesuch'; valid systems: descriptive, distinctive")
+  expect_error(distance("p", "b", node_weights = "nonesuch"),
+               "unknown weight preset 'nonesuch'; valid presets: balanced, flat")
+  expect_identical(weight_presets()[1:2], c("balanced", "flat"))
   expect_error(distance(1, "b"), "character vector")
 })
 

@@ -10,9 +10,10 @@ natural_classes(inventory, system = "descriptive", registry = NULL)
 \item{inventory}{A character vector of single segments; a repeated one
 counts once.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 }
 \value{

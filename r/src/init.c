@@ -39,7 +39,7 @@ SEXP r_mk_bundle_text(SEXP);
 SEXP r_mk_bundle_columns(SEXP);
 SEXP r_mk_bundle_column_values(SEXP, SEXP);
 SEXP r_mk_bundle_get(SEXP, SEXP);
-SEXP r_mk_bundle_with_cells(SEXP, SEXP, SEXP);
+SEXP r_mk_candidates(SEXP, SEXP, SEXP);
 SEXP r_mk_bundle_compare(SEXP, SEXP, SEXP);
 SEXP r_mk_bundle_compatible(SEXP, SEXP);
 SEXP r_mk_bundle_compatible_graphemes(SEXP, SEXP);
@@ -85,7 +85,7 @@ static const R_CallMethodDef call_methods[] = {
     {"r_mk_bundle_columns", (DL_FUNC)&r_mk_bundle_columns, 1},
     {"r_mk_bundle_column_values", (DL_FUNC)&r_mk_bundle_column_values, 2},
     {"r_mk_bundle_get", (DL_FUNC)&r_mk_bundle_get, 2},
-    {"r_mk_bundle_with_cells", (DL_FUNC)&r_mk_bundle_with_cells, 3},
+    {"r_mk_candidates", (DL_FUNC)&r_mk_candidates, 3},
     {"r_mk_bundle_compare", (DL_FUNC)&r_mk_bundle_compare, 3},
     {"r_mk_bundle_compatible", (DL_FUNC)&r_mk_bundle_compatible, 2},
     {"r_mk_bundle_compatible_graphemes", (DL_FUNC)&r_mk_bundle_compatible_graphemes, 2},

@@ -6,8 +6,11 @@
 #' smallest set of columns that distinguishes every distinguishable pair of
 #' segments.
 #'
-#' @param query Either a bundle string (`"vocoid=-;voice=-;continuant=+"`) or a
-#'   named character vector (`c(vocoid = "-", voice = "-", continuant = "+")`).
+#' @param query Either a bundle string (`"vocoid=-;voice=-;continuant=+"`;
+#'   blanks around names, cells, `=` and `;` are ignored) or a named character
+#'   vector (`c(vocoid = "-", voice = "-", continuant = "+")`). An unknown
+#'   column, a column given twice or a cell that does not parse is an error
+#'   naming it.
 #' @param exact Logical; when `FALSE` (default), omitted columns are `"*"`
 #'   (unknown and may not apply). When `TRUE`, omitted columns are `"0"`
 #'   (must not apply).
@@ -46,14 +49,7 @@ matching <- function(query, system = "descriptive", exact = FALSE, registry = NU
   } else {
     stop("merkmal: `query` must be a single bundle string or a named character vector", call. = FALSE)
   }
-  ptr <- .registry_ptr(registry)
-  text <- enc2utf8(text)
-  tryCatch(
-    .Call(r_mk_matching, ptr, system, text, isTRUE(exact)),
-    error = function(e) {
-      stop(.bundle_parse_failure(ptr, system, text) %||% conditionMessage(e), call. = FALSE)
-    }
-  )
+  .Call(r_mk_matching, .registry_ptr(registry), system, enc2utf8(text), isTRUE(exact))
 }
 
 .set_graphemes <- function(graphemes, what) {

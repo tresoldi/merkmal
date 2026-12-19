@@ -32,9 +32,10 @@ ascii_chao_digits(x)
 
 \item{form}{\code{"NFC"} or \code{"NFD"}.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{segments}{A character vector of segments.}

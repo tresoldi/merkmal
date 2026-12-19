@@ -57,6 +57,78 @@ static void fail_status(mk_status status, const char *what)
     Rf_error("merkmal: %s: %s", what, mk_status_string(status));
 }
 
+/* Raises "merkmal: <message>; valid <what>: a, b, c". Frees `names`; the
+ * message is built in R_alloc memory, which R releases after the error. */
+static void fail_listing(const char *message, const char *what, mk_string_list *names)
+{
+    size_t length = strlen(message) + strlen(what) + 32;
+    size_t i;
+    char *text;
+
+    for (i = 0; i < mk_string_list_size(names); i++) {
+        length += strlen(mk_string_list_get(names, i)) + 2;
+    }
+    text = R_alloc(length, 1);
+    snprintf(text, length, "merkmal: %s; valid %s: ", message, what);
+    for (i = 0; i < mk_string_list_size(names); i++) {
+        if (i > 0) {
+            strcat(text, ", ");
+        }
+        strcat(text, mk_string_list_get(names, i));
+    }
+    mk_string_list_free(names);
+    Rf_error("%s", text);
+}
+
+/* Raises with a diagnostic from the library naming what failed, or with the
+ * status when there is none. Frees `diagnostic` first. */
+static void fail_diagnostic(mk_status status, const char *what, char *diagnostic)
+{
+    const char *message = mk_status_string(status);
+
+    if (diagnostic != NULL) {
+        char *copy = R_alloc(strlen(diagnostic) + 1, 1);
+
+        strcpy(copy, diagnostic);
+        mk_string_free(diagnostic);
+        message = copy;
+    }
+    Rf_error("merkmal: %s: %s", what, message);
+}
+
+/* What is wrong with a grapheme a call refused, or NULL when the status is
+ * not about one grapheme; the words of the Python binding. */
+static const char *grapheme_problem(mk_status status)
+{
+    switch (status) {
+    case MK_ERR_UNKNOWN_GRAPHEME:
+        return "unknown grapheme";
+    case MK_ERR_PARSE:
+        return "malformed grapheme";
+    case MK_ERR_SOURCE_MARKER:
+        return "source markup, not a sound:";
+    case MK_ERR_UNSUPPORTED_MODEL:
+        return "unsupported grapheme";
+    default:
+        return NULL;
+    }
+}
+
+/* Raises for a grapheme a call refused, naming it and, when given, where it
+ * was: "merkmal: what: unknown grapheme 'xx%' (graphemes[2])". */
+static void fail_grapheme(mk_status status, const char *what, const char *grapheme, const char *position)
+{
+    const char *problem = grapheme_problem(status);
+
+    if (problem == NULL) {
+        fail_status(status, what);
+    }
+    if (position != NULL) {
+        Rf_error("merkmal: %s: %s '%s' (%s)", what, problem, grapheme, position);
+    }
+    Rf_error("merkmal: %s: %s '%s'", what, problem, grapheme);
+}
+
 static r_registry *get_box(SEXP ptr)
 {
     r_registry *box;
@@ -84,15 +156,43 @@ static const char *optional_string(SEXP x, const char *what)
     return Rf_isNull(x) ? NULL : one_string(x, what);
 }
 
+/* An unknown system is an error naming it and the systems of the registry. */
 static const mk_system *get_system(SEXP reg, SEXP system)
 {
     const mk_system *out = NULL;
     const char *name = Rf_isNull(system) ? mk_default_system() : one_string(system, "system");
-    mk_status status = mk_registry_get_system(get_box(reg)->registry, name, &out);
+    mk_registry *registry = get_box(reg)->registry;
+    mk_status status = mk_registry_get_system(registry, name, &out);
     if (status != MK_OK) {
-        Rf_error("merkmal: unknown system '%s'", name);
+        mk_string_list *names = NULL;
+        char message[192];
+
+        if (mk_registry_list_systems(registry, &names) != MK_OK) {
+            Rf_error("merkmal: unknown system '%s'", name);
+        }
+        snprintf(message, sizeof(message), "unknown system '%.100s'", name);
+        fail_listing(message, "systems", names);
     }
     return out;
+}
+
+/* A weight preset by name, or NULL for the default weights; an unknown one
+ * is an error naming it and the valid presets. */
+static const char *checked_preset(SEXP weights)
+{
+    const char *preset = optional_string(weights, "node_weights");
+    mk_string_list *names = NULL;
+    char message[192];
+
+    if (preset == NULL || mk_weight_preset_valid(preset)) {
+        return preset;
+    }
+    if (mk_weight_presets(&names) != MK_OK) {
+        Rf_error("merkmal: out of memory");
+    }
+    snprintf(message, sizeof(message), "unknown weight preset '%.100s'", preset);
+    fail_listing(message, "presets", names);
+    return NULL;
 }
 
 static SEXP mkutf8(const char *s)
@@ -480,11 +580,8 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     int k;
 
     mk_score_options_init(&options);
-    options.node_weights = optional_string(weights, "node_weights");
+    options.node_weights = checked_preset(weights);
     score_policies(missing, &options);
-    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
-        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
-    }
     if (XLENGTH(b) != n) {
         Rf_error("merkmal: a and b must have the same length");
     }
@@ -553,7 +650,7 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
 SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP missing)
 {
     const mk_system *sys = get_system(reg, system);
-    const char *preset = optional_string(weights, "node_weights");
+    const char *preset = checked_preset(weights);
     mk_score_options options;
     R_xlen_t n = XLENGTH(x);
     mk_segment **segments;
@@ -564,9 +661,6 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP miss
     mk_status status = MK_OK;
 
     mk_score_options_init(&options);
-    if (preset != NULL && !mk_weight_preset_valid(preset)) {
-        Rf_error("merkmal: unknown weight preset '%s'", preset);
-    }
     if (n > INT_MAX) {
         Rf_error("merkmal: input exceeds R matrix row limit");
     }
@@ -869,7 +963,7 @@ SEXP r_mk_sound_distance(SEXP a, SEXP b, SEXP weights)
     mk_status status;
 
     mk_score_options_init(&options);
-    options.node_weights = optional_string(weights, "node_weights");
+    options.node_weights = checked_preset(weights);
     status = mk_sound_distance(va, vb, &options, &d);
     if (status != MK_OK) {
         fail_status(status, "sound_distance");
@@ -933,10 +1027,11 @@ SEXP r_mk_bundle_new(SEXP reg, SEXP system, SEXP text)
     const mk_system *sys = get_system(reg, system);
     const char *t = optional_string(text, "text");
     mk_bundle *bundle = NULL;
-    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle, NULL);
+    char *diagnostic = NULL;
+    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle, &diagnostic);
     if (status != MK_OK) {
         mk_bundle_free(bundle);
-        fail_status(status, "abstract segment");
+        fail_diagnostic(status, "abstract_segment", diagnostic);
     }
     return wrap_bundle(bundle, box, reg);
 }
@@ -946,10 +1041,11 @@ SEXP r_mk_bundle_from_grapheme(SEXP reg, SEXP system, SEXP grapheme)
     r_registry *box = get_box(reg);
     const mk_system *sys = get_system(reg, system);
     mk_bundle *bundle = NULL;
-    mk_status status = mk_bundle_from_grapheme(sys, one_string(grapheme, "grapheme"), &bundle);
+    const char *g = one_string(grapheme, "grapheme");
+    mk_status status = mk_bundle_from_grapheme(sys, g, &bundle);
     if (status != MK_OK) {
         mk_bundle_free(bundle);
-        fail_status(status, "abstract segment from a grapheme");
+        fail_grapheme(status, "abstract_segment_from_grapheme", g, NULL);
     }
     return wrap_bundle(bundle, box, reg);
 }
@@ -1016,28 +1112,6 @@ SEXP r_mk_bundle_get(SEXP ptr, SEXP column)
     return out;
 }
 
-/* A new bundle with some cells replaced; the original is unchanged, as R
- * values are. */
-SEXP r_mk_bundle_with_cells(SEXP ptr, SEXP columns, SEXP cells)
-{
-    r_bundle *rb = get_bundle(ptr);
-    mk_bundle *copy = NULL;
-    R_xlen_t n = XLENGTH(columns);
-    mk_status status = mk_bundle_copy(rb->bundle, &copy);
-    if (status != MK_OK) {
-        fail_status(status, "copy");
-    }
-    for (R_xlen_t i = 0; i < n; i++) {
-        const char *column = Rf_translateCharUTF8(STRING_ELT(columns, i));
-        status = mk_bundle_set(copy, column, Rf_translateCharUTF8(STRING_ELT(cells, i)));
-        if (status != MK_OK) {
-            mk_bundle_free(copy);
-            Rf_error("merkmal: cell '%s': %s", column, mk_status_string(status));
-        }
-    }
-    return wrap_bundle(copy, rb->owner, R_ExternalPtrProtected(ptr));
-}
-
 SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
 {
     mk_bundle_comparison cmp;
@@ -1048,7 +1122,7 @@ SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
 
     mk_bundle_comparison_init(&cmp);
     mk_score_options_init(&options);
-    options.node_weights = optional_string(weights, "node_weights");
+    options.node_weights = checked_preset(weights);
     status = mk_bundle_compare(get_bundle(a)->bundle, get_bundle(b)->bundle, &options, &cmp);
     if (status != MK_OK) {
         fail_status(status, "compare");
@@ -1110,7 +1184,10 @@ static const char **r_strings(SEXP x, const char *what)
 static void fail_graphemes(mk_status status, const char *what, const char **items, R_xlen_t n, size_t failed)
 {
     if (status != MK_OK && status != MK_ERR_OOM && (R_xlen_t)failed < n) {
-        Rf_error("merkmal: %s: segment '%s': %s", what, items[failed], mk_status_string(status));
+        char position[64];
+
+        snprintf(position, sizeof(position), "graphemes[%lld]", (long long)failed + 1);
+        fail_grapheme(status, what, items[failed], position);
     }
     fail_status(status, what);
 }
@@ -1133,9 +1210,10 @@ SEXP r_mk_matching(SEXP reg, SEXP system, SEXP query, SEXP exact)
 {
     const mk_system *sys = get_system(reg, system);
     mk_string_list *list = NULL;
-    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list, NULL);
+    char *diagnostic = NULL;
+    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list, &diagnostic);
     if (status != MK_OK) {
-        fail_status(status, "matching");
+        fail_diagnostic(status, "matching", diagnostic);
     }
     return take_list(list);
 }
@@ -1292,11 +1370,30 @@ static mk_candidates *r_candidates_new(const mk_system *sys, SEXP x, const char 
     rc = mk_candidates_new(sys, items, (size_t)n, &set, &failed);
     if (rc != MK_OK) {
         if (rc != MK_ERR_OOM && (R_xlen_t)failed < n) {
-            Rf_error("merkmal: %s: candidate '%s': %s", what, items[failed], mk_status_string(rc));
+            char position[64];
+
+            snprintf(position, sizeof(position), "%s[%lld]", what, (long long)failed + 1);
+            fail_grapheme(rc, "candidate_set", items[failed], position);
         }
-        fail_status(rc, what);
+        fail_status(rc, "candidate_set");
     }
     return set;
+}
+
+/* The distinct candidates of a character vector, in order, or an R error
+ * naming the first the system cannot read. */
+SEXP r_mk_candidates(SEXP reg, SEXP system, SEXP x)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_candidates *set = r_candidates_new(sys, x, "graphemes");
+    SEXP out = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)mk_candidates_size(set)));
+
+    for (size_t i = 0; i < mk_candidates_size(set); i++) {
+        SET_STRING_ELT(out, (R_xlen_t)i, mkutf8(mk_candidates_get(set, i)));
+    }
+    mk_candidates_free(set);
+    UNPROTECT(1);
+    return out;
 }
 
 /* list(minimum, maximum, mean, nearest_a, nearest_b, farthest_a, farthest_b,
@@ -1316,16 +1413,13 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
 
     mk_score_options_init(&options);
     mk_candidate_comparison_init(&c);
-    options.node_weights = optional_string(weights, "node_weights");
+    options.node_weights = checked_preset(weights);
     score_policies(missing, &options);
-    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
-        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
-    }
     if (XLENGTH(other) < 1 || STRING_ELT(other, 0) == NA_STRING) {
         Rf_error("merkmal: other must be a segment or candidates");
     }
     seg = Rf_translateCharUTF8(STRING_ELT(other, 0));
-    a = r_candidates_new(sys, x, "candidates");
+    a = r_candidates_new(sys, x, "a");
     if (Rf_asLogical(as_set) == TRUE) {
         size_t failed = 0;
         R_xlen_t n = XLENGTH(other);
@@ -1338,18 +1432,26 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
         if (rc != MK_OK) {
             mk_candidates_free(a);
             if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
-                Rf_error("merkmal: other: candidate '%s': %s", items[failed], mk_status_string(rc));
+                char position[64];
+
+                snprintf(position, sizeof(position), "b[%lld]", (long long)failed + 1);
+                fail_grapheme(rc, "compare", items[failed], position);
             }
-            fail_status(rc, "other");
+            fail_status(rc, "compare");
         }
         rc = mk_candidates_compare(a, b, &options, &c);
     } else {
         rc = mk_candidates_compare_segment(a, seg, &options, &c);
     }
     if (rc != MK_OK) {
+        bool against_segment = b == NULL;
+
         mk_candidates_free(a);
         mk_candidates_free(b);
-        fail_status(rc, "candidates");
+        if (against_segment) {
+            fail_grapheme(rc, "compare", seg, "b");
+        }
+        fail_status(rc, "compare");
     }
     out = PROTECT(Rf_allocVector(VECSXP, 9));
     SET_VECTOR_ELT(out, 0, Rf_ScalarReal(c.minimum));
@@ -1399,7 +1501,10 @@ SEXP r_mk_natural_classes(SEXP reg, SEXP system, SEXP x)
     rc = mk_natural_classes_new(sys, items, (size_t)n, &nc, &failed);
     if (rc != MK_OK) {
         if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
-            Rf_error("merkmal: natural_classes: segment '%s': %s", items[failed], mk_status_string(rc));
+            char position[64];
+
+            snprintf(position, sizeof(position), "inventory[%lld]", (long long)failed + 1);
+            fail_grapheme(rc, "natural_classes", items[failed], position);
         }
         fail_status(rc, "natural_classes");
     }

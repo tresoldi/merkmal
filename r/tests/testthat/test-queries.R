@@ -7,8 +7,8 @@ test_that("weight_presets returns compiled-in preset names", {
 test_that("abstract_segment_covering covers its members and tightens bounds", {
   cov <- abstract_segment_covering(c("m", "n", "\u014b"))
   expect_s3_class(cov, "merkmal_abstract_segment")
-  expect_equal(is_compatible(cov, c("m", "n", "\u014b", "p")), c(TRUE, TRUE, TRUE, FALSE))
-  cmp <- compare_abstract(cov, abstract_segment_from_grapheme("p"))
+  expect_equal(compatible(cov, c("m", "n", "\u014b", "p")), c(TRUE, TRUE, TRUE, FALSE))
+  cmp <- compare(cov, abstract_segment_from_grapheme("p"))
   expect_lte(cmp$minimum, cmp$maximum)
   expect_error(abstract_segment_covering(character(0)), "non-empty")
 })
@@ -53,16 +53,16 @@ test_that("minimal_matrix groups are pairwise indistinguishable", {
 
 test_that("matching an empty query returns every segment but placeholders", {
   found <- matching("")
-  inventory <- system_inventory("descriptive")
-  expected <- inventory[!startsWith(inventory, "\u00d8")]
+  rows <- inventory("descriptive")
+  expected <- rows[!startsWith(rows, "\u00d8")]
   expect_setequal(found, expected)
 })
 
 test_that("minimal_matrix is greedy past 40 segments", {
-  inventory <- system_inventory("descriptive")
-  inventory <- inventory[!startsWith(inventory, "\u00d8")]
-  expect_identical(minimal_matrix(inventory[1:41])$method, "greedy")
-  expect_identical(minimal_matrix(c(inventory[1:40], inventory[1:3]))$method, "exact")
+  rows <- inventory("descriptive")
+  rows <- rows[!startsWith(rows, "\u00d8")]
+  expect_identical(minimal_matrix(rows[1:41])$method, "greedy")
+  expect_identical(minimal_matrix(c(rows[1:40], rows[1:3]))$method, "exact")
   expect_error(minimal_matrix(character(0)), "non-empty")
   expect_error(shared_features(c("p", "not-a-segment")), "not-a-segment")
   expect_error(matching("nasal=-"), "privative")
@@ -70,7 +70,7 @@ test_that("minimal_matrix is greedy past 40 segments", {
 
 test_that("compatible_graphemes are ranked by the segment's anchor", {
   voiced <- abstract_segment("voice=+;vocoid=-")
-  table <- system_inventory("descriptive")
+  table <- inventory("descriptive")
   unranked <- compatible_graphemes(voiced)
   expect_identical(unranked, table[table %in% unranked])
   expect_identical(compatible_graphemes(voiced, anchor = "p")[1:3], c("b", "b\u032a", "g"))

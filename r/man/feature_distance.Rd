@@ -13,10 +13,11 @@ sound_distance(a, b, node_weights = NULL)
 \item{a, b}{For \code{feature_distance()}, two feature names; for
 \code{sound_distance()}, two character vectors of feature labels.}
 
-\item{node_weights}{\code{NULL} for the default weights, or a preset:
-\code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
-\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\item{node_weights}{\code{NULL} for the default weights, or a preset
+(\code{\link[=weight_presets]{weight_presets()}}): \code{"ignore-tone"}, \code{"ignore-length"},
+\code{"ignore-secondary"}, \code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"},
+\code{"tone-only"}, \code{"flat"} or \code{"balanced"}; an unknown one is an error that
+lists them. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 }
 \value{
 An integer, or a number in [0, 1].
