@@ -25,7 +25,7 @@ const GUIDE_STEPS = [
   },
   {
     "title": "Feature queries & segment manipulation",
-    "content": "<p>The <strong>Queries &amp; Edits</strong> tab implements inventory queries and symbolic segment operations: find all segments matching a feature specification (<code>matching</code>), edit cells on a segment (e.g. <code>/p/</code> with <code>voice=+</code> → <code>/b/</code>), and compute <code>shared_features</code> and a proven-minimal distinguishing matrix (<code>minimal_matrix</code>) for any set of segments.</p>",
+    "content": "<p>The <strong>Queries &amp; Edits</strong> tab implements inventory queries and symbolic segment operations: find all segments matching a feature specification (<code>matching</code>), edit cells on a segment (e.g. <code>/p/</code> with <code>voice=+</code> → <code>/b/</code>), and compute <code>shared_features</code> and a minimal distinguishing matrix (<code>minimal_matrix</code>: proven smallest for up to 40 segments, greedy beyond) for any set of segments. These are the C library's own functions, as in Python and R; an edited segment lists its compatible segments nearest the segment it was edited from.</p>",
     "example": { "tab": "queries", "inputs": { "q-bundle": "vocoid=-;voice=-;continuant=+", "q-edit-base": "p", "q-edit-cells": "voice=+", "q-set": "p b m" } }
   },
   {
