@@ -261,6 +261,12 @@ same. The behavior version stays 10.
   empty string is `MK_ERR_UNKNOWN_GRAPHEME`, as documented (it returned an
   empty base).
 
+- Changed (all bindings): runtime model text may start with a UTF-8 byte
+  order mark, which is skipped (`mk_registry_add_model_text`); a file saved
+  with one by an editor and read as UTF-8 was refused on its first line.
+- Added (Python): `merkmal --version` prints the package and C library
+  versions, the data profile and the Unicode version.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

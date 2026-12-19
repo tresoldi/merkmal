@@ -1382,6 +1382,13 @@ mk_status mki_parse_model_text_n(
     memset(&parse, 0, sizeof(parse));
     parse.strict = true;
 
+    /* A UTF-8 byte order mark, which editors on Windows write at the start
+     * of a file, is not part of the first line. */
+    if (model_text_length >= 3 && memcmp(model_text, "\xEF\xBB\xBF", 3) == 0) {
+        model_text += 3;
+        model_text_length -= 3;
+    }
+
     if (memchr(model_text, '\0', model_text_length) != NULL) {
         mk_set_diagnostic(diagnostic, 0, "model text contains an embedded NUL byte", "");
         return MK_ERR_PARSE;

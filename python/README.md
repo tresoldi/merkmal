@@ -293,6 +293,7 @@ merkmal normalize ʧ
 merkmal segment "tʃa pʰa"
 merkmal --system distinctive segment "tʃa kpa"
 merkmal fingerprint --node-weights ignore-tone
+merkmal --version
 ```
 
 - `--system` (`-s`) precedes the subcommand. On `segment`, naming `--system`

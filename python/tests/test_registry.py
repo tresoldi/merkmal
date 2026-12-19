@@ -291,3 +291,13 @@ def test_candidate_set_compare_rejects_different_registries() -> None:
     set_b = merkmal.CandidateSet(["Y"], system="toy", registry=reg_b)
     with pytest.raises(ValueError, match="different systems"):
         set_a.compare(set_b)
+
+
+def test_runtime_model_text_may_start_with_a_byte_order_mark() -> None:
+    """A file saved with a UTF-8 byte order mark and read as plain UTF-8
+    starts with U+FEFF, which is not part of the first directive."""
+    text = "@model marked\n@type categorical\ngrapheme X consonant voiceless bilabial stop\n"
+    marked, plain = merkmal.Registry(), merkmal.Registry()
+    assert marked.add_model_text("\ufeff" + text) == "marked"
+    plain.add_model_text(text)
+    assert marked.system_fingerprint(system="marked") == plain.system_fingerprint(system="marked")

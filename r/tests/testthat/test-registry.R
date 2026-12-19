@@ -40,3 +40,13 @@ test_that("a refused model says why", {
   expect_error(add_model_text(reg, "@model bad\n@type categorical\ngrapheme p nonesuch"), "not added")
   expect_error(add_model_text(list(), toy), "registry\\(\\)")
 })
+
+test_that("model text may start with a UTF-8 byte order mark", {
+  marked <- registry()
+  plain <- registry()
+  add_model_text(marked, paste0("\ufeff", toy))
+  add_model_text(plain, toy)
+  expect_true("toy" %in% list_systems(registry = marked))
+  expect_identical(system_fingerprint("toy", registry = marked),
+                   system_fingerprint("toy", registry = plain))
+})

@@ -2,7 +2,8 @@
 
 `mk_registry_add_model_text` accepts a complete caller-supplied model as a
 UTF-8 text buffer. The format is line-oriented, so that a model can be read,
-compared and searched with ordinary text tools.
+compared and searched with ordinary text tools. A UTF-8 byte order mark at the
+start of the text, which some editors write, is skipped.
 
 Both `@type categorical` and `@type valued` models are supported. Other model
 types are refused with `MK_ERR_UNSUPPORTED_MODEL`.

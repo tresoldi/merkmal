@@ -55,6 +55,14 @@ def _build_parser() -> argparse.ArgumentParser:
     """Create the parser: global options, then one subcommand."""
     parser = argparse.ArgumentParser(prog="merkmal")
     parser.add_argument(
+        "--version",
+        action="version",
+        version=(
+            f"merkmal {merkmal.__version__} (C library {merkmal._native.LIBRARY_VERSION}, "
+            f"data profile {merkmal.DATA_PROFILE}, Unicode {merkmal.UNICODE_VERSION})"
+        ),
+    )
+    parser.add_argument(
         "-s",
         "--system",
         default=None,

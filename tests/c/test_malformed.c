@@ -388,6 +388,63 @@ static int check_unterminated_and_embedded_nul(void)
     return failed;
 }
 
+/* A UTF-8 byte order mark at the start of the text is not part of the first
+ * line: the model registers, with the fingerprint it has without the mark.
+ * One anywhere else is an ordinary character and is refused. */
+static int check_byte_order_mark(void)
+{
+    static const char plain[] =
+        "@model bom\n@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    static const char marked[] =
+        "\xEF\xBB\xBF@model bom\n@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    static const char inner[] =
+        "@model bom\n\xEF\xBB\xBF@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    mk_registry *with_mark = NULL;
+    mk_registry *without = NULL;
+    const mk_system *a = NULL;
+    const mk_system *b = NULL;
+    char *digest_a = NULL;
+    char *digest_b = NULL;
+    const char *name = NULL;
+    int failed = 0;
+
+    if (mk_registry_new_builtin(&with_mark) != MK_OK || mk_registry_new_builtin(&without) != MK_OK) {
+        fprintf(stderr, "could not build the registries\n");
+        mk_registry_free(with_mark);
+        return 1;
+    }
+    if (mk_registry_add_model_text(with_mark, inner, strlen(inner), NULL, NULL) != MK_ERR_PARSE) {
+        fprintf(stderr, "byte order mark inside a model: expected MK_ERR_PARSE\n");
+        failed = 1;
+    }
+    if (mk_registry_add_model_text(with_mark, marked, strlen(marked), &name, NULL) != MK_OK ||
+        name == NULL || strcmp(name, "bom") != 0) {
+        fprintf(stderr, "a model with a byte order mark was refused or misnamed\n");
+        failed = 1;
+    }
+    if (mk_registry_add_model_text(without, plain, strlen(plain), NULL, NULL) != MK_OK) {
+        fprintf(stderr, "the model without a byte order mark was refused\n");
+        failed = 1;
+    }
+    if (failed == 0 &&
+        (mk_registry_get_system(with_mark, "bom", &a) != MK_OK ||
+         mk_registry_get_system(without, "bom", &b) != MK_OK ||
+         mk_system_semantic_fingerprint(a, NULL, &digest_a) != MK_OK ||
+         mk_system_semantic_fingerprint(b, NULL, &digest_b) != MK_OK ||
+         strcmp(digest_a, digest_b) != 0)) {
+        fprintf(stderr, "the byte order mark changed the model's fingerprint\n");
+        failed = 1;
+    }
+    mk_string_free(digest_a);
+    mk_string_free(digest_b);
+    mk_registry_free(with_mark);
+    mk_registry_free(without);
+    return failed;
+}
+
 int main(void)
 {
     mk_registry *registry = NULL;
@@ -406,6 +463,7 @@ int main(void)
     failed |= check_duplicate_grapheme_is_rejected();
     failed |= check_long_feature_name_is_rejected();
     failed |= check_unterminated_and_embedded_nul();
+    failed |= check_byte_order_mark();
     failed |= check_wide_row_fingerprint();
     failed |= check_format_version();
     {

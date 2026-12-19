@@ -280,7 +280,8 @@ MK_API mk_status mk_registry_get_system(
  * The text is copied and need not outlive the call; nothing past
  * `model_text_length` bytes is read, so it need not be NUL-terminated, and an
  * embedded NUL byte returns ::MK_ERR_PARSE rather than silently truncating the
- * model. Validation is strict unless the text specifies
+ * model. A UTF-8 byte order mark at the start of the text is skipped.
+ * Validation is strict unless the text specifies
  * `@validation permissive`: every feature must reach a scoring dimension (or,
  * in a valued model, be declared with `@feature FEATURE NODE` on a known
  * geometry node), graphemes must be unique, and unrecognized lines are
