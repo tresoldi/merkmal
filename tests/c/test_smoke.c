@@ -1331,6 +1331,35 @@ int main(void)
             failed = 1;
         }
 
+        /* A leading run is the tone too: the resolver reads `˥˩a` as `a˥˩`. */
+        failed |= expect_status(mk_split_tone("˥˩a", &base, &tone), MK_OK, "split leading tone");
+        if (base == NULL || strcmp(base, "a") != 0 || tone == NULL || strcmp(tone, "˥˩") != 0) {
+            fprintf(stderr, "split leading tone: got base \"%s\" tone \"%s\"\n", base ? base : "(null)", tone ? tone : "(null)");
+            failed = 1;
+        }
+        mk_string_free(base);
+        mk_string_free(tone);
+        base = NULL;
+        tone = NULL;
+
+        /* Digits that are not one run at an edge are not the segment's tone,
+         * and the empty string is not a segment. Nothing is returned. */
+        {
+            static const char *const not_one_tone[] = {"a˥b", "a˥a", "˥a˩", "a¹b²"};
+            size_t k;
+
+            for (k = 0; k < sizeof(not_one_tone) / sizeof(not_one_tone[0]); k++) {
+                failed |= expect_status(
+                    mk_split_tone(not_one_tone[k], &base, &tone), MK_ERR_PARSE, not_one_tone[k]
+                );
+                if (base != NULL || tone != NULL) {
+                    fprintf(stderr, "split %s: expected no outputs on error\n", not_one_tone[k]);
+                    failed = 1;
+                }
+            }
+        }
+        failed |= expect_status(mk_split_tone("", &base, &tone), MK_ERR_UNKNOWN_GRAPHEME, "split empty");
+
         failed |= expect_status(mk_split_tone(NULL, &base, &tone), MK_ERR_INVALID_ARGUMENT, "split null");
     }
 

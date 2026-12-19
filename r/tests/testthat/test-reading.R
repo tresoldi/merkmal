@@ -44,6 +44,11 @@ test_that("segmentation follows the two policies", {
   s <- split_tone(c("o⁵⁵", "a"))
   expect_identical(s$base, c("o", "a"))
   expect_identical(s$tone, c("⁵⁵", NA))
+  # The tone is one run at the end or at the start, where the resolver reads it.
+  expect_identical(split_tone("˥˩a")$base, "a")
+  expect_identical(split_tone("˥˩a")$tone, "˥˩")
+  expect_warning(bad <- split_tone(c("a˥b", "a˥a", "")), "split_tone")
+  expect_true(all(is.na(bad$base)))
   expect_identical(ascii_chao_digits("ma55"), "ma⁵⁵")
 })
 

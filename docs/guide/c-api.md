@@ -1017,17 +1017,23 @@ pitch tone after it does not join it.
 
 `mk_split_tone` is the inverse of the merge: `"a¹³"` becomes `("a", "¹³")`. It
 serves consumers that model tone as a separate dimension, since the merged
-form joins the nucleus and its tone in one string. `*tone_out` is `NULL` for
-an untoned segment, which is not an error. A token that consists only of tone
-characters returns `MK_ERR_UNKNOWN_GRAPHEME`, since there is no base to split
-off. Both outputs are owned by the caller and freed with `mk_string_free`.
+form joins the nucleus and its tone in one string. The tone is one run of
+Chao characters at the end of the segment, where the merge puts it, or at its
+start, where the resolver also reads it: `"˥˩a"` becomes `("a", "˥˩")`.
+`*tone_out` is `NULL` for an untoned segment, which is not an error. A token
+that consists only of tone characters, and the empty string, return
+`MK_ERR_UNKNOWN_GRAPHEME`, since there is no base to split off; Chao
+characters inside the segment or at both ends (`"a˥b"`, the second vowel's
+tone in `"a˥a"`, `"˥a˩"`) are not one tone of the whole segment and return
+`MK_ERR_PARSE`. Both outputs are owned by the caller and freed with
+`mk_string_free`, and neither is set on an error.
 
-The split is orthographic, like `mk_tokenize_ipa`: it cuts at the first Chao
-character without reading the run. `"a¹²³⁴"` splits into `("a", "¹²³⁴")` and
+The split is orthographic, like `mk_tokenize_ipa`: it finds the run without
+reading it. `"a¹²³⁴"` splits into `("a", "¹²³⁴")` and
 returns `MK_OK`, although a run of four levels is not a valid contour and
-`mk_system_is_segment` reports `false` for that token. Its only error concerns
-shape (no base to split off), never the content of the run. Callers that need
-the content checked use `mk_system_is_segment` or
+`mk_system_is_segment` reports `false` for that token. Its errors concern
+shape (no base, or no single run at an edge), never the content of the run.
+Callers that need the content checked use `mk_system_is_segment` or
 `mk_system_grapheme_features`, which return `MK_ERR_PARSE` for that token.
 
 `mk_normalize_grapheme` returns merkmal's NFC form of a grapheme together with

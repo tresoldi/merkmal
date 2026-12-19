@@ -1242,9 +1242,12 @@ MK_API mk_status mk_tokenize_ipa_merged(
  * @brief Inverse of mk_merge_tone_digits(): split a segment such as `"a¹³"`
  *        into its base grapheme (`"a"`) and Chao tone run (`"¹³"`).
  *
- * The split is orthographic (cuts at the first Chao digit without validating
- * the tone grammar). A token consisting solely of tone digits returns
- * ::MK_ERR_UNKNOWN_GRAPHEME.
+ * The tone is one run of Chao digits (superscript `⁰`-`⁵` or tone letters
+ * `˥`-`˩`) at the end of the segment, as mk_merge_tone_digits() writes it,
+ * or at its start (`"˥˩a"` gives `"a"` and `"˥˩"`), the two places where the
+ * resolver reads a segment's tone. The split is orthographic: the run is not
+ * checked against the tone grammar and the base is not resolved. A segment
+ * without Chao digits is its own base, with no tone.
  *
  * @param[in]  segment  NUL-terminated UTF-8 segment.
  * @param[out] base_out Receives an owned base string (free with mk_string_free()).
@@ -1253,6 +1256,8 @@ MK_API mk_status mk_tokenize_ipa_merged(
  * @retval MK_OK                   Split completed.
  * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
  * @retval MK_ERR_UNKNOWN_GRAPHEME Input is empty or consists only of tone digits.
+ * @retval MK_ERR_PARSE            The digits are not one run at the start or
+ *                                 the end (`"a˥b"`, `"a˥a"`, `"˥a˩"`).
  * @retval MK_ERR_OOM              Allocation failed.
  */
 MK_API mk_status mk_split_tone(

@@ -251,6 +251,16 @@ same. The behavior version stays 10.
   it never dropped them: `fixed_space_distance("p", "b")` was 0.0071 and is
   now 1/35 = 0.0286, the Python value.
 
+- **Breaking** (all bindings), fixed: `mk_split_tone` (`split_tone` in
+  Python and R) cut at the first Chao digit, so `split_tone("a˥b")` gave
+  `("a", "˥b")`, and refused `˥a`, which the resolver reads as `a˥`. The tone
+  is now one run of Chao digits at the end of the segment (where
+  `merge_tone_digits` puts it) or at its start: `"˥˩a"` gives `("a", "˥˩")`.
+  Digits inside the segment or at both ends (`"a˥b"`, `"a˥a"`, `"˥a˩"`) are
+  `MK_ERR_PARSE` (`ParseError` in Python, `NA` with a warning in R), and the
+  empty string is `MK_ERR_UNKNOWN_GRAPHEME`, as documented (it returned an
+  empty base).
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

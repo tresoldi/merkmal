@@ -744,7 +744,16 @@ def merge_tone_digits(segments: Sequence[str]) -> list[str]:
 
 
 def split_tone(segment: str) -> tuple[str, str | None]:
-    """Split a merged segment into ``(base, tone)``; ``tone`` is None when absent."""
+    """Split a merged segment into ``(base, tone)``; ``tone`` is None when absent.
+
+    The tone is one run of Chao digits or tone letters at the end of the
+    segment, where ``merge_tone_digits`` puts it, or at its start:
+    ``split_tone("a˥˩")`` and ``split_tone("˥˩a")`` are both ``("a", "˥˩")``.
+    The split is orthographic and does not check the run. Raises
+    ``ValueError`` for an empty string or a tone alone (no base), and
+    ``ParseError`` (a ``ValueError``) for digits inside the segment or at both
+    ends (``"a˥b"``, ``"a˥a"``).
+    """
     return _native.split_tone(segment)
 
 

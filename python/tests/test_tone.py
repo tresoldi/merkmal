@@ -58,6 +58,19 @@ def test_native_split_tone_inverts_the_merge() -> None:
         merkmal.split_tone("³¹")
 
 
+def test_split_tone_reads_the_tone_where_the_resolver_does() -> None:
+    """One run of Chao digits at the end or at the start, as is_segment reads
+    a toned segment; anything else is not the tone of the whole segment."""
+    assert merkmal.is_segment("˥˩a")
+    assert merkmal.split_tone("˥˩a") == ("a", "˥˩")
+    assert merkmal.split_tone("a˥˩") == ("a", "˥˩")
+    for text in ("a˥b", "a˥a", "˥a˩"):
+        with pytest.raises(merkmal.ParseError, match="split_tone"):
+            merkmal.split_tone(text)
+    with pytest.raises(ValueError, match="split_tone"):
+        merkmal.split_tone("")
+
+
 def test_a_tone_and_a_segment_are_not_compared() -> None:
     """They occupy different tiers, and the geometry's answer for them is an
     artifact of how many features the *other* segment has -- 0.61 against a
