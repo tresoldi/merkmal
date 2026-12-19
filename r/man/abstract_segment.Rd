@@ -88,7 +88,9 @@ Cells are written \code{0} (does not apply), \verb{?} (unknown, applies), \code{
 may not apply), a value (\code{+}, \code{-}, a level, a label), alternatives \code{a|b}, a
 range of levels \code{lo..hi}, or for a node group an exact set \code{l1&l2}; \verb{|0} adds
 "may not apply". A bundle is \verb{column=cell;column=cell}, and columns left out
-are \code{*}.
+are \code{*}. A privative column of \code{descriptive} or \code{distinctive} (such as
+\code{nasal}, whose \code{column_values()} are only \code{+}) takes \code{+} and \code{0}; \code{-} there is
+an error, and \verb{?} reads as \code{*}.
 }
 \examples{
 # A voiceless stop at an unknown oral place

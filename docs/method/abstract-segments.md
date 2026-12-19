@@ -68,12 +68,19 @@ system.
 | `0` | the dimension does not apply; on a scale with a default level (`duration`), the segment leaves it unmarked, which reads as the default against a marked value and is not compared with another unmarked one |
 | `?` | unknown; the dimension applies |
 | `*` | unknown; the dimension may not apply |
-| `+`, `-` | a binary value |
+| `+`, `-` | a binary value; a privative column (below) has no `-` |
 | a level, or `lo..hi` | an ordinal level, or a range of levels (`vowel_height=close-mid..open`) |
 | a label | a node-group label (`Manner=fricative`) |
 | `a\|b` | alternatives: exactly one of them (`Manner=fricative\|approximant`) |
 | `l1&l2` | a node group holding exactly this set of labels |
 | `…\|0` | adds "may not apply" to any cell |
+
+A privative column of a categorical system, a label with no opposite pole
+(`nasal`, `spread_glottis`, `lateral`), has the values `+` (present) and `0`
+(absent): no segment has `-` there, and the scorer, which charges a privative
+difference in full, would score `+` against `-` as 2. On such a column `-` is
+`MK_ERR_PARSE`, `?` and `*` are both `+|0`, and `mk_bundle_column_values`
+lists only `+`. This keeps every point score and bound in `[0, 1]`.
 
 A bundle is written `column=cell;column=cell;…`; a column left out is `*`.
 `mk_bundle_to_text` writes every column in order. An unknown column is

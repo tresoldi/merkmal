@@ -557,13 +557,38 @@ class BundleComparison(NamedTuple):
     why: str
 
 
+def _bundle_parse_failure(text: str, system: str, handle: Any) -> str | None:
+    """Names the first cell of bundle text that does not parse, and why when
+    it is `-` on a privative column; None if no single cell fails."""
+    for item in text.split(";"):
+        try:
+            _native.bundle_parse(item, system=system, registry=handle)
+        except ParseError:
+            column, _, cell = item.partition("=")
+            column = column.strip()
+            message = f"bundle_parse: cell {column}={cell!r} does not parse"
+            if "-" in cell.split("|"):
+                domains = dict(_native.bundle_columns(system=system, registry=handle))
+                if domains.get(column) == ["+"]:
+                    message += (
+                        f"; {column} is privative: its segments have it (+) or"
+                        " lack it (0), and '-' is not one of its values"
+                    )
+            return message
+        except Exception:  # noqa: BLE001 - another failure is reported as it was
+            return None
+    return None
+
+
 class AbstractSegment:
     """A feature bundle whose identity is not a grapheme.
 
     Identity is the system and the canonical cell text. ``text`` is written
     ``column=cell;column=cell...`` as in the C API; columns left out are
     ``*``. Cells: ``0`` does not apply, ``?`` unknown and applies, ``*``
-    unknown and may not apply; ``+``/``-`` for binary columns; a level or
+    unknown and may not apply; ``+``/``-`` for binary columns (a privative
+    column of ``descriptive`` or ``distinctive``, such as ``nasal``, takes
+    only ``+`` and ``0``, and ``?`` there is ``*``); a level or
     ``lo..hi`` on an ordered scale; a label, ``l1|l2`` (one of them) or
     ``l1&l2`` (one exact set) for a node group; ``|0`` adds "may not apply".
     See docs/method/abstract-segments.md.
@@ -580,11 +605,11 @@ class AbstractSegment:
     ) -> None:
         self._registry = registry
         self.system = system or DEFAULT_SYSTEM
-        self.text = _native.bundle_parse(
-            text,
-            system=self.system,
-            registry=None if registry is None else registry._handle,
-        )
+        handle = None if registry is None else registry._handle
+        try:
+            self.text = _native.bundle_parse(text, system=self.system, registry=handle)
+        except ParseError as err:
+            raise ParseError(_bundle_parse_failure(text, self.system, handle) or str(err)) from err
 
     def _registry_handle(self) -> Any:
         return None if self._registry is None else self._registry._handle

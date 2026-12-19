@@ -50,7 +50,11 @@ def test_abstract_segment_from_grapheme_scores_as_the_grapheme() -> None:
 
 
 def _completions(values: list[str], cell: str, binary: bool) -> list[str]:
+    """The legal values of a cell: a privative column (whose only value is
+    `+`) has none but `+` and `0`, so `?` there is `+|0`."""
     applicable = [v for v in values if not (binary and v == "n")]
+    if values == ["+"]:
+        assert cell in ("+", "0", "*"), cell  # canonical text of a privative cell
     out: list[str] = []
     for part in cell.split("|"):
         if part == "0":
@@ -235,6 +239,70 @@ def test_abstract_segments_take_node_weights_like_distance() -> None:
     assert a.compatible_graphemes(node_weights="ignore-length")
     with pytest.raises(TypeError):
         a.compare("aː", weights="ignore-length")  # type: ignore[call-arg]
+
+
+def _privative(system: str) -> list[str]:
+    return [c for c, v in merkmal.AbstractSegment.columns(system=system) if v == ["+"]]
+
+
+def test_privative_columns_have_no_minus() -> None:
+    """A privative column is present (+) or absent (0): `-` does not parse,
+    `?` and `*` are `+|0`, and + against 0 is the largest difference."""
+    assert len(_privative("descriptive")) == 39
+    assert len(_privative("distinctive")) == 42
+    for system in merkmal.list_systems():
+        if system not in ("descriptive", "distinctive"):
+            assert _privative(system) == [], system
+    seg = merkmal.AbstractSegment
+    with pytest.raises(merkmal.ParseError, match="spread_glottis is privative"):
+        seg("spread_glottis=-")
+    with pytest.raises(merkmal.ParseError, match="nasal is privative"):
+        seg(system="distinctive").with_cells(nasal="+|-")
+    with pytest.raises(ValueError):
+        seg("spread_glottis=-|0")
+    assert seg("spread_glottis=?").cells["spread_glottis"] == "*"
+    assert seg("spread_glottis=+|0") == seg("spread_glottis=*")
+    assert seg("voice=-").cells["voice"] == "-"
+    assert seg("spread_glottis=+").compare(seg("spread_glottis=0")).distance == 1.0
+    assert seg().compare(seg()).maximum == 1.0
+    assert seg().compare("p").maximum <= 1.0
+
+
+def _random_bundle(rng: random.Random, system: str, rows: list[str]) -> merkmal.AbstractSegment:
+    """A random bundle: all open, or a row's bundle with random columns
+    widened to `*`, `?` or `0`, or set to a random legal value."""
+    if rng.random() < 0.1:
+        return merkmal.AbstractSegment(system=system)
+    segment = merkmal.AbstractSegment.from_grapheme(rng.choice(rows), system=system)
+    domains = dict(merkmal.AbstractSegment.columns(system=system))
+    edits = {}
+    for column, values in domains.items():
+        draw = rng.random()
+        if draw < 0.15:
+            edits[column] = rng.choice(["*", "?", "0"])
+        elif draw < 0.25:
+            edits[column] = rng.choice(values)
+    return segment.with_cells(**edits)
+
+
+def test_scores_and_bounds_lie_in_the_unit_interval() -> None:
+    """Every point score and both bounds lie in [0, 1], in every system."""
+    rng = random.Random(20261219)
+    for system in merkmal.list_systems():
+        rows = []
+        for g in merkmal.inventory(system=system):
+            try:
+                merkmal.AbstractSegment.from_grapheme(g, system=system)
+            except NotImplementedError:
+                continue
+            rows.append(g)
+        for _ in range(150):
+            a = _random_bundle(rng, system, rows)
+            other = _random_bundle(rng, system, rows) if rng.random() < 0.5 else rng.choice(rows)
+            got = a.compare(other)
+            assert 0.0 <= got.distance <= 1.0 + 1e-12, (system, a.text, other)
+            assert 0.0 <= got.minimum <= got.maximum + 1e-12, (system, a.text, other)
+            assert got.maximum <= 1.0 + 1e-12, (system, a.text, other)
 
 
 def _bundle_rows(system: str) -> list[str]:

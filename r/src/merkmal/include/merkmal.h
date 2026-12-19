@@ -1159,7 +1159,9 @@ MK_API mk_status mk_bundle_from_grapheme(
  * @retval MK_OK                   Bundle parsed.
  * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
  * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
- * @retval MK_ERR_PARSE            Malformed cell or syntax.
+ * @retval MK_ERR_PARSE            Malformed cell or syntax, or a value outside
+ *                                 the column's domain (`-` on a privative
+ *                                 column; see mk_bundle_column_values()).
  * @retval MK_ERR_OOM              Allocation failed.
  */
 MK_API mk_status mk_bundle_from_text(
@@ -1226,6 +1228,11 @@ MK_API mk_status mk_bundle_column_name(
 
 /**
  * @brief Return the ordered domain of values a column can take.
+ *
+ * "Does not apply" (`0`) is possible on every column and is not listed. A
+ * privative column of a categorical system (a label with no opposite, such
+ * as `spread_glottis` or `nasal`) lists only `+`: its segments are present
+ * (`+`) or absent (`0`), and `-` there is ::MK_ERR_PARSE.
  *
  * @param[in]  bundle Bundle handle.
  * @param[in]  column Exact column name.

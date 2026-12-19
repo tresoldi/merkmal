@@ -181,6 +181,24 @@ static mk_status mk_bundle_alloc(const mk_system *system, mk_bundle **out)
     return MK_OK;
 }
 
+/* A privative column of a categorical system: a label with no opposite pole
+ * (`spread_glottis`, `nasal`), present (`+`) or absent (`0`). No segment has
+ * `-` there, and the scorer, which divides such a difference by 1, would
+ * score `+` against `-` as 2, so `-` is not a value of the column. */
+static bool mk_column_privative(const mk_bundle *b, const mk_column *col)
+{
+    if (col->kind != MKI_DIM_BINARY) {
+        return false;
+    }
+    if (b->scorer == MKI_SCORER_SCALAR) {
+        return col->scalar->negative_count == 0;
+    }
+    if (b->scorer == MKI_SCORER_LEAF) {
+        return col->leaf->negative[0] == '\0';
+    }
+    return false;
+}
+
 static uint64_t mk_full_mask(const mk_bundle *b, const mk_column *col)
 {
     if (col->kind == MKI_DIM_ORDINAL) {
@@ -189,17 +207,21 @@ static uint64_t mk_full_mask(const mk_bundle *b, const mk_column *col)
     if (col->kind == MKI_DIM_GROUP) {
         return 0;
     }
-    (void)b;
+    if (mk_column_privative(b, col)) {
+        return MK_BIN_PLUS;
+    }
     return MK_BIN_PLUS | MK_BIN_MINUS;
 }
 
+/* `?` and `*`. On a privative column, absent is the only way not to be `+`,
+ * so both are {+, 0}. */
 static mk_cell mk_cell_unknown(const mk_bundle *b, const mk_column *col, int na_possible)
 {
     mk_cell c = mk_cell_mask(mk_full_mask(b, col));
     if (col->kind == MKI_DIM_GROUP) {
         c.any = 1;
     }
-    c.na = (unsigned char)(na_possible != 0);
+    c.na = (unsigned char)(na_possible != 0 || mk_column_privative(b, col));
     return c;
 }
 
@@ -440,7 +462,9 @@ mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, m
         }
     } else {
         names[n++] = "+";
-        names[n++] = "-";
+        if (!mk_column_privative(bundle, col)) {
+            names[n++] = "-";
+        }
         if (bundle->scorer == MKI_SCORER_VALUED) {
             names[n++] = "n";
         }
@@ -484,7 +508,8 @@ static int mk_label_index(const char *const *labels, size_t count, const char *t
 
 /* Parses one cell. Grammar, by column kind:
  *   any column:  0 (does not apply)   ? (unknown, applies)   * (unknown, may not apply)
- *   binary:      + - n, alternatives joined by |
+ *   binary:      + - n, alternatives joined by | (a privative column: + only,
+ *                and ? and * are both +|0)
  *   ordinal:     a level, a range lo..hi, alternatives joined by |
  *   group:       a label, alternatives l1|l2 (one of them), or one exact set l1&l2
  * and "|0" adds "may not apply" to anything. */
@@ -523,10 +548,11 @@ static mk_status mk_parse_cell(const mk_bundle *b, const mk_column *col, const c
             mk_cell u = mk_cell_unknown(b, col, 0);
             c.mask |= u.mask;
             c.any |= u.any;
+            c.na |= u.na;
         } else if (col->kind == MKI_DIM_BINARY) {
             if (len == 1 && *p == '+') {
                 c.mask |= MK_BIN_PLUS;
-            } else if (len == 1 && *p == '-') {
+            } else if (len == 1 && *p == '-' && !mk_column_privative(b, col)) {
                 c.mask |= MK_BIN_MINUS;
             } else if (len == 1 && *p == 'n' && b->scorer == MKI_SCORER_VALUED) {
                 c.mask |= MK_BIN_NEUTRAL;
@@ -668,7 +694,7 @@ static bool mk_cell_text(const mk_bundle *b, const mk_column *col, const mk_cell
         if (!mk_text_add(t, "?")) {
             return false;
         }
-    } else if (col->kind != MKI_DIM_GROUP && c->mask == mk_full_mask(b, col)) {
+    } else if (col->kind != MKI_DIM_GROUP && c->mask == mk_full_mask(b, col) && !mk_column_privative(b, col)) {
         if (!mk_text_add(t, "?")) {
             return false;
         }

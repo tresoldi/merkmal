@@ -50,3 +50,15 @@ test_that("an open duration cell admits long segments", {
   expect_true(is_compatible(abstract_segment_covering(c("t\u02d0", "t")), "t\u02d0"))
   expect_true(is_compatible(abstract_segment_covering(c("t\u02d0", "p")), "t\u02d0"))
 })
+
+test_that("a privative column is present or absent, never minus", {
+  blank <- abstract_segment("")
+  expect_identical(column_values(blank, "spread_glottis"), "+")
+  expect_identical(column_values(blank, "voice"), c("+", "-"))
+  expect_error(abstract_segment("spread_glottis=-"), "spread_glottis is privative")
+  expect_error(with_cells(abstract_segment("", system = "distinctive"), nasal = "-"), "nasal is privative")
+  expect_identical(cells(abstract_segment("spread_glottis=?"))[["spread_glottis"]], "*")
+  cmp <- compare_abstract(blank, blank)
+  expect_equal(cmp$maximum, 1)
+  expect_lte(compare_abstract(blank, abstract_segment_from_grapheme("p"))$maximum, 1)
+})

@@ -2,7 +2,7 @@
  * bundles from graphemes score as the graphemes do in every system, and the
  * bounds equal brute-force enumeration -- run in the Python suite; this one
  * pins the contract a C consumer sees, and walks every inventory row for
- * compatibility under widening. */
+ * compatibility under widening and for scores and bounds within [0, 1]. */
 #include "merkmal.h"
 #include "profile.h"
 
@@ -85,6 +85,68 @@ static void check_widening_keeps_rows(const mk_system *system, const char *name)
         mk_bundle_free(row);
     }
     mk_bundle_free(blank);
+    mk_string_list_free(rows);
+}
+
+static unsigned long rng_state = 20261219UL;
+
+static size_t rng_below(size_t n)
+{
+    rng_state = rng_state * 1103515245UL + 12345UL;
+    return (size_t)((rng_state >> 8) % (unsigned long)n);
+}
+
+/* A random bundle: a random row's cells, each column kept, or set to `*`,
+ * `?` or `0`. With `open_all`, every column is `*`. */
+static mk_bundle *random_bundle(const mk_system *system, const mk_string_list *rows, int open_all)
+{
+    mk_bundle *b = NULL;
+    size_t columns = 0;
+    size_t c;
+    static const char *const widen[] = {"*", "?", "0"};
+
+    if (open_all) {
+        return mk_bundle_new(system, &b) == MK_OK ? b : NULL;
+    }
+    while (b == NULL) {
+        (void)mk_bundle_from_grapheme(system, mk_string_list_get(rows, rng_below(mk_string_list_size(rows))), &b);
+    }
+    (void)mk_bundle_column_count(b, &columns);
+    for (c = 0; c < columns; c++) {
+        const char *column = NULL;
+        size_t draw = rng_below(6);
+
+        if (draw < 3) {
+            (void)mk_bundle_column_name(b, c, &column);
+            check(mk_bundle_set(b, column, widen[draw]) == MK_OK, "widen");
+        }
+    }
+    return b;
+}
+
+/* Every point score and bound lies in [0, 1], over random bundles of every
+ * system, all-open bundles included. A privative column once took `-`, and
+ * `+` against `-` scored 2 there. */
+static void check_scores_in_unit_interval(const mk_system *system, const char *name)
+{
+    mk_string_list *rows = NULL;
+    int k;
+    char label[160];
+
+    check(mk_system_inventory(system, &rows) == MK_OK, name);
+    for (k = 0; k < 300; k++) {
+        mk_bundle *a = random_bundle(system, rows, k % 50 == 0);
+        mk_bundle *b = random_bundle(system, rows, k % 75 == 0);
+        mk_bundle_comparison cmp;
+
+        snprintf(label, sizeof(label), "%s: scores in [0, 1] (%d)", name, k);
+        check(a != NULL && b != NULL && mk_bundle_compare(a, b, NULL, &cmp) == MK_OK, label);
+        check(cmp.distance >= 0.0 && cmp.distance <= 1.0 + 1e-12, label);
+        check(cmp.minimum >= 0.0 && cmp.minimum <= cmp.maximum + 1e-12, label);
+        check(cmp.maximum <= 1.0 + 1e-12, label);
+        mk_bundle_free(a);
+        mk_bundle_free(b);
+    }
     mk_string_list_free(rows);
 }
 
@@ -174,6 +236,25 @@ int main(void)
     check(mk_bundle_compatible(empty, "t", &ok) == MK_OK && !ok, "long refuses t");
     mk_bundle_free(empty);
 
+    /* A privative column is present (+) or absent (0): `-` is refused, `?`
+     * is `*`, and its domain lists only `+`. */
+    check(mk_bundle_new(descriptive, &empty) == MK_OK, "new");
+    check(mk_bundle_set(empty, "spread_glottis", "-") == MK_ERR_PARSE, "privative -");
+    check(mk_bundle_set(empty, "spread_glottis", "+|-") == MK_ERR_PARSE, "privative +|-");
+    check(mk_bundle_set(empty, "voice", "-") == MK_OK, "binary -");
+    check(mk_bundle_set(empty, "spread_glottis", "?") == MK_OK, "privative ?");
+    check(mk_bundle_get(empty, "spread_glottis", &cell) == MK_OK && strcmp(cell, "*") == 0, "privative ? is *");
+    mk_string_free(cell);
+    check(mk_bundle_set(empty, "spread_glottis", "+") == MK_OK, "privative +");
+    check(mk_bundle_get(empty, "spread_glottis", &cell) == MK_OK && strcmp(cell, "+") == 0, "privative + prints +");
+    mk_string_free(cell);
+    check(mk_bundle_column_values(empty, "spread_glottis", &compatible) == MK_OK && mk_string_list_size(compatible) == 1 && strcmp(mk_string_list_get(compatible, 0), "+") == 0, "privative domain");
+    mk_string_list_free(compatible);
+    check(mk_bundle_column_values(empty, "voice", &compatible) == MK_OK && mk_string_list_size(compatible) == 2, "binary domain");
+    mk_string_list_free(compatible);
+    mk_bundle_free(empty);
+    check(mk_bundle_from_text(distinctive, "nasal=-", &empty) == MK_ERR_PARSE && empty == NULL, "distinctive privative -");
+
     {
         const char *names[] = {"descriptive", "distinctive", "phoible", "pbase-jfh", "pbase-spe", "pbase-hc", "pbase-uftc"};
         size_t k;
@@ -187,6 +268,7 @@ int main(void)
                 continue;
             }
             check_widening_keeps_rows(system, names[k]);
+            check_scores_in_unit_interval(system, names[k]);
         }
     }
 
