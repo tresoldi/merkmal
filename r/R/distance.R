@@ -197,8 +197,8 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
 #' Distances in the feature geometry
 #'
 #' `feature_distance()` counts the edges between two features in the geometry
-#' tree (`NA` for a feature that is not a node, as many returned labels are
-#' not). `sound_distance()` scores two feature sets through the geometry
+#' tree (`NA`, with a warning, for a label that is not a node of the tree,
+#' as many returned labels are not). `sound_distance()` scores two feature sets through the geometry
 #' without any system or grapheme. Both measure the geometry, not segments;
 #' compare segments with [distance()].
 #'
@@ -212,7 +212,12 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
 #' sound_distance(c("consonant", "voiceless", "bilabial", "stop"),
 #'                c("consonant", "voiced", "bilabial", "stop"))
 feature_distance <- function(a, b) {
-  .Call(r_mk_feature_distance, .strings(a, "a"), .strings(b, "b"))
+  hops <- .Call(r_mk_feature_distance, .strings(a, "a"), .strings(b, "b"))
+  if (is.na(hops)) {
+    warning(sprintf("merkmal: feature_distance: '%s' and '%s' have no path in the geometry tree",
+                    a, b), call. = FALSE)
+  }
+  hops
 }
 
 #' @rdname feature_distance

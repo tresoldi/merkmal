@@ -87,7 +87,8 @@ test_that("a distance matrix matches distance() and leaves an unscorable pair NA
 
 test_that("the geometry can be measured directly", {
   expect_identical(feature_distance("voiced", "voiceless"), 2L)
-  expect_true(is.na(feature_distance("bilabial", "voiced")))
+  expect_warning(hops <- feature_distance("bilabial", "voiced"), "no path in the geometry tree")
+  expect_true(is.na(hops))
   expect_equal(
     sound_distance(c("consonant", "voiceless", "bilabial", "stop"), c("consonant", "voiced", "bilabial", "stop")),
     0.3846153846, tolerance = 1e-9

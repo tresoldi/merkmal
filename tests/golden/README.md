@@ -14,6 +14,7 @@ output.
 | `geometry_cases.tsv` | `tests/c/test_geometry.c` (input) | The named feature sets the two files above refer to |
 | `contrast_baseline.tsv` | `tools/contrast_baseline.py --check` | Declared pairs of distinct graphemes at distance zero |
 | `queries.tsv` | `python/tests/test_queries.py`, R's `test-queries.R`, `tests/wasm/queries_test.cjs` | Results of the feature queries (matching, covering, shared features, minimal matrices, anchor ranking) |
+| `bindings.tsv` | `python/tests/test_bindings.py`, R's `test-bindings.R` | Results of every public function Python and R share, in every built-in system and two runtime models |
 
 `{system}` is each built-in system: `descriptive`, `distinctive`, `phoible`,
 `pbase-hc`, `pbase-jfh`, `pbase-spe` and `pbase-uftc`.
@@ -40,6 +41,12 @@ dropped; that is a change of contract and is recorded in CHANGELOG.md.
 (`--check` to compare), which likewise keeps the inputs and rewrites the
 results. It pins the feature queries rather than distances, so it is not part
 of the fixtures hash in `behavior.tsv`.
+
+`bindings.tsv` is written whole by `python tools/record_bindings.py`
+(`--check` to compare) from the case list in the script, through the installed
+package; to add coverage, add cases there. Python and R replay it with numbers
+compared to 1e-12, so the two bindings cannot drift apart. Like `queries.tsv`,
+it is not part of the fixtures hash.
 
 `src/generated/builtin_data.c` is generated separately, by
 `python tools/generate_c_data.py`, which does not touch these fixtures.

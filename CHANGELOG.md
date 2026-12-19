@@ -278,6 +278,16 @@ same. The behavior version stays 10.
   `merkmal.geometry` and could not run; it stays in the history
   (`data/typologies/README.md`).
 
+- Added: `tests/golden/bindings.tsv`, the results of every public function
+  Python and R share (distances, comparisons of graphemes, abstract segments
+  and candidate sets, vectors, readings, diagnoses, tokenizers, tone
+  functions, natural classes, fingerprints, matrices, listings) for 2,573
+  inputs in every built-in system and two runtime models, recorded from
+  Python by `tools/record_bindings.py` and replayed by the Python and R
+  suites to 1e-12.
+- Changed (R): `feature_distance()` warns when it returns `NA` (a label with
+  no path in the geometry tree), as the other functions do; Python raises.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

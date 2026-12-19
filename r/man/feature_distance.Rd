@@ -24,8 +24,8 @@ An integer, or a number in [0, 1].
 }
 \description{
 \code{feature_distance()} counts the edges between two features in the geometry
-tree (\code{NA} for a feature that is not a node, as many returned labels are
-not). \code{sound_distance()} scores two feature sets through the geometry
+tree (\code{NA}, with a warning, for a label that is not a node of the tree,
+as many returned labels are not). \code{sound_distance()} scores two feature sets through the geometry
 without any system or grapheme. Both measure the geometry, not segments;
 compare segments with \code{\link[=distance]{distance()}}.
 }
