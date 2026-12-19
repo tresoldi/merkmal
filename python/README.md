@@ -22,7 +22,9 @@ python -m pip install merkmal
 
 Requires CPython 3.12 or later. Pre-built `cp312-abi3` wheels are published for
 Linux (`x86_64` and `aarch64`); other platforms compile the bundled C99 sources
-directly during `pip install` using any standard C compiler. To build without
+directly during `pip install` using any standard C compiler. The default
+install embeds the P-base tables, which are licensed for non-commercial use
+only (see [License and citation](#license-and-citation)). To build without
 the share-alike (PHOIBLE) and non-commercial (P-base) tables, install from
 source with `MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal`
 (see [Installation](https://github.com/tresoldi/merkmal/blob/master/docs/guide/installation.md#data-profiles)).
@@ -330,9 +332,16 @@ python -m build --sdist --wheel
 
 ## License and citation
 
-Code is MIT (`LICENSE`). Because the compiled extension embeds upstream feature
-tables with attribution, share-alike and non-commercial terms, the distribution
-is licensed as `MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`. Cite
+Code is MIT (`LICENSE`). The compiled extension of the published wheels and
+the default source build embeds the feature tables of all seven systems: CC BY
+4.0 (CLTS: `descriptive`, `distinctive`), CC BY-SA 3.0 (PHOIBLE: `phoible`)
+and CC BY-NC-SA 4.0 (P-base: the four `pbase-*` systems), so the distribution
+is licensed as `MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`. **The
+default install is therefore restricted to non-commercial use and
+redistribution of the P-base data**, and an adaptation of the PHOIBLE or
+P-base data must be shared alike. For other uses, build the CC BY 4.0 variant
+(`descriptive` and `distinctive` only):
+`MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal`. Cite
 both `merkmal` ([`CITATION.cff`](https://github.com/tresoldi/merkmal/blob/master/CITATION.cff))
 and the upstream source of each feature system used; full attributions are in
 the bundled `NOTICE` file.

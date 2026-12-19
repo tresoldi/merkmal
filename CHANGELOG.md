@@ -288,6 +288,13 @@ same. The behavior version stays 10.
 - Changed (R): `feature_distance()` warns when it returns `NA` (a label with
   no path in the geometry tree), as the other functions do; Python raises.
 
+- Docs: the READMEs, the Python package description, the R `DESCRIPTION`
+  and `LICENSE` and the installation guide say plainly that the default build
+  embeds CC BY 4.0 (CLTS), CC BY-SA 3.0 (PHOIBLE) and CC BY-NC-SA 4.0
+  (P-base) data, so the default install is restricted to non-commercial use
+  and redistribution of the P-base data, and how to build the CC BY-only
+  variant (`MERKMAL_DATA_PROFILE=cc-by`; not available for R).
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

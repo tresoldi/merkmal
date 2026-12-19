@@ -279,6 +279,14 @@ R CMD build r && R CMD check --no-manual merkmal_*.tar.gz
 
 ## License and citation
 
-Source code is MIT (`LICENSE`). Bundled feature tables retain their upstream
-terms (`CC BY 4.0`, `CC BY-SA 3.0`, and `CC BY-NC-SA 4.0`); full citations and
-attributions are in `inst/NOTICE` (`system.file("NOTICE", package = "merkmal")`).
+Source code is MIT (`LICENSE`). The package embeds the feature tables of all
+seven systems, which keep their upstream terms: CC BY 4.0 (CLTS: `descriptive`,
+`distinctive`), CC BY-SA 3.0 (PHOIBLE: `phoible`) and CC BY-NC-SA 4.0 (P-base:
+the four `pbase-*` systems). **The package is therefore restricted to
+non-commercial use and redistribution of the P-base data**, and an adaptation
+of the PHOIBLE or P-base data must be shared alike. The R package has no build
+without them; the C library and the Python package can be built with only the
+CC BY 4.0 systems (`MERKMAL_DATA_PROFILE=cc-by`, see
+[the installation guide](https://github.com/tresoldi/merkmal/blob/master/docs/guide/installation.md#data-profiles)).
+Full citations and attributions are in `inst/NOTICE`
+(`system.file("NOTICE", package = "merkmal")`).

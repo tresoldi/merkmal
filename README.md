@@ -276,10 +276,19 @@ feature data compiled into the library carries the terms of its sources:
 | `phoible` | CC BY-SA 3.0 |
 | `pbase-spe`, `pbase-jfh`, `pbase-hc`, `pbase-uftc` | CC BY-NC-SA 4.0 |
 
-The distributed package is therefore licensed as
-`MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`: software built on it
-inherits the share-alike terms of PHOIBLE and P-base and the non-commercial
-terms of P-base. A build containing only the CC BY 4.0 data is available
-(`MERKMAL_DATA_PROFILE=cc-by`; see
-[docs/guide/installation.md](docs/guide/installation.md#data-profiles)).
+The default build (the Python wheels and source distribution, the R package,
+and the C library unless configured otherwise) embeds all three, so it is
+licensed as `MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`. **The
+default install is therefore restricted to non-commercial use and
+redistribution of the P-base data**, and an adaptation of the PHOIBLE or
+P-base data must be shared alike. For other uses, build the variant that
+carries only the CC BY 4.0 systems (`descriptive`, `distinctive`):
+
+```sh
+MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal   # Python
+cmake -S . -B build -DMERKMAL_DATA_PROFILE=cc-by                     # C
+```
+
+The R package always carries all seven systems
+([docs/guide/installation.md](docs/guide/installation.md#data-profiles)).
 [NOTICE](NOTICE) gives the attribution each source requires.
