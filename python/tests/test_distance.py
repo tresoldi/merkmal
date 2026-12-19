@@ -425,3 +425,39 @@ def test_golden_phonology_relations() -> None:
             raise AssertionError(f"unknown operator: {op}")
         checked += 1
     assert checked > 0
+
+
+@requires_full_data
+def test_distance_matrix_matches_pairwise_distance() -> None:
+    segments = ["p", "b", "a", "ai", "ts", "a¹¹"]
+    matrix = merkmal.distance_matrix(segments)
+    assert [len(row) for row in matrix] == [len(segments)] * len(segments)
+    for i, a in enumerate(segments):
+        for j, b in enumerate(segments):
+            assert matrix[i][j] == merkmal.distance(a, b)
+    rect = merkmal.distance_matrix(["p", "t"], ["b", "a", "i"], missing="joint")
+    assert rect == [
+        [merkmal.distance(a, b, missing="joint") for b in ["b", "a", "i"]] for a in ["p", "t"]
+    ]
+    assert merkmal.distance_matrix([]) == []
+
+
+@requires_full_data
+def test_distance_matrix_refusals() -> None:
+    with pytest.raises(ValueError, match="segment .@@@."):
+        merkmal.distance_matrix(["p", "@@@"])
+    with pytest.raises(TypeError):
+        merkmal.distance_matrix("pb")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        merkmal.distance_matrix(["p"], node_weights="no-such-preset")
+    # A pair `distance` refuses is NaN in the matrix rather than a failure.
+    with pytest.raises(NotImplementedError):
+        merkmal.distance("˥", "˩", system="phoible")
+    tones = merkmal.distance_matrix(["˥", "˩"], system="phoible")
+    assert math.isnan(tones[0][1]) and tones[0][0] == 0.0
+
+
+@requires_full_data
+def test_registry_distance_matrix() -> None:
+    registry = merkmal.Registry()
+    assert registry.distance_matrix(["p", "b"]) == merkmal.distance_matrix(["p", "b"])

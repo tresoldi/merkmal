@@ -182,6 +182,39 @@ def compare(
     )
 
 
+def distance_matrix(
+    segments: Sequence[str],
+    other: Sequence[str] | None = None,
+    *,
+    system: str | None = None,
+    node_weights: str | None = None,
+    missing: str | None = None,
+    unknown: str | None = None,
+    inapplicable: str | None = None,
+) -> list[list[float]]:
+    """Return the distance of every segment to every other, as a list of rows.
+
+    Row ``i``, column ``j`` is ``distance(segments[i], other[j])`` under the
+    same options, or ``distance(segments[i], segments[j])`` when ``other`` is
+    None (a symmetric matrix). Each grapheme is resolved once and the pairs
+    are scored in C without holding the GIL, so this is much faster than a
+    loop over ``distance``. A grapheme the system cannot read raises, naming
+    it; a pair the system refuses to score (two different tones of a valued
+    system, which ``distance`` raises on) is ``nan``.
+
+    The rows are plain lists; ``numpy.array(result)`` makes an array.
+    """
+    return _native.distance_matrix(
+        segments,
+        other,
+        system=system,
+        node_weights=node_weights,
+        missing=missing,
+        unknown=unknown,
+        inapplicable=inapplicable,
+    )
+
+
 def _fixed_space_distance_from_vectors(
     left: tuple[float, ...], right: tuple[float, ...], labels: tuple[str, ...]
 ) -> float:
@@ -453,6 +486,29 @@ class Registry:
                 inapplicable=inapplicable,
                 registry=self._handle,
             )
+        )
+
+    def distance_matrix(
+        self,
+        segments: Sequence[str],
+        other: Sequence[str] | None = None,
+        *,
+        system: str | None = None,
+        node_weights: str | None = None,
+        missing: str | None = None,
+        unknown: str | None = None,
+        inapplicable: str | None = None,
+    ) -> list[list[float]]:
+        """Return the distance of every segment to every other; see ``merkmal.distance_matrix``."""
+        return _native.distance_matrix(
+            segments,
+            other,
+            system=system,
+            node_weights=node_weights,
+            missing=missing,
+            unknown=unknown,
+            inapplicable=inapplicable,
+            registry=self._handle,
         )
 
     def distance_with_coverage(
@@ -960,6 +1016,7 @@ __all__ = [
     "diagnose",
     "reading",
     "distance",
+    "distance_matrix",
     "distance_with_coverage",
     "feature_distance",
     "fixed_space_distance",

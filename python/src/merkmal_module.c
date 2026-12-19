@@ -1397,6 +1397,182 @@ done:
     return result;
 }
 
+/* Resolves every item of `arr` as a segment of `system`, raising with the
+ * first the system cannot read. On 0 the caller frees the `arr->count`
+ * segments (mk_segment_free) and the array (PyMem_Free). */
+static int py_segments_new(
+    const mk_system *system, const py_str_array *arr, const char *where, mk_segment ***out
+)
+{
+    mk_segment **segments = (mk_segment **)PyMem_Calloc((size_t)arr->count + 1, sizeof(*segments));
+    Py_ssize_t i;
+
+    *out = NULL;
+    if (segments == NULL) {
+        PyErr_NoMemory();
+        return -1;
+    }
+    for (i = 0; i < arr->count; i++) {
+        mk_status status = mk_segment_new(system, arr->items[i], &segments[i]);
+
+        if (status != MK_OK) {
+            char context[128];
+
+            snprintf(context, sizeof(context), "%s: segment '%.80s'", where, arr->items[i]);
+            status_error(status, context);
+            while (i > 0) {
+                mk_segment_free(segments[--i]);
+            }
+            PyMem_Free(segments);
+            return -1;
+        }
+    }
+    *out = segments;
+    return 0;
+}
+
+static void py_segments_free(mk_segment **segments, Py_ssize_t count)
+{
+    Py_ssize_t i;
+
+    if (segments == NULL) {
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        mk_segment_free(segments[i]);
+    }
+    PyMem_Free(segments);
+}
+
+/* distance_matrix(segments, other=None, system=None, node_weights=None,
+ * missing=None, registry=None, unknown=None, inapplicable=None) -> list of
+ * rows: every segment against every one of `other` (or of `segments`). Each
+ * grapheme is resolved once, and the scoring runs without the GIL. */
+static PyObject *py_distance_matrix(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {
+        "segments", "other", "system", "node_weights", "missing", "registry",
+        "unknown", "inapplicable", NULL
+    };
+    PyObject *rows_obj;
+    PyObject *columns_obj = Py_None;
+    PyObject *system_obj = Py_None;
+    PyObject *weights_obj = Py_None;
+    PyObject *missing_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    PyObject *unknown_obj = Py_None;
+    PyObject *inapplicable_obj = Py_None;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array rows = {NULL, NULL, NULL, 0};
+    py_str_array columns = {NULL, NULL, NULL, 0};
+    const char *system_name = mk_default_system();
+    mk_score_options options;
+    mk_registry *registry;
+    const mk_system *system;
+    mk_segment **row_segments = NULL;
+    mk_segment **column_segments = NULL;
+    double *values = NULL;
+    Py_ssize_t row_count;
+    Py_ssize_t column_count;
+    Py_ssize_t i;
+    Py_ssize_t j;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+    mk_score_options_init(&options);
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O|OOOOOOO:distance_matrix", keywords,
+            &rows_obj, &columns_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
+            &unknown_obj, &inapplicable_obj
+        )) {
+        return NULL;
+    }
+    if (PyUnicode_Check(rows_obj) || PyUnicode_Check(columns_obj)) {
+        PyErr_SetString(PyExc_TypeError, "distance_matrix: segments must be a sequence of str, not a str");
+        return NULL;
+    }
+    if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
+        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "distance_matrix", &options.missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", "distance_matrix", &options.unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "distance_matrix", &options.inapplicable) < 0) {
+        goto done;
+    }
+    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
+        status_error(MK_ERR_INVALID_ARGUMENT, "distance_matrix: unknown weight preset");
+        goto done;
+    }
+    registry = resolve_registry(registry_obj, "distance_matrix");
+    if (registry == NULL) {
+        goto done;
+    }
+    system = resolve_system(registry, system_name, "distance_matrix");
+    if (system == NULL) {
+        goto done;
+    }
+    if (py_str_array_init(&rows, rows_obj, "segments") < 0 ||
+        (columns_obj != Py_None && py_str_array_init(&columns, columns_obj, "other") < 0)) {
+        goto done;
+    }
+    if (py_segments_new(system, &rows, "distance_matrix", &row_segments) < 0 ||
+        (columns_obj != Py_None &&
+         py_segments_new(system, &columns, "distance_matrix", &column_segments) < 0)) {
+        goto done;
+    }
+    row_count = rows.count;
+    column_count = columns_obj != Py_None ? columns.count : rows.count;
+    if (row_count > 0 && column_count > PY_SSIZE_T_MAX / (Py_ssize_t)sizeof(double) / row_count) {
+        PyErr_NoMemory();
+        goto done;
+    }
+    values = (double *)PyMem_Malloc((size_t)(row_count * column_count + 1) * sizeof(*values));
+    if (values == NULL) {
+        PyErr_NoMemory();
+        goto done;
+    }
+    Py_BEGIN_ALLOW_THREADS
+        status = mk_segment_distance_matrix(
+            (const mk_segment *const *)row_segments, (size_t)row_count,
+            (const mk_segment *const *)column_segments, (size_t)column_count,
+            &options, values, NULL
+        );
+    Py_END_ALLOW_THREADS if (status != MK_OK)
+    {
+        status_error(status, "distance_matrix");
+        goto done;
+    }
+    result = PyList_New(row_count);
+    if (result == NULL) {
+        goto done;
+    }
+    for (i = 0; i < row_count; i++) {
+        PyObject *row = PyList_New(column_count);
+
+        if (row == NULL || py_list_set_steal(result, i, row) < 0) {
+            Py_CLEAR(result);
+            goto done;
+        }
+        for (j = 0; j < column_count; j++) {
+            PyObject *value = PyFloat_FromDouble(values[i * column_count + j]);
+
+            if (value == NULL || py_list_set_steal(row, j, value) < 0) {
+                Py_CLEAR(result);
+                goto done;
+            }
+        }
+    }
+
+done:
+    PyMem_Free(values);
+    py_segments_free(row_segments, rows.count);
+    py_segments_free(column_segments, columns.count);
+    py_str_array_clear(&rows);
+    py_str_array_clear(&columns);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
 /* Feature distance is a property of the compiled geometry, which every system
  * shares, so it takes no system. Accepting one and ignoring it would tell a
  * caller passing system="phoible" nothing about having been given
@@ -2387,6 +2563,9 @@ static PyMethodDef methods[] = {
     {"compare", (PyCFunction)py_compare, METH_VARARGS | METH_KEYWORDS,
      "compare(a, b, system=None, node_weights=None, missing=None, registry=None,"
      " unknown=None, inapplicable=None) -> tuple"},
+    {"distance_matrix", (PyCFunction)py_distance_matrix, METH_VARARGS | METH_KEYWORDS,
+     "distance_matrix(segments, other=None, system=None, node_weights=None, missing=None,"
+     " registry=None, unknown=None, inapplicable=None) -> list[list[float]]"},
     {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,
      METH_VARARGS | METH_KEYWORDS,
      "distance_with_coverage(a, b, system=None, node_weights=None, registry=None)"

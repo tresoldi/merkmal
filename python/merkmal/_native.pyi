@@ -50,6 +50,16 @@ def distance(
     unknown: str | None = None,
     inapplicable: str | None = None,
 ) -> float: ...
+def distance_matrix(
+    segments: Sequence[str],
+    other: Sequence[str] | None = None,
+    system: str | None = None,
+    node_weights: str | None = None,
+    missing: str | None = None,
+    registry: Any | None = None,
+    unknown: str | None = None,
+    inapplicable: str | None = None,
+) -> list[list[float]]: ...
 def distance_with_coverage(
     a: str,
     b: str,
