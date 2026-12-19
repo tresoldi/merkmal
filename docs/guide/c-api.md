@@ -5,8 +5,11 @@ It is strict ISO C99 (usable directly from C++ through its `extern "C"` guard),
 has no external runtime dependencies, and reports failure through explicit
 `mk_status` codes rather than `errno` or process termination. Public functions
 are annotated with `MK_API`, so a shared-library build exports only the
-supported interface. The interface is pre-1.0; changes between releases are
-recorded in [CHANGELOG.md](../../CHANGELOG.md).
+supported interface. From 1.0 the API and ABI are stable within a major
+version: a 1.x release adds functions, statuses and struct fields but removes
+or changes none, and the shared library's SONAME carries the major version
+(`libmerkmal.so.1`) ([release policy](../development/release-policy.md#stability)).
+Changes between releases are recorded in [CHANGELOG.md](../../CHANGELOG.md).
 
 For phonological background and how the operations fit together across
 workflows, see [overview.md](overview.md). For a complete, self-contained C
@@ -793,10 +796,10 @@ const char *mk_status_string(mk_status status);
 ## Build identity
 
 ```c
-#define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 23
+#define MK_VERSION_MAJOR 1
+#define MK_VERSION_MINOR 0
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.23.0"
+#define MK_VERSION_STRING "1.0.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */

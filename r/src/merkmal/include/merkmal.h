@@ -178,10 +178,10 @@ MK_API const char *mk_status_string(mk_status status);
  *  version of the linked library at run time.
  *  @{
  */
-#define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 23
+#define MK_VERSION_MAJOR 1
+#define MK_VERSION_MINOR 0
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.23.0"
+#define MK_VERSION_STRING "1.0.0"
 /** @} */
 
 /**

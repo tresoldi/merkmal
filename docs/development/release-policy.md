@@ -45,6 +45,34 @@ packaging and DLL import and export are not tested.
   for Linux on x86-64 and AArch64 (`.github/workflows/wheels.yml`); other
   platforms install from the source distribution.
 
+## Stability
+
+From 1.0.0, merkmal follows semantic versioning for its interfaces:
+
+- **C API and ABI.** Within a major version, nothing declared in
+  `include/merkmal.h` is removed or changes its signature or meaning; a
+  minor release only adds. `mk_status` values are appended, never
+  renumbered. The structs the caller allocates begin with `struct_size` and
+  only grow at the end, so a program compiled against 1.0 runs against any
+  1.x library ([C API guide](../guide/c-api.md#structs-the-caller-allocates)).
+  The shared library's SONAME is `libmerkmal.so.1`, and the CMake package
+  accepts any 1.x for `find_package(merkmal 1.0)`. `mki_` names are internal
+  and carry no promise.
+- **Python and R.** The public names, signatures and result types of the
+  `merkmal` Python package and the R package are stable within a major
+  version; a minor release adds functions, keyword arguments and result
+  fields only at the end. The `merkmal` command line's `--json`, `--jsonl` and
+  `--tsv` output is stable; its human output is not.
+- **Results.** A result is identified by the semantic fingerprint, not by the
+  package version ([semantic fingerprint](../method/semantic-fingerprint.md)).
+  Any change to a distance, coverage, bound, feature set or query result
+  bumps the behavior version that every fingerprint carries, and is marked
+  **Breaking** in the changelog, also in a minor release (a bug fix is a
+  change of results); a patch release changes no result. Two runs whose
+  fingerprints agree give the same numbers.
+- **Data.** A change to a bundled table is a new model version with its own
+  entry in the changelog (Data releases, below).
+
 ## Version numbers
 
 A release bumps the version wherever it is written: `project(VERSION ...)` in

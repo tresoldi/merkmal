@@ -2,7 +2,7 @@
 # Generate HTML reference: doxygen Doxyfile
 
 PROJECT_NAME           = "merkmal"
-PROJECT_NUMBER         = 0.23.0
+PROJECT_NUMBER         = 1.0.0
 PROJECT_BRIEF          = "Phonological feature systems and segment distances in C99"
 
 OUTPUT_DIRECTORY       = build/doxygen

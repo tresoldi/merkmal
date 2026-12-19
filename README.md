@@ -18,6 +18,7 @@ interface.
 - [Installation](#installation)
 - [Usage](#usage)
 - [Documentation](#documentation)
+- [Stability](#stability)
 - [Citation](#citation)
 - [License](#license)
 
@@ -235,6 +236,16 @@ CLI ([python/README.md](python/README.md)), the R package
 empirical evaluation ([docs/method/](docs/method/)), and the development
 conventions. Changes between releases are recorded in
 [CHANGELOG.md](CHANGELOG.md).
+
+## Stability
+
+Since 1.0.0, the C API and ABI and the Python and R interfaces are stable
+within a major version: a 1.x release adds, and removes or changes nothing.
+Results are identified by the semantic fingerprint (`system_fingerprint` and
+`operation_fingerprint`), whose behavior version changes whenever any number
+does; such a change is marked **Breaking** in [CHANGELOG.md](CHANGELOG.md).
+The full policy is in
+[docs/development/release-policy.md](docs/development/release-policy.md#stability).
 
 ## Citation
 

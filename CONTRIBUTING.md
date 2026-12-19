@@ -94,7 +94,8 @@ and never edited by hand:
 
 - One concern per commit. A reformat goes in a commit of its own.
 - A user-visible change gets an entry under Unreleased in
-  [CHANGELOG.md](CHANGELOG.md). A change to a public signature or to the
+  [CHANGELOG.md](CHANGELOG.md), a heading added at the top if there is
+  none. A change to a public signature or to the
   value of an `mk_status` is marked **Breaking**; statuses are appended, never
   renumbered.
 - A fixed bug leaves a test that fails without the fix.

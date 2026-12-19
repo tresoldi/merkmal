@@ -6,10 +6,27 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
-## Unreleased
+## 1.0.0 (2026-12-19)
 
-Behavior version 10: abstract-segment bounds and compatibility change
-(below); no distance between graphemes changes.
+The first stable release. From 1.0 the C API and ABI, and the Python and R
+interfaces, change incompatibly only in a new major version, and a release
+that changes any result says so with a new behavior version
+([docs/development/release-policy.md](docs/development/release-policy.md),
+Stability). Getting there, the C API is consolidated (one comparison entry
+point, sized structs, resolved segments and distance matrices), the feature
+queries moved into the C core, and the Python and R interfaces share one
+vocabulary and one set of names, checked against one record of results
+(`tests/golden/bindings.tsv`). Every change of interface is listed below with
+its replacement.
+
+Behavior version 10. What changes in results: the bounds and compatibility of
+abstract segments (a privative column is `+` or `0`, so every bound lies in
+`[0, 1]`; an open duration cell keeps its marked levels), and the groups of
+`minimal_matrix` (pairwise indistinguishable segments). No dissimilarity
+between graphemes, coverage or feature set changes: plain distances are those
+of 0.22 and 0.23.
+
+### Results and feature queries
 
 - **Breaking** (all bindings): a privative column of a categorical system
   (`descriptive`, `distinctive`, runtime categorical models), a label with no
