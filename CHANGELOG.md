@@ -6,7 +6,7 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
-## Unreleased
+## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.
 
@@ -20,6 +20,16 @@ Behavior version 9, unchanged: no distance or fingerprint changes.
   `node_weights=`.
 - Fixed (Python): `CandidateSet.compare` now rejects comparing two candidate
   sets from different `Registry` instances, matching `AbstractSegment.compare`.
+- Added (R): `matching()`, `shared_features()`, `minimal_matrix()`,
+  `abstract_segment_covering()`, `fixed_space_distance()`, and
+  `weight_presets()`, matching the Python functions; a getting-started
+  vignette.
+- Added (Python): type stubs for the C extension (`_native.pyi`) and fuller
+  docstrings.
+- Added (C): Doxygen reference for the public API (`Doxyfile`) and an updated
+  C API guide with examples.
+- Changed (browser demo): the workbench now covers feature queries, feature
+  edits, bundles, candidate sets, natural classes, and fingerprints.
 
 ## 0.22.1 (2026-12-09)
 

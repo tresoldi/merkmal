@@ -8,8 +8,8 @@ authors:
   - family-names: Tresoldi
     given-names: Tiago
     affiliation: Uppsala University
-version: 0.22.1
-date-released: "2026-12-09"
+version: 0.23.0
+date-released: "2026-12-19"
 repository-code: "https://github.com/tresoldi/merkmal"
 license:
   - MIT
