@@ -6,6 +6,37 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## Unreleased
+
+Behavior version 10: abstract-segment bounds and compatibility change
+(below); no distance between graphemes changes.
+
+- **Breaking** (all bindings): a privative column of a categorical system
+  (`descriptive`, `distinctive`, runtime categorical models), a label with no
+  opposite such as `nasal` or `spread_glottis`, now has the values `+` and `0`
+  only. `-` there is a parse error (`MK_ERR_PARSE`; `ParseError` in Python,
+  with a message naming the column), `?` and `*` both mean `+|0`, and the
+  column's values (`mk_bundle_column_values`, `AbstractSegment.columns`,
+  `column_values()` in R, the WebAssembly adapter) list only `+`. No segment
+  has `-` there, and the scorer charged `+` against `-` twice the largest
+  difference, so a bound or a point score could exceed 1: an all-open bundle
+  against itself had maximum 2.0, and against `p` 1.125. Every score and
+  bound now lies in `[0, 1]`.
+- **Breaking**, fixed: on a scale with a default level (`duration`), a cell
+  that may be unmarked (`*`, `long|0`) lost its marked levels in the
+  compatibility test, so it was incompatible with every long segment.
+  `AbstractSegment("").compatible("sː")` and
+  `AbstractSegment("duration=long|0").compatible("tː")` are now true,
+  `AbstractSegment.covering(["tː", "t"])` admits `tː`, and `matching({})`
+  returns every segment of the table but placeholders and tones (784 rows of
+  `descriptive`, not 636).
+- **Breaking**, fixed (Python, R, browser demo): `minimal_matrix` reported as
+  one indistinguishable group segments its own table tells apart. With an
+  unknown cell, "differs in no column" is not transitive, so groups are now
+  the maximal sets of pairwise indistinguishable segments (maximal cliques),
+  in input order: for PHOIBLE's `N`, `ɹ̪̹̩`, `R` (`anterior` `0`, `?`, `+`) they
+  are `(N, ɹ̪̹̩)` and `(ɹ̪̹̩, R)`, not one group of three.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.
