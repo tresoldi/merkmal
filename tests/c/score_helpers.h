@@ -53,7 +53,7 @@ static inline mk_status test_distance_ex(
     *out = c.distance;
     *coverage = c.coverage;
     if (why != NULL) {
-        *why = c.why;
+        *why = c.comparability;
     }
     return status;
 }

@@ -291,7 +291,7 @@ static void check_compare(mk_registry *registry)
                 fail(name, "compare status");
                 continue;
             }
-            if (d.distance != score || d.coverage != coverage || d.why != why) {
+            if (d.distance != score || d.coverage != coverage || d.comparability != why) {
                 fail(name, "compare disagrees with distance_ex");
             }
             if (d.composite) {

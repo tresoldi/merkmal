@@ -408,7 +408,7 @@ char *merkmal_segment_distance(const char *system_name, const char *a, const cha
             return error_json(status, NULL);
         dist = d.distance;
         cov = d.coverage;
-        cmp = d.why;
+        cmp = d.comparability;
     }
 
     jb_init(&buf);
@@ -1171,7 +1171,7 @@ char *merkmal_segment_compare(
     jb_cat(&buf, ",\"coverage\":");
     jb_num(&buf, d.coverage);
     jb_cat(&buf, ",\"comparability\":");
-    jb_str(&buf, mk_comparability_string(d.why));
+    jb_str(&buf, mk_comparability_string(d.comparability));
     jb_catf(&buf, ",\"composite\":%s}", d.composite ? "true" : "false");
     return jb_finish(&buf);
 }
@@ -1304,7 +1304,7 @@ char *merkmal_bundle_parse(const char *system_name, const char *text)
     st = get_system(system_name, &sys);
     if (st != MK_OK)
         return error_json(st, system_name);
-    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle, NULL) : mk_bundle_new(sys, &bundle);
     if (st != MK_OK)
         return error_json(st, text);
     out = bundle_to_json(bundle);
@@ -1332,10 +1332,10 @@ char *merkmal_bundle_compare(
     st = get_system(system_name, &sys);
     if (st != MK_OK)
         return error_json(st, system_name);
-    st = (text_a && *text_a) ? mk_bundle_from_text(sys, text_a, &ba) : mk_bundle_new(sys, &ba);
+    st = (text_a && *text_a) ? mk_bundle_from_text(sys, text_a, &ba, NULL) : mk_bundle_new(sys, &ba);
     if (st != MK_OK)
         return error_json(st, text_a);
-    st = (text_b && *text_b) ? mk_bundle_from_text(sys, text_b, &bb) : mk_bundle_new(sys, &bb);
+    st = (text_b && *text_b) ? mk_bundle_from_text(sys, text_b, &bb, NULL) : mk_bundle_new(sys, &bb);
     if (st != MK_OK) {
         mk_bundle_free(ba);
         return error_json(st, text_b);
@@ -1363,7 +1363,7 @@ char *merkmal_bundle_compare(
     jb_cat(&b, ",\"maximum\":");
     jb_num(&b, cmp.maximum);
     jb_cat(&b, ",\"comparability\":");
-    jb_str(&b, mk_comparability_string(cmp.why));
+    jb_str(&b, mk_comparability_string(cmp.comparability));
     jb_cat(&b, "}");
     return jb_finish(&b);
 }
@@ -1415,7 +1415,7 @@ char *merkmal_bundle_matching(
         if (st != MK_OK)
             return error_json(st, "provide at most 100 anchors");
     }
-    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle, NULL) : mk_bundle_new(sys, &bundle);
     if (st != MK_OK) {
         free_csv(anchors, anchor_count);
         return error_json(st, text);
@@ -1446,7 +1446,7 @@ char *merkmal_matching(const char *system_name, const char *query, int exact)
     st = get_system(system_name, &sys);
     if (st != MK_OK)
         return error_json(st, system_name);
-    st = mk_system_matching(sys, query ? query : "", exact != 0, &matches);
+    st = mk_system_matching(sys, query ? query : "", exact != 0, &matches, NULL);
     if (st != MK_OK)
         return error_json(st, query);
     out = graphemes_json(NULL, matches);

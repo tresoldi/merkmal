@@ -252,12 +252,12 @@ static mk_status mk_compare_resolved(
     mk_status status;
 
     MKI_STRUCT_CLEAR(out);
-    out->why = MK_CMP_OK;
+    out->comparability = MK_CMP_OK;
     memset(&detail, 0, sizeof(detail));
     /* Coverage is not seeded here: every scorer reports its own, and a value
      * set by this caller would speak for a scorer it never looked inside. */
     status = mk_score_resolved(
-        system, a, b, params, &out->distance, &out->coverage, &out->why, &detail, &composite
+        system, a, b, params, &out->distance, &out->coverage, &out->comparability, &detail, &composite
     );
     if (status != MK_OK) {
         MKI_STRUCT_CLEAR(out);

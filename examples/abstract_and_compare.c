@@ -29,7 +29,7 @@ static int show_compare_policies(const mk_system *phoible)
         detail.dimensions_compared,
         detail.dimensions_declared,
         detail.joint_specification,
-        mk_comparability_string(detail.why)
+        mk_comparability_string(detail.comparability)
     );
 
     opts.missing = MK_MISSING_HALF;

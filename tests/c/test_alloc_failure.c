@@ -212,11 +212,11 @@ static mk_status run(int op)
         const char *anchors[] = {"p", "t"};
         mk_bundle *query = NULL;
 
-        status = mk_system_matching(descriptive, "voice=+;labial_place=bilabial;Manner=stop", true, &list);
+        status = mk_system_matching(descriptive, "voice=+;labial_place=bilabial;Manner=stop", true, &list, NULL);
         mk_string_list_free(list);
         list = NULL;
         if (status == MK_OK) {
-            status = mk_bundle_from_text(descriptive, "voice=+;labial_place=bilabial;Manner=stop", &query);
+            status = mk_bundle_from_text(descriptive, "voice=+;labial_place=bilabial;Manner=stop", &query, NULL);
         }
         if (status == MK_OK) {
             status = mk_bundle_compatible_graphemes(query, anchors, 2, &list);

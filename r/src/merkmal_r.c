@@ -524,7 +524,7 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
         [i] = ok ? d.distance : NA_REAL;
         REAL(col[1])
         [i] = ok ? d.coverage : NA_REAL;
-        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.why)) : NA_STRING);
+        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.comparability)) : NA_STRING);
         REAL(col[4])
         [i] = ok ? d.numerator : NA_REAL;
         REAL(col[5])
@@ -933,7 +933,7 @@ SEXP r_mk_bundle_new(SEXP reg, SEXP system, SEXP text)
     const mk_system *sys = get_system(reg, system);
     const char *t = optional_string(text, "text");
     mk_bundle *bundle = NULL;
-    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle);
+    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle, NULL);
     if (status != MK_OK) {
         mk_bundle_free(bundle);
         fail_status(status, "abstract segment");
@@ -1059,7 +1059,7 @@ SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
     SET_VECTOR_ELT(out, 1, Rf_ScalarReal(cmp.coverage));
     SET_VECTOR_ELT(out, 2, Rf_ScalarReal(cmp.minimum));
     SET_VECTOR_ELT(out, 3, Rf_ScalarReal(cmp.maximum));
-    SET_VECTOR_ELT(out, 4, Rf_mkString(mk_comparability_string(cmp.why)));
+    SET_VECTOR_ELT(out, 4, Rf_mkString(mk_comparability_string(cmp.comparability)));
     SET_STRING_ELT(names, 0, Rf_mkChar("distance"));
     SET_STRING_ELT(names, 1, Rf_mkChar("coverage"));
     SET_STRING_ELT(names, 2, Rf_mkChar("minimum"));
@@ -1133,7 +1133,7 @@ SEXP r_mk_matching(SEXP reg, SEXP system, SEXP query, SEXP exact)
 {
     const mk_system *sys = get_system(reg, system);
     mk_string_list *list = NULL;
-    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list);
+    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list, NULL);
     if (status != MK_OK) {
         fail_status(status, "matching");
     }

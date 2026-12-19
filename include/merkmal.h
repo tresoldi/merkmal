@@ -678,11 +678,11 @@ typedef enum mk_comparability {
 /**
  * @brief Return the lowercase label for a comparability code.
  *
- * @param[in] why Comparability value.
+ * @param[in] comparability Comparability value.
  * @return Static string (`"ok"`, `"cross-tier"`, `"no-shared-dimension"`, or
  *         `"unknown"`). Total.
  */
-MK_API const char *mk_comparability_string(mk_comparability why);
+MK_API const char *mk_comparability_string(mk_comparability comparability);
 
 /**
  * @brief Policy for a dimension that has a value on one side only.
@@ -776,7 +776,7 @@ typedef struct mk_segment_comparison {
     size_t dimensions_compared; /**< Dimensions that entered @ref denominator. */
     double joint_specification; /**< `dimensions_both / dimensions_either` (`0.0` if 0/0). */
     double coverage; /**< Share of declared dimensions compared (`[0, 1]`). */
-    mk_comparability why; /**< Comparability status. */
+    mk_comparability comparability; /**< Comparability status. */
     bool composite; /**< `true` for multi-part clusters or cross-tier rules. */
 } mk_segment_comparison;
 
@@ -1293,7 +1293,7 @@ typedef struct mk_bundle_comparison {
     double coverage; /**< Share of declared dimensions compared (`[0, 1]`). */
     double minimum; /**< Exact lower bound across all valid completions. */
     double maximum; /**< Exact upper bound across all valid completions. */
-    mk_comparability why; /**< Comparability status. */
+    mk_comparability comparability; /**< Comparability status. */
 } mk_bundle_comparison;
 
 /**
@@ -1341,21 +1341,32 @@ MK_API mk_status mk_bundle_from_grapheme(
 /**
  * @brief Parse a bundle from its `column=cell;...` text representation.
  *
- * @param[in]  system System handle (must outlive the bundle).
- * @param[in]  text   NUL-terminated bundle text.
- * @param[out] out    Receives an owned bundle (free with mk_bundle_free()).
+ * Blanks (space, tab, CR, LF) around a column name, a cell, `=` or `;` are
+ * ignored, as is an empty item (`;;`, a trailing `;`), so `" vocoid = - "`
+ * reads as `vocoid=-`. A column given twice is ::MK_ERR_PARSE.
+ *
+ * @param[in]  system         System handle (must outlive the bundle).
+ * @param[in]  text           NUL-terminated bundle text.
+ * @param[out] out            Receives an owned bundle (free with mk_bundle_free()).
+ * @param[out] diagnostic_out Optional (`NULL` allowed). On a parse failure,
+ *                            may receive an owned message naming the
+ *                            offending item, column or cell, such as
+ *                            `unknown column 'foo'` (free with
+ *                            mk_string_free()); set to `NULL` on success.
  * @retval MK_OK                   Bundle parsed.
- * @retval MK_ERR_INVALID_ARGUMENT Any argument is `NULL`.
+ * @retval MK_ERR_INVALID_ARGUMENT `system`, `text` or `out` is `NULL`.
  * @retval MK_ERR_UNKNOWN_FEATURE  Unknown column name.
- * @retval MK_ERR_PARSE            Malformed cell or syntax, or a value outside
- *                                 the column's domain (`-` on a privative
- *                                 column; see mk_bundle_column_values()).
+ * @retval MK_ERR_PARSE            Malformed cell or syntax, a column given
+ *                                 twice, or a value outside the column's
+ *                                 domain (`-` on a privative column; see
+ *                                 mk_bundle_column_values()).
  * @retval MK_ERR_OOM              Allocation failed.
  */
 MK_API mk_status mk_bundle_from_text(
     const mk_system *system,
     const char *text,
-    mk_bundle **out
+    mk_bundle **out,
+    char **diagnostic_out
 );
 
 /**
@@ -1608,22 +1619,30 @@ MK_API mk_status mk_bundle_covering(
  * mk_bundle_compatible_graphemes() with no anchor: in inventory order, with no
  * tone and no placeholder consonant.
  *
- * @param[in]  system System handle.
- * @param[in]  query  NUL-terminated bundle text; `""` leaves every column out.
- * @param[in]  exact  Whether a column left out does not apply.
- * @param[out] out    Receives an owned string list (free with
- *                    mk_string_list_free()); `NULL` on failure.
+ * @param[in]  system         System handle.
+ * @param[in]  query          NUL-terminated bundle text; `""` leaves every
+ *                            column out.
+ * @param[in]  exact          Whether a column left out does not apply.
+ * @param[out] out            Receives an owned string list (free with
+ *                            mk_string_list_free()); `NULL` on failure.
+ * @param[out] diagnostic_out Optional (`NULL` allowed). On a parse failure,
+ *                            may receive an owned message naming the
+ *                            offending item, column or cell, as
+ *                            mk_bundle_from_text() does (free with
+ *                            mk_string_free()); set to `NULL` on success.
  * @retval MK_OK                   List created (possibly empty).
  * @retval MK_ERR_INVALID_ARGUMENT `system`, `query` or `out` is `NULL`.
  * @retval MK_ERR_UNKNOWN_FEATURE  The query names a column the system lacks.
- * @retval MK_ERR_PARSE            Malformed query or cell.
+ * @retval MK_ERR_PARSE            Malformed query or cell, or a column given
+ *                                 twice.
  * @retval MK_ERR_OOM              Allocation failed.
  */
 MK_API mk_status mk_system_matching(
     const mk_system *system,
     const char *query,
     bool exact,
-    mk_string_list **out
+    mk_string_list **out,
+    char **diagnostic_out
 );
 
 /**

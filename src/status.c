@@ -30,9 +30,9 @@ const char *mk_status_string(mk_status status)
     }
 }
 
-const char *mk_comparability_string(mk_comparability why)
+const char *mk_comparability_string(mk_comparability comparability)
 {
-    switch (why) {
+    switch (comparability) {
     case MK_CMP_OK:
         return "ok";
     case MK_CMP_CROSS_TIER:

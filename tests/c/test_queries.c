@@ -92,6 +92,68 @@ static void check_ranked(
     mk_string_list_free(inventory);
 }
 
+/* One failing query: its status and the diagnostic it leaves. */
+static void check_diagnostic(const mk_system *descriptive, const char *query, mk_status expected, const char *message)
+{
+    mk_string_list *found = NULL;
+    mk_bundle *bundle = NULL;
+    char *diagnostic = NULL;
+
+    check(mk_system_matching(descriptive, query, false, &found, &diagnostic) == expected && found == NULL, query);
+    check(diagnostic != NULL && strcmp(diagnostic, message) == 0, message);
+    mk_string_free(diagnostic);
+    diagnostic = NULL;
+    check(mk_bundle_from_text(descriptive, query, &bundle, &diagnostic) == expected && bundle == NULL, query);
+    check(diagnostic != NULL && strcmp(diagnostic, message) == 0, message);
+    mk_string_free(diagnostic);
+}
+
+/* Blanks around names, cells and separators are ignored; a column given
+ * twice is refused rather than the last value winning; a failure names what
+ * failed. */
+static void test_query_text(const mk_system *descriptive)
+{
+    mk_string_list *plain = NULL;
+    mk_string_list *spaced = NULL;
+    mk_bundle *a = NULL;
+    mk_bundle *b = NULL;
+    char *text_a = NULL;
+    char *text_b = NULL;
+    static char sentinel[] = "not reset";
+    char *diagnostic = sentinel;
+    size_t i;
+
+    check(mk_system_matching(descriptive, "vocoid=-;voice=-", false, &plain, NULL) == MK_OK, "plain query");
+    check(mk_system_matching(descriptive, " vocoid = - ;\tvoice=- ; ", false, &spaced, &diagnostic) == MK_OK, "spaced query");
+    check(diagnostic == NULL, "diagnostic reset on success");
+    check(mk_string_list_size(plain) == mk_string_list_size(spaced), "spaces change nothing");
+    for (i = 0; i < mk_string_list_size(plain) && i < mk_string_list_size(spaced); i++) {
+        check(strcmp(mk_string_list_get(plain, i), mk_string_list_get(spaced, i)) == 0, "same graphemes");
+    }
+    mk_string_list_free(plain);
+    mk_string_list_free(spaced);
+    check(mk_bundle_from_text(descriptive, "voice=+;;vocoid=-;", &a, NULL) == MK_OK, "empty items");
+    check(mk_bundle_from_text(descriptive, " voice = + ; vocoid = - ", &b, NULL) == MK_OK, "spaced bundle");
+    check(mk_bundle_to_text(a, &text_a) == MK_OK && mk_bundle_to_text(b, &text_b) == MK_OK, "texts");
+    check(strcmp(text_a, text_b) == 0, "spaced bundle reads as the plain one");
+    mk_string_free(text_a);
+    mk_string_free(text_b);
+    mk_bundle_free(a);
+    mk_bundle_free(b);
+
+    check_diagnostic(descriptive, "voice=+;voice=-", MK_ERR_PARSE, "column 'voice' given twice");
+    check_diagnostic(descriptive, "voice=+; voice =+", MK_ERR_PARSE, "column 'voice' given twice");
+    check_diagnostic(descriptive, "voice=+;no_such_column=+", MK_ERR_UNKNOWN_FEATURE, "unknown column 'no_such_column'");
+    check_diagnostic(descriptive, "voice = maybe", MK_ERR_PARSE, "cell voice='maybe' does not parse");
+    check_diagnostic(descriptive, "voice", MK_ERR_PARSE, "'voice' is not column=cell");
+    check_diagnostic(descriptive, "=+", MK_ERR_PARSE, "'=+' is not column=cell");
+    check_diagnostic(
+        descriptive, "nasal=-|0", MK_ERR_PARSE,
+        "cell nasal='-|0' does not parse; nasal is privative: its segments have it (+) or lack it (0), "
+        "and '-' is not one of its values"
+    );
+}
+
 static void test_matching(const mk_system *descriptive)
 {
     mk_string_list *found = NULL;
@@ -102,14 +164,14 @@ static void test_matching(const mk_system *descriptive)
     size_t columns = 0;
     size_t i;
 
-    check(mk_system_matching(descriptive, "vocoid=-;voice=-;continuant=+", false, &found) == MK_OK, "matching");
+    check(mk_system_matching(descriptive, "vocoid=-;voice=-;continuant=+", false, &found, NULL) == MK_OK, "matching");
     check(list_has(found, "f") && list_has(found, "s") && list_has(found, "x"), "matching finds f, s, x");
     check(!list_has(found, "p") && !list_has(found, "v") && !list_has(found, "a"), "matching leaves out p, v, a");
     check(!list_has(found, "\xc3\x98"), "matching leaves out the placeholder");
     mk_string_list_free(found);
 
     /* No query: every row but placeholders, in inventory order. */
-    check(mk_system_matching(descriptive, "", false, &all) == MK_OK, "matching nothing");
+    check(mk_system_matching(descriptive, "", false, &all, NULL) == MK_OK, "matching nothing");
     check(mk_system_inventory(descriptive, &inventory) == MK_OK, "inventory");
     check(mk_string_list_size(all) > 0 && mk_string_list_size(all) < mk_string_list_size(inventory), "every row but placeholders");
     for (i = 1; i < mk_string_list_size(all); i++) {
@@ -137,22 +199,23 @@ static void test_matching(const mk_system *descriptive)
         mk_string_free(cell);
     }
     mk_bundle_free(p);
-    check(mk_system_matching(descriptive, query, true, &found) == MK_OK, "exact");
+    check(mk_system_matching(descriptive, query, true, &found, NULL) == MK_OK, "exact");
     check(mk_string_list_size(found) == 1 && strcmp(mk_string_list_get(found, 0), "p") == 0, "exact finds p alone");
     mk_string_list_free(found);
-    check(mk_system_matching(descriptive, query, false, &found) == MK_OK && mk_string_list_size(found) >= 1, "not exact");
+    check(mk_system_matching(descriptive, query, false, &found, NULL) == MK_OK && mk_string_list_size(found) >= 1, "not exact");
     mk_string_list_free(found);
-    check(mk_system_matching(descriptive, "", true, &found) == MK_OK && mk_string_list_size(found) == 0, "exact nothing finds nothing");
+    check(mk_system_matching(descriptive, "", true, &found, NULL) == MK_OK && mk_string_list_size(found) == 0, "exact nothing finds nothing");
     mk_string_list_free(found);
 
     found = (mk_string_list *)&found; /* set to NULL on failure */
-    check(mk_system_matching(descriptive, "no_such_column=+", false, &found) == MK_ERR_UNKNOWN_FEATURE && found == NULL, "unknown column");
-    check(mk_system_matching(descriptive, "voice=maybe", false, &found) == MK_ERR_PARSE && found == NULL, "bad cell");
-    check(mk_system_matching(descriptive, "voice", false, &found) == MK_ERR_PARSE, "no =");
-    check(mk_system_matching(descriptive, "nasal=-", false, &found) == MK_ERR_PARSE, "privative minus");
-    check(mk_system_matching(NULL, "", false, &found) == MK_ERR_INVALID_ARGUMENT, "NULL system");
-    check(mk_system_matching(descriptive, NULL, false, &found) == MK_ERR_INVALID_ARGUMENT, "NULL query");
-    check(mk_system_matching(descriptive, "", false, NULL) == MK_ERR_INVALID_ARGUMENT, "NULL out");
+    check(mk_system_matching(descriptive, "no_such_column=+", false, &found, NULL) == MK_ERR_UNKNOWN_FEATURE && found == NULL, "unknown column");
+    check(mk_system_matching(descriptive, "voice=maybe", false, &found, NULL) == MK_ERR_PARSE && found == NULL, "bad cell");
+    check(mk_system_matching(descriptive, "voice", false, &found, NULL) == MK_ERR_PARSE, "no =");
+    check(mk_system_matching(descriptive, "nasal=-", false, &found, NULL) == MK_ERR_PARSE, "privative minus");
+    check(mk_system_matching(NULL, "", false, &found, NULL) == MK_ERR_INVALID_ARGUMENT, "NULL system");
+    check(mk_system_matching(descriptive, NULL, false, &found, NULL) == MK_ERR_INVALID_ARGUMENT, "NULL query");
+    check(mk_system_matching(descriptive, "", false, NULL, NULL) == MK_ERR_INVALID_ARGUMENT, "NULL out");
+    test_query_text(descriptive);
 }
 
 static void test_ranking(const mk_system *descriptive)
@@ -165,7 +228,7 @@ static void test_ranking(const mk_system *descriptive)
     mk_bundle *from_p = NULL;
     mk_string_list *ranked = NULL;
 
-    check(mk_bundle_from_text(descriptive, "voice=+;vocoid=-", &voiced) == MK_OK, "voiced consonants");
+    check(mk_bundle_from_text(descriptive, "voice=+;vocoid=-", &voiced, NULL) == MK_OK, "voiced consonants");
     check(mk_bundle_compatible_graphemes(voiced, p, 1, &ranked) == MK_OK, "anchor p");
     check(mk_string_list_size(ranked) > 2 && strcmp(mk_string_list_get(ranked, 0), "b") == 0, "anchor p: b first");
     mk_string_list_free(ranked);

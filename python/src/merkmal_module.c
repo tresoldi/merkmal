@@ -528,7 +528,7 @@ static PyObject *py_distance_with_coverage(PyObject *self, PyObject *args, PyObj
         status = mk_system_segment_compare(system, a, b, &options, &c);
         score = c.distance;
         coverage = c.coverage;
-        why = c.why;
+        why = c.comparability;
     }
     if (status != MK_OK) {
         status_error(status, "distance_with_coverage");
@@ -1017,7 +1017,7 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
         d.distance, d.numerator, d.denominator,
         (Py_ssize_t)d.dimensions_declared, (Py_ssize_t)d.dimensions_either,
         (Py_ssize_t)d.dimensions_both, (Py_ssize_t)d.dimensions_compared,
-        d.joint_specification, d.coverage, mk_comparability_string(d.why),
+        d.joint_specification, d.coverage, mk_comparability_string(d.comparability),
         d.composite ? Py_True : Py_False
     );
 
@@ -2097,7 +2097,7 @@ static PyObject *py_bundle_parse(PyObject *self, PyObject *args, PyObject *kwarg
         goto done;
     }
     status = from_grapheme ? mk_bundle_from_grapheme(system, text, &bundle)
-                           : mk_bundle_from_text(system, text, &bundle);
+                           : mk_bundle_from_text(system, text, &bundle, NULL);
     if (status != MK_OK) {
         status_error(status, "bundle_parse");
         goto done;
@@ -2164,9 +2164,9 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
     if (system == NULL) {
         goto done;
     }
-    status = mk_bundle_from_text(system, a_text, &a);
+    status = mk_bundle_from_text(system, a_text, &a, NULL);
     if (status == MK_OK) {
-        status = mk_bundle_from_text(system, b_text, &b);
+        status = mk_bundle_from_text(system, b_text, &b, NULL);
     }
     if (status == MK_OK) {
         options.node_weights = weights;
@@ -2176,7 +2176,7 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
         status_error(status, "bundle_compare");
         goto done;
     }
-    result = Py_BuildValue("(ddddz)", cmp.distance, cmp.coverage, cmp.minimum, cmp.maximum, mk_comparability_string(cmp.why));
+    result = Py_BuildValue("(ddddz)", cmp.distance, cmp.coverage, cmp.minimum, cmp.maximum, mk_comparability_string(cmp.comparability));
 done:
     mk_bundle_free(a);
     mk_bundle_free(b);
@@ -2212,7 +2212,7 @@ static PyObject *py_bundle_compatible(PyObject *self, PyObject *args, PyObject *
     if (system == NULL) {
         goto done;
     }
-    status = mk_bundle_from_text(system, text, &bundle);
+    status = mk_bundle_from_text(system, text, &bundle, NULL);
     if (status == MK_OK) {
         status = mk_bundle_compatible(bundle, grapheme, &compatible);
     }
@@ -2260,7 +2260,7 @@ static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, 
     if (system == NULL) {
         goto done;
     }
-    status = mk_bundle_from_text(system, text, &bundle);
+    status = mk_bundle_from_text(system, text, &bundle, NULL);
     if (status == MK_OK) {
         status = mk_bundle_compatible_graphemes(bundle, anchors.items, (size_t)anchors.count, &graphemes);
     }
@@ -2346,7 +2346,7 @@ static PyObject *py_matching(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_matching(system, query, exact != 0, &graphemes);
+    status = mk_system_matching(system, query, exact != 0, &graphemes, NULL);
     if (status != MK_OK) {
         status_error(status, "matching");
         goto done;

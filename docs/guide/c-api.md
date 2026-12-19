@@ -205,7 +205,7 @@ mk_status mk_system_segment_compare(const mk_system *system,
 mk_status mk_system_segment_distance(const mk_system *system,
                                      const char *utf8_a, const char *utf8_b,
                                      const mk_score_options *options, double *out);
-const char *mk_comparability_string(mk_comparability why);
+const char *mk_comparability_string(mk_comparability comparability);
 ```
 
 `mk_system_segment_compare` is the comparison: it fills an
@@ -249,7 +249,7 @@ The length penalties that place `ai` further from `a` than `a` is from itself
 measure no dimension and do not enter the coverage. Only categorical systems
 synthesize clusters.
 
-`why` reports whether the pair was comparable at all:
+`comparability` reports whether the pair was comparable at all:
 
 | value | meaning |
 | --- | --- |
@@ -349,7 +349,7 @@ system and every policy.
 | `dimensions_both` | those with a value on both sides |
 | `dimensions_compared` | those in the denominator: `dimensions_both` under `joint`, `dimensions_either` under `half` and `full` |
 | `joint_specification` | `dimensions_both / dimensions_either`: how much of what the two segments specify is specified by both |
-| `coverage`, `why` | as in [Comparing segments](#comparing-segments) |
+| `coverage`, `comparability` | as in [Comparing segments](#comparing-segments) |
 | `composite` | true for a cluster, a cross-tier pair or an abstract segment, whose score combines several comparisons; the terms and counts are then 0 |
 
 The three shares answer different questions. `coverage` (`dimensions_compared`
@@ -509,12 +509,13 @@ typedef struct mk_bundle_comparison {
     double coverage;
     double minimum;
     double maximum;
-    mk_comparability why;
+    mk_comparability comparability;
 } mk_bundle_comparison;
 
 mk_status mk_bundle_new(const mk_system *system, mk_bundle **out);
 mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grapheme, mk_bundle **out);
-mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out);
+mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out,
+                              char **diagnostic_out);
 mk_status mk_bundle_copy(const mk_bundle *bundle, mk_bundle **out);
 void mk_bundle_free(mk_bundle *bundle);
 mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out);
@@ -586,7 +587,7 @@ include every grapheme given.
 #define MK_MINIMAL_MATRIX_NODE_BUDGET 500000
 
 mk_status mk_system_matching(const mk_system *system, const char *query, bool exact,
-                             mk_string_list **out);
+                             mk_string_list **out, char **diagnostic_out);
 mk_status mk_system_shared_features(const mk_system *system, const char *const *utf8_graphemes,
                                     size_t count, mk_string_list **out, size_t *failed_index);
 mk_status mk_minimal_matrix_new(const mk_system *system, const char *const *utf8_graphemes,
@@ -605,6 +606,15 @@ mk_status mk_minimal_matrix_group(const mk_minimal_matrix *matrix, size_t index,
 
 `mk_system_matching` lists the inventory graphemes whose features agree with a
 query written as bundle text; columns left out are `*`, or `0` with `exact`.
+Bundle text, here and in `mk_bundle_from_text`, ignores blanks around names,
+cells, `=` and `;` (`" vocoid = - "` is `vocoid=-`) and empty items, and
+refuses a column given twice (`MK_ERR_PARSE`) rather than keep the last
+value. On a parse failure the optional `diagnostic_out` receives an owned
+message naming what failed, to free with `mk_string_free`:
+`unknown column 'voiced'`, `column 'voice' given twice`,
+`cell voice='x' does not parse`, or for `-` on a privative column
+`cell nasal='-' does not parse; nasal is privative: its segments have it (+)
+or lack it (0), and '-' is not one of its values`.
 `mk_system_shared_features` returns the single-valued cells of the covering
 bundle as `column=value`, in column order. `mk_minimal_matrix_new` finds a
 smallest set of columns on which every distinguishable pair of segments

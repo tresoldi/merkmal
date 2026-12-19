@@ -356,7 +356,7 @@ mk_status mki_bundle_score_views(
             *coverage = cmp.coverage;
         }
         if (why != NULL) {
-            *why = cmp.why;
+            *why = cmp.comparability;
         }
     }
     mk_bundle_free(ba);
@@ -865,61 +865,164 @@ mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out)
     return MK_OK;
 }
 
+/* ASCII blanks around a column name or a cell, which bundle text tolerates
+ * (`" vocoid = - "`). Not isspace: under a locale that would also take bytes
+ * of UTF-8 sequences. */
+static bool mk_is_blank(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+/* Narrows [*start, *end) past blanks at both ends. */
+static void mk_trim(const char **start, const char **end)
+{
+    while (*start < *end && mk_is_blank(**start)) {
+        (*start)++;
+    }
+    while (*end > *start && mk_is_blank((*end)[-1])) {
+        (*end)--;
+    }
+}
+
+/* Keeps the first problem found, as a message for a person naming what in
+ * the text failed. Names and cells are cut at 120 bytes; truncation only
+ * shortens the message. */
+#define MK_DIAGNOSTIC_TOKEN(len) ((int)((len) > 120 ? 120 : (len)))
+
+static void mk_bundle_diagnostic(char **out, const char *message)
+{
+    if (out != NULL && *out == NULL) {
+        *out = mki_strdup_internal(message);
+    }
+}
+
 /* Parses `column=cell;...` into `b`, over whatever cells it already has: a
  * column the text leaves out keeps its cell. On failure `b` is partly
- * written; callers free it. */
-static mk_status mk_bundle_parse_into(mk_bundle *b, const char *text)
+ * written; callers free it. Blanks around names, cells and separators are
+ * ignored, and so is an empty item (`a=+;;b=-`, a trailing `;`). A column
+ * given twice is an error rather than the last value winning, since the two
+ * values cannot both hold. */
+static mk_status mk_bundle_parse_into(mk_bundle *b, const char *text, char **diagnostic)
 {
     const char *p = text;
-    mk_status status;
+    mk_status status = MK_OK;
+    unsigned char *seen = (unsigned char *)calloc(b->column_count + 1, 1);
 
+    if (seen == NULL) {
+        return MK_ERR_OOM;
+    }
     while (*p != '\0') {
         const char *end = strchr(p, ';');
+        const char *name;
+        const char *name_end;
+        const char *cell;
+        const char *cell_end;
         const char *eq;
-        size_t len;
+        char message[512];
         int index;
         char *state;
 
         if (end == NULL) {
             end = p + strlen(p);
         }
-        len = (size_t)(end - p);
-        eq = memchr(p, '=', len);
-        if (eq == NULL || eq == p) {
-            return MK_ERR_PARSE;
+        name = p;
+        cell_end = end;
+        p = *end == ';' ? end + 1 : end;
+        mk_trim(&name, &cell_end);
+        if (name == cell_end) {
+            continue;
         }
-        index = mk_column_index(b, p, (size_t)(eq - p));
+        eq = memchr(name, '=', (size_t)(cell_end - name));
+        name_end = eq != NULL ? eq : cell_end;
+        cell = eq != NULL ? eq + 1 : cell_end;
+        mk_trim(&name, &name_end);
+        mk_trim(&cell, &cell_end);
+        if (eq == NULL || name == name_end) {
+            snprintf(
+                message, sizeof(message), "'%.*s' is not column=cell",
+                MK_DIAGNOSTIC_TOKEN(cell_end - name), name
+            );
+            mk_bundle_diagnostic(diagnostic, message);
+            status = MK_ERR_PARSE;
+            break;
+        }
+        index = mk_column_index(b, name, (size_t)(name_end - name));
         if (index < 0) {
-            return MK_ERR_UNKNOWN_FEATURE;
+            snprintf(
+                message, sizeof(message), "unknown column '%.*s'", MK_DIAGNOSTIC_TOKEN(name_end - name), name
+            );
+            mk_bundle_diagnostic(diagnostic, message);
+            status = MK_ERR_UNKNOWN_FEATURE;
+            break;
         }
-        state = (char *)malloc((size_t)(end - eq));
+        if (seen[index]) {
+            snprintf(
+                message, sizeof(message), "column '%.*s' given twice", MK_DIAGNOSTIC_TOKEN(name_end - name), name
+            );
+            mk_bundle_diagnostic(diagnostic, message);
+            status = MK_ERR_PARSE;
+            break;
+        }
+        seen[index] = 1;
+        state = (char *)malloc((size_t)(cell_end - cell) + 1);
         if (state == NULL) {
-            return MK_ERR_OOM;
+            status = MK_ERR_OOM;
+            break;
         }
-        memcpy(state, eq + 1, (size_t)(end - eq - 1));
-        state[end - eq - 1] = '\0';
+        memcpy(state, cell, (size_t)(cell_end - cell));
+        state[cell_end - cell] = '\0';
         status = mk_parse_cell(b, &b->columns[index], state, &b->cells[index]);
+        if (status == MK_ERR_PARSE) {
+            const char *hint = NULL;
+            const char *q;
+
+            /* `-` among the alternatives of a privative column: the parse
+             * error a reader is most likely to hit, and the least obvious. */
+            if (mk_column_privative(b, &b->columns[index])) {
+                for (q = state; *q != '\0'; q++) {
+                    if (*q == '-' && (q == state || q[-1] == '|') && (q[1] == '\0' || q[1] == '|')) {
+                        hint = " is privative: its segments have it (+) or lack it (0), "
+                               "and '-' is not one of its values";
+                        break;
+                    }
+                }
+            }
+            snprintf(
+                message, sizeof(message), "cell %.*s='%.120s' does not parse%s%.*s%s",
+                MK_DIAGNOSTIC_TOKEN(name_end - name), name, state, hint != NULL ? "; " : "",
+                hint != NULL ? MK_DIAGNOSTIC_TOKEN(name_end - name) : 0, name, hint != NULL ? hint : ""
+            );
+            mk_bundle_diagnostic(diagnostic, message);
+        }
         free(state);
         if (status != MK_OK) {
-            return status;
+            break;
         }
-        p = *end == ';' ? end + 1 : end;
     }
-    return MK_OK;
+    free(seen);
+    return status;
 }
 
-mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out)
+mk_status mk_bundle_from_text(
+    const mk_system *system,
+    const char *text,
+    mk_bundle **out,
+    char **diagnostic_out
+)
 {
     mk_status status;
     mk_bundle *b = NULL;
 
+    if (diagnostic_out != NULL) {
+        *diagnostic_out = NULL;
+    }
     if (text == NULL || out == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = NULL;
     status = mk_bundle_new(system, &b);
     if (status == MK_OK) {
-        status = mk_bundle_parse_into(b, text);
+        status = mk_bundle_parse_into(b, text, diagnostic_out);
     }
     if (status != MK_OK) {
         mk_bundle_free(b);
@@ -1332,14 +1435,14 @@ static mk_status mk_bundle_compare_weights(
      * dimensions compared, here those specified on both sides. */
     (void)partial;
     out->coverage = a->column_count > 0 ? (double)compared / (double)a->column_count : 0.0;
-    out->why = out->coverage == 0.0 ? MK_CMP_NO_SHARED_DIMENSION : MK_CMP_OK;
+    out->comparability = out->coverage == 0.0 ? MK_CMP_NO_SHARED_DIMENSION : MK_CMP_OK;
     /* Bounds over the completions that compare something; when there is
      * none, both are 0 and the comparison is flagged. */
     if (!mk_extreme(options, offsets, counts, a->column_count, 0, &out->minimum) ||
         !mk_extreme(options, offsets, counts, a->column_count, 1, &out->maximum)) {
         out->minimum = 0.0;
         out->maximum = 0.0;
-        out->why = MK_CMP_NO_SHARED_DIMENSION;
+        out->comparability = MK_CMP_NO_SHARED_DIMENSION;
     }
     free(options);
     free(offsets);
@@ -1604,7 +1707,13 @@ mk_status mk_bundle_compatible_graphemes(
 
 /* Feature queries */
 
-mk_status mk_system_matching(const mk_system *system, const char *query, bool exact, mk_string_list **out)
+mk_status mk_system_matching(
+    const mk_system *system,
+    const char *query,
+    bool exact,
+    mk_string_list **out,
+    char **diagnostic_out
+)
 {
     mk_bundle *b = NULL;
     mk_status status;
@@ -1612,6 +1721,9 @@ mk_status mk_system_matching(const mk_system *system, const char *query, bool ex
 
     if (out != NULL) {
         *out = NULL;
+    }
+    if (diagnostic_out != NULL) {
+        *diagnostic_out = NULL;
     }
     if (system == NULL || query == NULL || out == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
@@ -1626,7 +1738,7 @@ mk_status mk_system_matching(const mk_system *system, const char *query, bool ex
             b->cells[i] = mk_cell_na();
         }
     }
-    status = mk_bundle_parse_into(b, query);
+    status = mk_bundle_parse_into(b, query, diagnostic_out);
     if (status == MK_OK) {
         status = mk_compatible_rows(b, NULL, 0, out);
     }

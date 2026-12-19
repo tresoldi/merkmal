@@ -212,7 +212,7 @@ int main(void)
 
     /* Text round trip is canonical. */
     check(mk_bundle_to_text(h, &text) == MK_OK, "to_text");
-    check(mk_bundle_from_text(descriptive, text, &round_trip) == MK_OK, "from_text");
+    check(mk_bundle_from_text(descriptive, text, &round_trip, NULL) == MK_OK, "from_text");
     check(mk_bundle_to_text(round_trip, &again) == MK_OK && strcmp(text, again) == 0, "round trip");
     mk_string_free(text);
     mk_string_free(again);
@@ -257,7 +257,7 @@ int main(void)
     check(mk_bundle_column_values(empty, "voice", &compatible) == MK_OK && mk_string_list_size(compatible) == 2, "binary domain");
     mk_string_list_free(compatible);
     mk_bundle_free(empty);
-    check(mk_bundle_from_text(distinctive, "nasal=-", &empty) == MK_ERR_PARSE && empty == NULL, "distinctive privative -");
+    check(mk_bundle_from_text(distinctive, "nasal=-", &empty, NULL) == MK_ERR_PARSE && empty == NULL, "distinctive privative -");
 
     {
         const char *names[] = {"descriptive", "distinctive", "phoible", "pbase-jfh", "pbase-spe", "pbase-hc", "pbase-uftc"};

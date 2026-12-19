@@ -98,7 +98,7 @@ static int show_distance(const mk_system *system)
         "\nd(p, b) = %.4f  (coverage %.3f, comparability %s)\n",
         comparison.distance,
         comparison.coverage,
-        mk_comparability_string(comparison.why)
+        mk_comparability_string(comparison.comparability)
     );
     printf("  scored by %s, a %s system\n", name, kind);
     return 0;
