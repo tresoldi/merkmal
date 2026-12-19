@@ -273,6 +273,11 @@ same. The behavior version stays 10.
   provenance (and so `NOTICE`) names `mk_system_segment_compare` instead of
   the removed `mk_system_segment_distance_ex`.
 
+- Removed: `data/typologies/derive_direction_costs.py`, the quarantined
+  script behind `corecog-derived.json`, which imported the removed
+  `merkmal.geometry` and could not run; it stays in the history
+  (`data/typologies/README.md`).
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.
