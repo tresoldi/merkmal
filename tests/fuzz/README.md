@@ -6,8 +6,8 @@ calls the core directly, so none of them needs a CLI, a file, or process state.
 | harness | entry points |
 |---|---|
 | `fuzz_model_text` | `mki_parse_model_text_n` — the runtime-model parser |
-| `fuzz_segment` | `mk_segment_ipa`, `mk_segment_ipa_merged`, `mk_normalize_grapheme`, `mk_split_tone` |
-| `fuzz_resolve` | `mk_system_is_segment`, `mk_system_grapheme_features`, `mk_system_segment_distance`, `mk_system_segment_ipa`, against every built-in system |
+| `fuzz_segment` | `mk_tokenize_ipa`, `mk_tokenize_ipa_merged`, `mk_normalize_grapheme`, `mk_split_tone` |
+| `fuzz_resolve` | `mk_system_is_segment`, `mk_system_grapheme_features`, `mk_system_segment_distance`, `mk_system_tokenize_ipa`, `mk_segment_new`, `mk_segment_distance`, `mk_system_distance_matrix`, against every built-in system |
 
 ## Running
 

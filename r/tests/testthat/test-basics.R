@@ -64,6 +64,21 @@ test_that("a distance matrix is symmetric and usable for clustering", {
   expect_true(all(is.na(m2[2, ])))
 })
 
+test_that("a distance matrix matches distance() and leaves an unscorable pair NA", {
+  x <- c("p", "b", "a", "ts")
+  m <- distance_matrix(x, system = "phoible", missing = "half")
+  for (i in seq_along(x)) {
+    for (j in seq_along(x)) {
+      expect_identical(m[i, j], distance(x[i], x[j], system = "phoible", missing = "half"))
+    }
+  }
+  # Two different tones of a valued system have no column that tells them
+  # apart: distance() refuses the pair, and the matrix leaves it NA.
+  tones <- distance_matrix(c("˥", "˩"), system = "phoible")
+  expect_true(is.na(tones[1, 2]))
+  expect_identical(unname(diag(tones)), c(0, 0))
+})
+
 test_that("the geometry can be measured directly", {
   expect_identical(feature_distance("voiced", "voiceless"), 2L)
   expect_true(is.na(feature_distance("bilabial", "voiced")))

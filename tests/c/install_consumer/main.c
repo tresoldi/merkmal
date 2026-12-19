@@ -16,7 +16,7 @@ int main(void)
     }
     status = mk_registry_get_system(registry, "descriptive", &system);
     if (status == MK_OK) {
-        status = mk_system_segment_distance(system, "p", "b", &distance);
+        status = mk_system_segment_distance(system, "p", "b", NULL, &distance);
     }
     mk_registry_free(registry);
     if (status != MK_OK || distance <= 0.0) {

@@ -1,4 +1,5 @@
 #include "merkmal.h"
+#include "score_helpers.h"
 
 #include "golden_support.h"
 #include "profile.h"
@@ -70,7 +71,7 @@ static int check_relations(mk_registry *registry, const char *relative_path)
             continue;
         }
         weights = strcmp(weights_text, "-") == 0 ? NULL : weights_text;
-        status = mk_system_segment_distance_with_weights(system, a, b, weights, &lhs);
+        status = test_distance_weights(system, a, b, weights, &lhs);
         if (status != MK_OK) {
             fprintf(
                 stderr,
@@ -89,7 +90,7 @@ static int check_relations(mk_registry *registry, const char *relative_path)
         if (strcmp(c, "0") == 0 && strcmp(d, "-") == 0) {
             rhs = 0.0;
         } else {
-            status = mk_system_segment_distance_with_weights(system, c, d, weights, &rhs);
+            status = test_distance_weights(system, c, d, weights, &rhs);
             if (status != MK_OK) {
                 fprintf(
                     stderr,

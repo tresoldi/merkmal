@@ -16,6 +16,7 @@
 
 #include "merkmal.h"
 
+#include "abi.h"
 #include "strings.h"
 #include "system.h"
 
@@ -569,10 +570,11 @@ mk_status mk_natural_classes_similarity(
     int ib;
     size_t k;
 
-    if (out != NULL) {
-        memset(out, 0, sizeof(*out));
+    if (!MKI_STRUCT_OK(out)) {
+        return MK_ERR_INVALID_ARGUMENT;
     }
-    if (classes == NULL || utf8_a == NULL || utf8_b == NULL || out == NULL) {
+    MKI_STRUCT_CLEAR(out);
+    if (classes == NULL || utf8_a == NULL || utf8_b == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     ia = mk_segment_index(classes, utf8_a);

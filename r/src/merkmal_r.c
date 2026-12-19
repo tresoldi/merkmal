@@ -153,7 +153,7 @@ SEXP r_mk_registry_add_model(SEXP reg, SEXP text)
         Rf_error("merkmal: the model text must be a single string");
     }
     model = Rf_translateCharUTF8(STRING_ELT(text, 0));
-    status = mk_registry_add_model_text_n(box->registry, model, strlen(model), &diagnostic);
+    status = mk_registry_add_model_text(box->registry, model, strlen(model), NULL, &diagnostic);
     if (status == MK_OK) {
         return R_NilValue;
     }
@@ -306,6 +306,7 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
         const char *g;
         mk_status rc;
         char *head;
+
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(status, i, NA_STRING);
             SET_STRING_ELT(prefix, i, NA_STRING);
@@ -315,7 +316,7 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
             continue;
         }
         g = Rf_translateCharUTF8(STRING_ELT(x, i));
-        memset(&d, 0, sizeof d);
+        mk_diagnosis_init(&d);
         rc = mk_system_diagnose(sys, g, &d);
         if (rc != MK_OK) {
             fail_status(rc, "diagnose");
@@ -359,6 +360,8 @@ SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
         size_t count = 0;
         SEXP ks;
         SEXP st;
+
+        mk_reading_init(&r);
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(status, i, NA_STRING);
             SET_STRING_ELT(path, i, NA_STRING);
@@ -406,22 +409,29 @@ SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
 static mk_missing_policy missing_policy(SEXP missing)
 {
     const char *label = optional_string(missing, "missing");
-    mk_missing_policy policy = MK_MISSING_SYSTEM;
+    mk_missing_policy policy = MK_MISSING_DEFAULT;
 
-    if (label != NULL && mk_missing_policy_from_string(label, &policy) != MK_OK) {
+    /* "system", "joint", "half" or "full": the C labels but for the
+     * default, which `missing` calls "system". */
+    if (label != NULL &&
+        (strcmp(label, "skip") == 0 || strcmp(label, "default") == 0 ||
+         mk_missing_policy_from_string(label, &policy) != MK_OK)) {
         Rf_error("merkmal: unknown missing-value policy '%s' (system, joint, half, full)", label);
     }
     return policy;
 }
 
 /* A cell policy from an optional string; NULL follows `missing`. */
-static mk_cell_policy cell_policy(SEXP value, const char *name)
+static mk_missing_policy cell_policy(SEXP value, const char *name)
 {
     const char *label = optional_string(value, name);
-    mk_cell_policy policy = MK_CELL_DEFAULT;
+    mk_missing_policy policy = MK_MISSING_DEFAULT;
 
+    /* "skip", "half" or "full": joint is spelled "skip" here, and following
+     * `missing` is leaving the argument NULL. */
     if (label != NULL &&
-        (mk_cell_policy_from_string(label, &policy) != MK_OK || policy == MK_CELL_DEFAULT)) {
+        (strcmp(label, "joint") == 0 || mk_missing_policy_from_string(label, &policy) != MK_OK ||
+         policy == MK_MISSING_DEFAULT)) {
         Rf_error("merkmal: invalid %s policy '%s' (skip, half, full)", name, label);
     }
     return policy;
@@ -431,9 +441,6 @@ static mk_cell_policy cell_policy(SEXP value, const char *name)
  * as the R wrappers pass them; NULL for the defaults. */
 static void score_policies(SEXP policies, mk_score_options *options)
 {
-    options->missing = MK_MISSING_SYSTEM;
-    options->unknown = MK_CELL_DEFAULT;
-    options->inapplicable = MK_CELL_DEFAULT;
     if (Rf_isNull(policies)) {
         return;
     }
@@ -472,6 +479,7 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     SEXP col[12];
     int k;
 
+    mk_score_options_init(&options);
     options.node_weights = optional_string(weights, "node_weights");
     score_policies(missing, &options);
     if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
@@ -497,11 +505,11 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
         UNPROTECT(1);
     }
     for (R_xlen_t i = 0; i < n; i++) {
-        mk_comparison_detail d;
+        mk_segment_comparison d;
         mk_status status = MK_OK;
         bool ok;
 
-        memset(&d, 0, sizeof d);
+        mk_segment_comparison_init(&d);
         if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
             ok = false;
             SET_STRING_ELT(col[3], i, NA_STRING);
@@ -538,13 +546,24 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     return out;
 }
 
-/* Every pair of x, as a symmetric matrix. list(matrix, status per grapheme) */
+/* Every pair of x, as a symmetric matrix, scored by the library in one call
+ * with each grapheme resolved once. A grapheme the system cannot read is NA
+ * in its row and column, as is a pair the system refuses to score (NaN from
+ * mk_segment_distance_matrix). list(matrix, status per grapheme) */
 SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP missing)
 {
     const mk_system *sys = get_system(reg, system);
     const char *preset = optional_string(weights, "node_weights");
     mk_score_options options;
     R_xlen_t n = XLENGTH(x);
+    mk_segment **segments;
+    const mk_segment **read;
+    R_xlen_t *where;
+    double *sub;
+    size_t count = 0;
+    mk_status status = MK_OK;
+
+    mk_score_options_init(&options);
     if (preset != NULL && !mk_weight_preset_valid(preset)) {
         Rf_error("merkmal: unknown weight preset '%s'", preset);
     }
@@ -557,36 +576,48 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP miss
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
     double *v = REAL(m);
+    /* R_alloc'd scratch is released when the call returns, error or not; the
+     * segments are freed below before anything can raise. */
+    segments = (mk_segment **)R_alloc((size_t)n + 1, sizeof(*segments));
+    read = (const mk_segment **)R_alloc((size_t)n + 1, sizeof(*read));
+    where = (R_xlen_t *)R_alloc((size_t)n + 1, sizeof(*where));
     for (R_xlen_t i = 0; i < n; i++) {
-        bool ok = false;
-        mk_status status;
+        segments[i] = NULL;
+    }
+    for (R_xlen_t i = 0; i < n; i++) {
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(st, i, NA_STRING);
             continue;
         }
-        status = mk_system_is_segment(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &ok);
-        if (status == MK_OK && !ok) {
-            mk_diagnosis d;
-            memset(&d, 0, sizeof d);
-            if (mk_system_diagnose(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &d) == MK_OK) {
-                status = d.status;
-            }
+        status = mk_segment_new(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &segments[i]);
+        if (status == MK_ERR_OOM) {
+            break;
         }
         SET_STRING_ELT(st, i, status_label(status));
+        if (status == MK_OK) {
+            where[count] = i;
+            read[count++] = segments[i];
+        }
+        status = MK_OK;
+    }
+    sub = status == MK_OK ? (double *)R_alloc(count * count + 1, sizeof(*sub)) : NULL;
+    if (status == MK_OK) {
+        status = mk_segment_distance_matrix(read, count, NULL, 0, &options, sub, NULL);
     }
     for (R_xlen_t i = 0; i < n; i++) {
-        for (R_xlen_t j = i; j < n; j++) {
-            double d = NA_REAL;
-            if (STRING_ELT(st, i) != NA_STRING && STRING_ELT(st, j) != NA_STRING &&
-                strcmp(CHAR(STRING_ELT(st, i)), "ok") == 0 && strcmp(CHAR(STRING_ELT(st, j)), "ok") == 0) {
-                mk_comparison_detail detail;
-                mk_status status = mk_system_segment_compare(
-                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), &options, &detail
-                );
-                d = status == MK_OK ? detail.distance : NA_REAL;
-            }
-            v[i + j * n] = d;
-            v[j + i * n] = d;
+        mk_segment_free(segments[i]);
+    }
+    if (status != MK_OK) {
+        fail_status(status, "distance_matrix");
+    }
+    for (R_xlen_t k = 0; k < n * n; k++) {
+        v[k] = NA_REAL;
+    }
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = 0; j < count; j++) {
+            double d = sub[i * count + j];
+
+            v[where[i] + where[j] * n] = ISNAN(d) ? NA_REAL : d;
         }
     }
     SET_VECTOR_ELT(out, 0, m);
@@ -711,7 +742,7 @@ static SEXP map_splits(SEXP x, split_fn fn, const mk_system *sys, const char *wh
             continue;
         }
         text = Rf_translateCharUTF8(STRING_ELT(x, i));
-        status = sys != NULL ? mk_system_segment_ipa(sys, text, &list) : fn(text, &list);
+        status = sys != NULL ? mk_system_tokenize_ipa(sys, text, &list) : fn(text, &list);
         if (status != MK_OK) {
             mk_string_list_free(list);
             fail_status(status, what);
@@ -724,12 +755,12 @@ static SEXP map_splits(SEXP x, split_fn fn, const mk_system *sys, const char *wh
 
 SEXP r_mk_segment_ipa(SEXP x)
 {
-    return map_splits(x, mk_segment_ipa, NULL, "segment_ipa");
+    return map_splits(x, mk_tokenize_ipa, NULL, "segment_ipa");
 }
 
 SEXP r_mk_segment_ipa_merged(SEXP x)
 {
-    return map_splits(x, mk_segment_ipa_merged, NULL, "segment_ipa_merged");
+    return map_splits(x, mk_tokenize_ipa_merged, NULL, "segment_ipa_merged");
 }
 
 SEXP r_mk_system_segment_ipa(SEXP reg, SEXP system, SEXP x)
@@ -834,7 +865,12 @@ SEXP r_mk_sound_distance(SEXP a, SEXP b, SEXP weights)
     double d = 0.0;
     mk_feature_view va = view_of(a, &sa);
     mk_feature_view vb = view_of(b, &sb);
-    mk_status status = mk_sound_distance(va, vb, optional_string(weights, "node_weights"), &d);
+    mk_score_options options;
+    mk_status status;
+
+    mk_score_options_init(&options);
+    options.node_weights = optional_string(weights, "node_weights");
+    status = mk_sound_distance(va, vb, &options, &d);
     if (status != MK_OK) {
         fail_status(status, "sound_distance");
     }
@@ -1005,9 +1041,15 @@ SEXP r_mk_bundle_with_cells(SEXP ptr, SEXP columns, SEXP cells)
 SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
 {
     mk_bundle_comparison cmp;
+    mk_score_options options;
     SEXP out;
     SEXP names;
-    mk_status status = mk_bundle_compare(get_bundle(a)->bundle, get_bundle(b)->bundle, optional_string(weights, "node_weights"), &cmp);
+    mk_status status;
+
+    mk_bundle_comparison_init(&cmp);
+    mk_score_options_init(&options);
+    options.node_weights = optional_string(weights, "node_weights");
+    status = mk_bundle_compare(get_bundle(a)->bundle, get_bundle(b)->bundle, &options, &cmp);
     if (status != MK_OK) {
         fail_status(status, "compare");
     }
@@ -1272,6 +1314,8 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
     SEXP cands;
     const char *seg;
 
+    mk_score_options_init(&options);
+    mk_candidate_comparison_init(&c);
     options.node_weights = optional_string(weights, "node_weights");
     score_policies(missing, &options);
     if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
@@ -1398,6 +1442,7 @@ SEXP r_mk_natural_classes(SEXP reg, SEXP system, SEXP x)
     for (size_t i = 0; i < count; i++) {
         for (size_t j = 0; j < count; j++) {
             mk_natural_class_similarity c;
+            mk_natural_class_similarity_init(&c);
 
             rc = mk_natural_classes_similarity(nc, mk_natural_classes_segment(nc, i), mk_natural_classes_segment(nc, j), &c);
             if (rc != MK_OK) {

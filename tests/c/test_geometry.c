@@ -8,6 +8,7 @@
  * the fixtures and adding a case is a data change. */
 
 #include "merkmal.h"
+#include "score_helpers.h"
 
 #include "golden_support.h"
 
@@ -193,7 +194,7 @@ static int check_sound_distances(
         status = mk_sound_distance(
             mk_golden_case_view(features_a),
             mk_golden_case_view(features_b),
-            node_weights,
+            test_weights(node_weights),
             &actual
         );
         if (status != MK_OK) {
@@ -237,13 +238,13 @@ static int check_invalid_preset(void)
     b.features = features_b;
     b.count = 3;
 
-    status = mk_sound_distance(a, b, "no-such-preset", &value);
+    status = mk_sound_distance(a, b, test_weights("no-such-preset"), &value);
     if (status != MK_ERR_INVALID_ARGUMENT) {
         fprintf(stderr, "sound_distance unknown preset: expected %d, got %d\n", MK_ERR_INVALID_ARGUMENT, status);
         return 1;
     }
 
-    status = mk_sound_distance(a, b, "flat", &value);
+    status = mk_sound_distance(a, b, test_weights("flat"), &value);
     if (status != MK_OK || !(value > 0.0 && value <= 1.0)) {
         fprintf(stderr, "sound_distance flat: expected a normalized value, got %d %.10f\n", status, value);
         return 1;

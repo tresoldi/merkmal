@@ -21,20 +21,24 @@
 typedef struct mki_score_params {
     const char *node_weights;
     mk_missing_policy missing;
-    mk_cell_policy unknown;
-    mk_cell_policy inapplicable;
+    mk_missing_policy unknown;
+    mk_missing_policy inapplicable;
 } mki_score_params;
 
-#define MKI_SCORE_DEFAULTS                                        \
-    {                                                             \
-        NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT \
+#define MKI_SCORE_DEFAULTS                                               \
+    {                                                                    \
+        NULL, MK_MISSING_DEFAULT, MK_MISSING_DEFAULT, MK_MISSING_DEFAULT \
     }
 
 /* True when every policy in `params` is in range. */
 bool mki_score_params_valid(const mki_score_params *params);
 
+/* `options` as the scorers take it; NULL is the defaults. MK_ERR_INVALID_ARGUMENT
+ * for a struct_size too small, an unknown preset, or a policy out of range. */
+mk_status mki_score_params_from(const mk_score_options *options, mki_score_params *out);
+
 /* What a single scorer call rests on, for mk_system_segment_compare: the
- * ratio's two terms and the dimension counts of mk_comparison_detail. */
+ * ratio's two terms and the dimension counts of mk_segment_comparison. */
 typedef struct mki_score_detail {
     double numerator;
     double denominator;

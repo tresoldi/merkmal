@@ -16,11 +16,13 @@
 
 #include "merkmal.h"
 
+#include "abi.h"
 #include "basis.h"
 #include "generated/builtin_data.h"
 #include "geometry.h"
 #include "inventory.h"
 #include "resolver.h"
+#include "segment.h"
 #include "string_list.h"
 #include "strings.h"
 #include "system.h"
@@ -319,6 +321,13 @@ static mk_status mk_bundle_from_view(const mk_system *system, mk_feature_view vi
     return MK_OK;
 }
 
+static mk_status mk_bundle_compare_weights(
+    const mk_bundle *a,
+    const mk_bundle *b,
+    const char *node_weights,
+    mk_bundle_comparison *out
+);
+
 mk_status mki_bundle_score_views(
     const mk_system *system,
     mk_feature_view a,
@@ -334,11 +343,12 @@ mk_status mki_bundle_score_views(
     mk_bundle_comparison cmp;
     mk_status status = mk_bundle_from_view(system, a, &ba);
 
+    mk_bundle_comparison_init(&cmp);
     if (status == MK_OK) {
         status = mk_bundle_from_view(system, b, &bb);
     }
     if (status == MK_OK) {
-        status = mk_bundle_compare(ba, bb, node_weights, &cmp);
+        status = mk_bundle_compare_weights(ba, bb, node_weights, &cmp);
     }
     if (status == MK_OK) {
         *out = cmp.distance;
@@ -1251,7 +1261,9 @@ static bool mk_extreme(
     return true;
 }
 
-mk_status mk_bundle_compare(
+/* mk_bundle_compare under a weight preset, into an `out` whose struct_size the
+ * caller has checked. */
+static mk_status mk_bundle_compare_weights(
     const mk_bundle *a,
     const mk_bundle *b,
     const char *node_weights,
@@ -1270,13 +1282,7 @@ mk_status mk_bundle_compare(
     size_t i;
     mk_status status;
 
-    if (a == NULL || b == NULL || out == NULL) {
-        return MK_ERR_INVALID_ARGUMENT;
-    }
-    if (a->system != b->system) {
-        return MK_ERR_INVALID_ARGUMENT;
-    }
-    memset(out, 0, sizeof(*out));
+    MKI_STRUCT_CLEAR(out);
     status = mki_resolve_weight_preset(node_weights, &preset);
     if (status != MK_OK) {
         return status;
@@ -1341,6 +1347,36 @@ mk_status mk_bundle_compare(
     return MK_OK;
 }
 
+mk_status mk_bundle_compare(
+    const mk_bundle *a,
+    const mk_bundle *b,
+    const mk_score_options *options,
+    mk_bundle_comparison *out
+)
+{
+    mki_score_params params;
+    mk_status status;
+
+    if (!MKI_STRUCT_OK(out)) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    MKI_STRUCT_CLEAR(out);
+    if (a == NULL || b == NULL || a->system != b->system) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    status = mki_score_params_from(options, &params);
+    if (status != MK_OK) {
+        return status;
+    }
+    /* A bundle has no missing-value policy of its own yet: its bounds range
+     * over the completions of what is unspecified. */
+    if (params.missing != MK_MISSING_DEFAULT || params.unknown != MK_MISSING_DEFAULT ||
+        params.inapplicable != MK_MISSING_DEFAULT) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    return mk_bundle_compare_weights(a, b, params.node_weights, out);
+}
+
 /* Compatibility */
 
 static bool mk_cells_intersect(const mk_column *col, const mk_cell *a, const mk_cell *b)
@@ -1403,6 +1439,20 @@ typedef struct mk_ranked {
     size_t index;
 } mk_ranked;
 
+/* Frees `count` segments (NULL entries allowed) and the array. Tolerates NULL. */
+static void mk_free_segments(mk_segment **segments, size_t count)
+{
+    size_t i;
+
+    if (segments == NULL) {
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        mk_segment_free(segments[i]);
+    }
+    free(segments);
+}
+
 static int mk_ranked_cmp(const void *x, const void *y)
 {
     const mk_ranked *a = (const mk_ranked *)x;
@@ -1416,31 +1466,46 @@ static int mk_ranked_cmp(const void *x, const void *y)
     return a->index < b->index ? -1 : (a->index > b->index ? 1 : 0);
 }
 
-/* Every anchor must be a segment the system can score: checked once, so an
- * unknown anchor fails even when no row is compatible. */
-static mk_status mk_check_anchors(const mk_system *system, const char *const *anchors, size_t count)
+/* Every anchor resolved once, so that an unknown anchor fails even when no row
+ * is compatible, and so that ranking scores each row against handles rather
+ * than resolving the anchors again for every row. On MK_OK the caller frees
+ * the `count` segments of *out and the array. */
+static mk_status mk_resolve_anchors(
+    const mk_system *system,
+    const char *const *anchors,
+    size_t count,
+    mk_segment ***out
+)
 {
+    mk_segment **segments;
     size_t i;
-    double d;
-    mk_status status;
+    mk_status status = MK_OK;
 
-    if (count > 0 && anchors == NULL) {
+    *out = NULL;
+    if (count == 0) {
+        return MK_OK;
+    }
+    if (anchors == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
-    for (i = 0; i < count; i++) {
-        if (anchors[i] == NULL) {
-            return MK_ERR_INVALID_ARGUMENT;
-        }
-        status = mk_system_segment_distance(system, anchors[i], anchors[i], &d);
-        if (status != MK_OK) {
-            return status;
-        }
+    segments = (mk_segment **)calloc(count, sizeof(*segments));
+    if (segments == NULL) {
+        return MK_ERR_OOM;
     }
+    for (i = 0; status == MK_OK && i < count; i++) {
+        status = anchors[i] == NULL ? MK_ERR_INVALID_ARGUMENT
+                                    : mk_segment_new(system, anchors[i], &segments[i]);
+    }
+    if (status != MK_OK) {
+        mk_free_segments(segments, count);
+        return status;
+    }
+    *out = segments;
     return MK_OK;
 }
 
 /* The inventory rows compatible with `bundle`, ranked by mean dissimilarity
- * to `anchors` (plain segment distance, default weights) and then by
+ * to `anchors` (plain segment distance, default options) and then by
  * inventory order. */
 static mk_status mk_compatible_rows(
     const mk_bundle *bundle,
@@ -1451,6 +1516,7 @@ static mk_status mk_compatible_rows(
 {
     const mki_builtin_system *builtin = bundle->system->builtin;
     const char *scratch[MKI_MAX_ENTRY_FEATURES];
+    mk_segment **anchor_segments = NULL;
     mk_ranked *ranked = NULL;
     const char **names = NULL;
     mk_bundle *row = NULL;
@@ -1459,7 +1525,7 @@ static mk_status mk_compatible_rows(
     size_t k;
     mk_status status;
 
-    status = mk_check_anchors(bundle->system, anchors, anchor_count);
+    status = mk_resolve_anchors(bundle->system, anchors, anchor_count, &anchor_segments);
     if (status != MK_OK) {
         return status;
     }
@@ -1472,6 +1538,7 @@ static mk_status mk_compatible_rows(
     for (i = 0; status == MK_OK && i < builtin->entry_count; i++) {
         mki_entry_view entry;
         mk_feature_view view;
+        mk_segment *candidate = NULL;
         double sum = 0.0;
 
         mki_inventory_row(builtin, i, scratch, &entry);
@@ -1486,12 +1553,16 @@ static mk_status mk_compatible_rows(
         if (!mk_bundles_intersect(bundle, row)) {
             continue;
         }
+        if (anchor_count > 0) {
+            status = mk_segment_new(bundle->system, entry.grapheme, &candidate);
+        }
         for (k = 0; status == MK_OK && k < anchor_count; k++) {
             double d = 0.0;
 
-            status = mk_system_segment_distance(bundle->system, anchors[k], entry.grapheme, &d);
+            status = mk_segment_distance(anchor_segments[k], candidate, NULL, &d);
             sum += d;
         }
+        mk_segment_free(candidate);
         ranked[n].grapheme = entry.grapheme;
         /* Rounded to 12 decimals, so that means equal but for the order of
          * their sums' rounding tie, and inventory order decides. */
@@ -1508,6 +1579,7 @@ static mk_status mk_compatible_rows(
         }
         status = mki_string_list_from_borrowed(names, n, out);
     }
+    mk_free_segments(anchor_segments, anchor_count);
     mk_bundle_free(row);
     free(ranked);
     free(names);

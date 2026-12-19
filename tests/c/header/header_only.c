@@ -26,5 +26,11 @@ int main(void)
     (void)list;
     (void)view;
     (void)mk_status_string(status);
-    return 0;
+    {
+        /* The _init functions are defined in the header itself. */
+        mk_segment_comparison comparison;
+
+        mk_segment_comparison_init(&comparison);
+        return comparison.struct_size == sizeof(comparison) && comparison.distance == 0.0 ? 0 : 1;
+    }
 }

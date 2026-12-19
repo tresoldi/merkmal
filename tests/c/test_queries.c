@@ -75,7 +75,7 @@ static void check_ranked(
         check(mk_bundle_compatible(bundle, g, &ok) == MK_OK && ok, label);
         for (k = 0; k < anchor_count; k++) {
             double d = 0.0;
-            check(mk_system_segment_distance(system, anchors[k], g, &d) == MK_OK, label);
+            check(mk_system_segment_distance(system, anchors[k], g, NULL, &d) == MK_OK, label);
             mean += d;
         }
         if (anchor_count > 0) {

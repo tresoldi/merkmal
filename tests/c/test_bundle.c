@@ -4,6 +4,7 @@
  * pins the contract a C consumer sees, and walks every inventory row for
  * compatibility under widening and for scores and bounds within [0, 1]. */
 #include "merkmal.h"
+#include "score_helpers.h"
 #include "profile.h"
 
 #include <math.h>
@@ -30,11 +31,12 @@ static void check_grapheme_parity(const mk_system *system, const char *a, const 
     double coverage = -1.0;
     char label[96];
 
+    mk_bundle_comparison_init(&cmp);
     snprintf(label, sizeof(label), "parity %s/%s", a, b);
     check(mk_bundle_from_grapheme(system, a, &ba) == MK_OK, label);
     check(mk_bundle_from_grapheme(system, b, &bb) == MK_OK, label);
     check(mk_bundle_compare(ba, bb, NULL, &cmp) == MK_OK, label);
-    check(mk_system_segment_distance_ex(system, a, b, NULL, &expected, &coverage, NULL) == MK_OK, label);
+    check(test_distance_ex(system, a, b, NULL, &expected, &coverage, NULL) == MK_OK, label);
     check(fabs(cmp.distance - expected) < 1e-12, label);
     check(fabs(cmp.coverage - coverage) < 1e-12, label);
     check(cmp.minimum == cmp.distance && cmp.maximum == cmp.distance, label);
@@ -138,6 +140,7 @@ static void check_scores_in_unit_interval(const mk_system *system, const char *n
         mk_bundle *a = random_bundle(system, rows, k % 50 == 0);
         mk_bundle *b = random_bundle(system, rows, k % 75 == 0);
         mk_bundle_comparison cmp;
+        mk_bundle_comparison_init(&cmp);
 
         snprintf(label, sizeof(label), "%s: scores in [0, 1] (%d)", name, k);
         check(a != NULL && b != NULL && mk_bundle_compare(a, b, NULL, &cmp) == MK_OK, label);
@@ -166,6 +169,7 @@ int main(void)
     char *cell = NULL;
     bool ok = false;
 
+    mk_bundle_comparison_init(&cmp);
     check(mk_registry_new_builtin(&registry) == MK_OK, "registry");
     check(mk_registry_get_system(registry, "descriptive", &descriptive) == MK_OK, "descriptive");
     check(mk_registry_get_system(registry, "distinctive", &distinctive) == MK_OK, "distinctive");
@@ -218,7 +222,7 @@ int main(void)
     check(mk_bundle_set(h, "voice", "maybe") == MK_ERR_PARSE, "bad cell");
     check(mk_bundle_set(h, "vowel_height", "open..close") == MK_ERR_PARSE, "reversed range");
     check(mk_bundle_from_grapheme(descriptive, "ai", &empty) == MK_ERR_UNSUPPORTED_MODEL, "cluster refused");
-    check(mk_bundle_compare(h, round_trip, "no-such-preset", &cmp) == MK_ERR_INVALID_ARGUMENT, "bad preset");
+    check(mk_bundle_compare(h, round_trip, test_weights("no-such-preset"), &cmp) == MK_ERR_INVALID_ARGUMENT, "bad preset");
 
     /* A new bundle knows nothing: every cell is `*`. */
     check(mk_bundle_new(distinctive, &empty) == MK_OK, "new");

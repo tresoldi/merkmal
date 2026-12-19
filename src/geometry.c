@@ -1,5 +1,6 @@
 #include "geometry.h"
 
+#include "abi.h"
 #include "basis.h"
 #include "string_list.h"
 #include "strings.h"
@@ -432,7 +433,7 @@ static bool mk_one_sided_share(mk_missing_policy policy, double system_share, do
     case MK_MISSING_FULL:
         *share = 1.0;
         return true;
-    case MK_MISSING_SYSTEM:
+    case MK_MISSING_DEFAULT:
     default:
         if (system_share <= 0.0) {
             return false;
@@ -443,27 +444,38 @@ static bool mk_one_sided_share(mk_missing_policy policy, double system_share, do
 }
 
 /* The missing-value policy that governs a one-sided dimension whose absent
- * side is a cell of the kind `cell` governs. */
-static mk_missing_policy mk_cell_effective(mk_missing_policy missing, mk_cell_policy cell)
+ * side is a cell of the kind `cell` governs: `cell` itself, or `missing` when
+ * `cell` is the default. */
+static mk_missing_policy mk_cell_effective(mk_missing_policy missing, mk_missing_policy cell)
 {
-    switch (cell) {
-    case MK_CELL_SKIP:
-        return MK_MISSING_JOINT;
-    case MK_CELL_HALF:
-        return MK_MISSING_HALF;
-    case MK_CELL_FULL:
-        return MK_MISSING_FULL;
-    case MK_CELL_DEFAULT:
-    default:
-        return missing;
-    }
+    return cell == MK_MISSING_DEFAULT ? missing : cell;
 }
 
 bool mki_score_params_valid(const mki_score_params *params)
 {
-    return params->missing >= MK_MISSING_SYSTEM && params->missing <= MK_MISSING_FULL &&
-        params->unknown >= MK_CELL_DEFAULT && params->unknown <= MK_CELL_FULL &&
-        params->inapplicable >= MK_CELL_DEFAULT && params->inapplicable <= MK_CELL_FULL;
+    return params->missing >= MK_MISSING_DEFAULT && params->missing <= MK_MISSING_FULL &&
+        params->unknown >= MK_MISSING_DEFAULT && params->unknown <= MK_MISSING_FULL &&
+        params->inapplicable >= MK_MISSING_DEFAULT && params->inapplicable <= MK_MISSING_FULL;
+}
+
+mk_status mki_score_params_from(const mk_score_options *options, mki_score_params *out)
+{
+    mki_score_params params = MKI_SCORE_DEFAULTS;
+
+    if (options != NULL) {
+        if (!MKI_STRUCT_OK(options)) {
+            return MK_ERR_INVALID_ARGUMENT;
+        }
+        params.node_weights = options->node_weights;
+        params.missing = options->missing;
+        params.unknown = options->unknown;
+        params.inapplicable = options->inapplicable;
+    }
+    if (!mki_weight_preset_valid(params.node_weights) || !mki_score_params_valid(&params)) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *out = params;
+    return MK_OK;
 }
 
 /* Running totals of one scorer call: the ratio's two terms and the dimension
@@ -890,7 +902,7 @@ static mk_status mk_score_valued(
          * the other has no comparable value. */
         {
             char absent = mki_view_valued_state(a_set ? b : a, system->geometry_map[i].feature);
-            mk_cell_policy cell = absent == '0' ? params->inapplicable : params->unknown;
+            mk_missing_policy cell = absent == '0' ? params->inapplicable : params->unknown;
 
             if (!mk_one_sided_share(mk_cell_effective(params->missing, cell), 0.0, &share)) {
                 continue;
@@ -945,11 +957,13 @@ const char *mki_scorer_name(mki_scorer scorer)
 mk_status mk_sound_distance(
     mk_feature_view a,
     mk_feature_view b,
-    const char *node_weights,
+    const mk_score_options *options,
     double *out
 )
 {
+    mki_score_params params;
     size_t i;
+    mk_status status;
 
     if (out == NULL ||
         (a.count > 0 && a.features == NULL) ||
@@ -957,6 +971,10 @@ mk_status mk_sound_distance(
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = 0.0;
+    status = mki_score_params_from(options, &params);
+    if (status != MK_OK) {
+        return status;
+    }
     for (i = 0; i < a.count; i++) {
         if (!mki_geometry_knows_feature(a.features[i])) {
             return MK_ERR_UNKNOWN_FEATURE;
@@ -969,12 +987,7 @@ mk_status mk_sound_distance(
     }
     /* No system means the leaf scorer (mki_scorer_kind_of(NULL)); calling it
      * directly keeps the call visibly non-NULL. */
-    {
-        mki_score_params params = MKI_SCORE_DEFAULTS;
-
-        params.node_weights = node_weights;
-        return mk_score_leaf(NULL, a, b, &params, out, NULL, NULL);
-    }
+    return mk_score_leaf(NULL, a, b, &params, out, NULL, NULL);
 }
 
 mk_status mki_resolve_weight_preset(const char *name, const mki_node_weight_preset **out)

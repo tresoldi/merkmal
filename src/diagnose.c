@@ -21,6 +21,7 @@
 
 #include "diagnose.h"
 
+#include "abi.h"
 #include "basis.h"
 #include "classes.h"
 #include "normalize.h"
@@ -50,10 +51,13 @@ mk_status mk_system_diagnose(
     size_t cut;
     size_t best = 0;
 
-    if (system == NULL || utf8_grapheme == NULL || out == NULL) {
+    if (!MKI_STRUCT_OK(out)) {
         return MK_ERR_INVALID_ARGUMENT;
     }
-    memset(out, 0, sizeof(*out));
+    MKI_STRUCT_CLEAR(out);
+    if (system == NULL || utf8_grapheme == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
     out->status = MK_OK;
 
     status = mki_resolve(system, utf8_grapheme, &entry);
@@ -136,7 +140,9 @@ void mk_reading_clear(mk_reading *reading)
     }
     mk_string_free(reading->read_as);
     mk_string_list_free(reading->steps);
-    memset(reading, 0, sizeof(*reading));
+    reading->read_as = NULL;
+    reading->steps = NULL;
+    MKI_STRUCT_CLEAR(reading);
 }
 
 typedef struct mk_step_log {
@@ -354,7 +360,7 @@ static bool mk_is_tone_or_stress(unsigned int cp)
  * token of its own, but not a letter. */
 static mk_status mk_letters(const char *utf8, mk_string_list **parts, size_t *n)
 {
-    mk_status status = mk_segment_ipa(utf8, parts);
+    mk_status status = mk_tokenize_ipa(utf8, parts);
     size_t i;
 
     *n = 0;
@@ -467,10 +473,11 @@ mk_status mk_system_reading(
     mk_status status;
     mk_status resolved;
 
-    if (out != NULL) {
-        memset(out, 0, sizeof(*out));
+    if (!MKI_STRUCT_OK(out)) {
+        return MK_ERR_INVALID_ARGUMENT;
     }
-    if (system == NULL || system->builtin == NULL || utf8_grapheme == NULL || out == NULL) {
+    MKI_STRUCT_CLEAR(out);
+    if (system == NULL || system->builtin == NULL || utf8_grapheme == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     out->path = mki_resolution_path_name(MKI_RESOLVED_NONE);
@@ -525,7 +532,7 @@ mk_status mk_system_reading(
     if (status != MK_OK) {
         mk_log_free(&log);
         mk_string_free(read_as);
-        memset(out, 0, sizeof(*out));
+        MKI_STRUCT_CLEAR(out);
         return status;
     }
     out->kinds = log.kinds;

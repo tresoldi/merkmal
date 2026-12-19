@@ -518,9 +518,18 @@ static PyObject *py_distance_with_coverage(PyObject *self, PyObject *args, PyObj
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_segment_distance_ex(
-        system, a, b, node_weights, &score, &coverage, &why
-    );
+    {
+        mk_score_options options;
+        mk_segment_comparison c;
+
+        mk_score_options_init(&options);
+        mk_segment_comparison_init(&c);
+        options.node_weights = node_weights;
+        status = mk_system_segment_compare(system, a, b, &options, &c);
+        score = c.distance;
+        coverage = c.coverage;
+        why = c.why;
+    }
     if (status != MK_OK) {
         status_error(status, "distance_with_coverage");
         goto done;
@@ -597,6 +606,7 @@ static PyObject *py_diagnose(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *result = NULL;
     mk_status status;
 
+    mk_diagnosis_init(&diagnosis);
     (void)self;
 
     if (!PyArg_ParseTupleAndKeywords(
@@ -659,8 +669,8 @@ static PyObject *py_reading(PyObject *self, PyObject *args, PyObject *kwargs)
     mk_status status;
     size_t i;
 
+    mk_reading_init(&reading);
     (void)self;
-    memset(&reading, 0, sizeof(reading));
     if (!PyArg_ParseTupleAndKeywords(
             args, kwargs, "O|OO:reading", keywords, &grapheme_obj, &system_obj, &registry_obj
         )) {
@@ -901,11 +911,15 @@ static int py_missing_policy(py_utf8_args *bag, PyObject *obj, const char *where
 {
     const char *label = NULL;
 
-    *out = MK_MISSING_SYSTEM;
+    *out = MK_MISSING_DEFAULT;
     if (py_utf8_take_optional(bag, obj, "missing", &label) < 0) {
         return -1;
     }
-    if (label != NULL && mk_missing_policy_from_string(label, out) != MK_OK) {
+    /* The C labels and these differ in two spellings: `missing` names the
+     * default "system", and has no "skip" or "default". */
+    if (label != NULL &&
+        (strcmp(label, "skip") == 0 || strcmp(label, "default") == 0 ||
+         mk_missing_policy_from_string(label, out) != MK_OK)) {
         PyErr_Format(
             PyExc_ValueError,
             "%s: unknown missing-value policy '%s' (system, joint, half, full)",
@@ -918,16 +932,20 @@ static int py_missing_policy(py_utf8_args *bag, PyObject *obj, const char *where
 
 /* A cell policy by name; None follows `missing`. */
 static int py_cell_policy(
-    py_utf8_args *bag, PyObject *obj, const char *name, const char *where, mk_cell_policy *out
+    py_utf8_args *bag, PyObject *obj, const char *name, const char *where, mk_missing_policy *out
 )
 {
     const char *label = NULL;
 
-    *out = MK_CELL_DEFAULT;
+    *out = MK_MISSING_DEFAULT;
     if (py_utf8_take_optional(bag, obj, name, &label) < 0) {
         return -1;
     }
-    if (label != NULL && (mk_cell_policy_from_string(label, out) != MK_OK || *out == MK_CELL_DEFAULT)) {
+    /* "skip", "half" or "full": the refinements spell joint "skip", and
+     * following `missing` is leaving the argument out. */
+    if (label != NULL &&
+        (strcmp(label, "joint") == 0 || mk_missing_policy_from_string(label, out) != MK_OK ||
+         *out == MK_MISSING_DEFAULT)) {
         PyErr_Format(
             PyExc_ValueError, "%s: invalid %s policy '%s' (skip, half, full)", where, name, label
         );
@@ -953,14 +971,16 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
     const char *a = NULL;
     const char *b = NULL;
     const char *system_name = mk_default_system();
-    mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
-    mk_comparison_detail d;
+    mk_score_options options;
+    mk_segment_comparison d;
     mk_registry *registry;
     const mk_system *system;
     PyObject *result = NULL;
     mk_status status;
 
     (void)self;
+    mk_score_options_init(&options);
+    mk_segment_comparison_init(&d);
     if (!PyArg_ParseTupleAndKeywords(
             args, kwargs, "OO|OOOOOO:compare", keywords,
             &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
@@ -985,8 +1005,10 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_segment_compare(system, a, b, &options, &d);
-    if (status != MK_OK) {
+    Py_BEGIN_ALLOW_THREADS
+        status = mk_system_segment_compare(system, a, b, &options, &d);
+    Py_END_ALLOW_THREADS if (status != MK_OK)
+    {
         status_error(status, "compare");
         goto done;
     }
@@ -1076,7 +1098,7 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *system_name = mk_default_system();
     const char *segment = NULL;
-    mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
+    mk_score_options options;
     mk_registry *registry;
     const mk_system *system;
     mk_candidates *a = NULL;
@@ -1088,6 +1110,8 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
     mk_status status;
 
     (void)self;
+    mk_score_options_init(&options);
+    mk_candidate_comparison_init(&c);
     if (!PyArg_ParseTupleAndKeywords(
             args, kwargs, "O|OOOOOOO:candidates_compare", keywords,
             &cand_obj, &other_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
@@ -1126,8 +1150,10 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
         goto done;
     }
     if (segment != NULL) {
-        status = mk_candidates_compare_segment(a, segment, &options, &c);
-        list_b = Py_None;
+        Py_BEGIN_ALLOW_THREADS
+            status = mk_candidates_compare_segment(a, segment, &options, &c);
+        Py_END_ALLOW_THREADS
+            list_b = Py_None;
         Py_INCREF(list_b);
     } else {
         b = py_candidates_new(system, other_obj, "other");
@@ -1138,7 +1164,9 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
         if (list_b == NULL) {
             goto done;
         }
-        status = mk_candidates_compare(a, b, &options, &c);
+        Py_BEGIN_ALLOW_THREADS
+            status = mk_candidates_compare(a, b, &options, &c);
+        Py_END_ALLOW_THREADS
     }
     if (status != MK_OK) {
         status_error(status, "candidates");
@@ -1271,6 +1299,7 @@ static PyObject *py_natural_classes(PyObject *self, PyObject *args, PyObject *kw
             mk_natural_class_similarity sim;
             PyObject *t;
 
+            mk_natural_class_similarity_init(&sim);
             status = mk_natural_classes_similarity(nc, mk_natural_classes_segment(nc, i), mk_natural_classes_segment(nc, j), &sim);
             if (status != MK_OK) {
                 status_error(status, "natural_classes");
@@ -1307,9 +1336,9 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *missing_obj = Py_None;
     PyObject *unknown_obj = Py_None;
     PyObject *inapplicable_obj = Py_None;
-    mk_missing_policy missing = MK_MISSING_SYSTEM;
-    mk_cell_policy unknown = MK_CELL_DEFAULT;
-    mk_cell_policy inapplicable = MK_CELL_DEFAULT;
+    mk_missing_policy missing = MK_MISSING_DEFAULT;
+    mk_missing_policy unknown = MK_MISSING_DEFAULT;
+    mk_missing_policy inapplicable = MK_MISSING_DEFAULT;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
@@ -1347,18 +1376,15 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    if (missing == MK_MISSING_SYSTEM && unknown == MK_CELL_DEFAULT && inapplicable == MK_CELL_DEFAULT) {
-        status = mk_system_segment_distance_with_weights(system, a, b, node_weights, &distance);
-    } else {
+    {
         mk_score_options options;
-        mk_comparison_detail detail;
 
+        mk_score_options_init(&options);
         options.node_weights = node_weights;
         options.missing = missing;
         options.unknown = unknown;
         options.inapplicable = inapplicable;
-        status = mk_system_segment_compare(system, a, b, &options, &detail);
-        distance = detail.distance;
+        status = mk_system_segment_distance(system, a, b, &options, &distance);
     }
     if (status != MK_OK) {
         status_error(status, "distance");
@@ -1448,7 +1474,11 @@ static PyObject *py_sound_distance(PyObject *self, PyObject *args, PyObject *kwa
         a_view.count = (size_t)a.count;
         b_view.features = b.items;
         b_view.count = (size_t)b.count;
-        status = mk_sound_distance(a_view, b_view, node_weights, &distance);
+        mk_score_options options;
+
+        mk_score_options_init(&options);
+        options.node_weights = node_weights;
+        status = mk_sound_distance(a_view, b_view, &options, &distance);
     }
     if (status != MK_OK) {
         status_error(status, "sound_distance");
@@ -1523,7 +1553,7 @@ done:
     return result;
 }
 
-/* mk_segment_ipa and mk_segment_ipa_merged have the same shape, so one body
+/* mk_tokenize_ipa and mk_tokenize_ipa_merged have the same shape, so one body
  * serves both; which one runs is the caller's choice. */
 static PyObject *py_segment_with(
     PyObject *args,
@@ -1560,13 +1590,13 @@ done:
 static PyObject *py_segment_ipa(PyObject *self, PyObject *args)
 {
     (void)self;
-    return py_segment_with(args, mk_segment_ipa, "segment_ipa");
+    return py_segment_with(args, mk_tokenize_ipa, "segment_ipa");
 }
 
 static PyObject *py_segment_ipa_merged(PyObject *self, PyObject *args)
 {
     (void)self;
-    return py_segment_with(args, mk_segment_ipa_merged, "segment_ipa_merged");
+    return py_segment_with(args, mk_tokenize_ipa_merged, "segment_ipa_merged");
 }
 
 static PyObject *py_system_segment_ipa(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -1604,7 +1634,7 @@ static PyObject *py_system_segment_ipa(PyObject *self, PyObject *args, PyObject 
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_segment_ipa(system, ipa, &segments);
+    status = mk_system_tokenize_ipa(system, ipa, &segments);
     if (status != MK_OK) {
         status_error(status, "system_segment_ipa");
         goto done;
@@ -1740,7 +1770,7 @@ static PyObject *py_add_model_text(PyObject *self, PyObject *args, PyObject *kwa
         goto done;
     }
     const char *registered_name = NULL;
-    status = mk_registry_add_model_text_named(
+    status = mk_registry_add_model_text(
         registry, text, strlen(text), &registered_name, &diagnostic
     );
     if (status != MK_OK) {
@@ -1939,10 +1969,13 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
     mk_bundle *a = NULL;
     mk_bundle *b = NULL;
     mk_bundle_comparison cmp;
+    mk_score_options options;
     PyObject *result = NULL;
     mk_status status;
 
     (void)self;
+    mk_bundle_comparison_init(&cmp);
+    mk_score_options_init(&options);
     if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|OOO:bundle_compare", keywords, &a_obj, &b_obj, &system_obj, &registry_obj, &weights_obj)) {
         return NULL;
     }
@@ -1960,7 +1993,8 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
         status = mk_bundle_from_text(system, b_text, &b);
     }
     if (status == MK_OK) {
-        status = mk_bundle_compare(a, b, weights, &cmp);
+        options.node_weights = weights;
+        status = mk_bundle_compare(a, b, &options, &cmp);
     }
     if (status != MK_OK) {
         status_error(status, "bundle_compare");

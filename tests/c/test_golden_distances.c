@@ -60,7 +60,7 @@ static int check_file(
         }
 
         expected = strtod(expected_text, NULL);
-        status = mk_system_segment_distance(system, a, b, &actual);
+        status = mk_system_segment_distance(system, a, b, NULL, &actual);
         if (status != MK_OK) {
             fprintf(stderr, "%s:%d: %s/%s returned status %d\n", relative_path, line_no, a, b, status);
             failed = 1;

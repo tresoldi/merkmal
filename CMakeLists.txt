@@ -59,6 +59,7 @@ if(MERKMAL_REQUIRE_UTF8PROC AND NOT UTF8PROC_FOUND)
 endif()
 
 set(MERKMAL_SOURCES
+    src/abi.c
     src/array.c
     src/basis.c
     src/bundle.c
@@ -76,6 +77,7 @@ set(MERKMAL_SOURCES
     src/normalize.c
     src/registry.c
     src/resolver.c
+    src/segment.c
     src/status.c
     src/string_list.c
     src/strings.c
