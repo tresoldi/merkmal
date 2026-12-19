@@ -1,4 +1,5 @@
 #include "merkmal.h"
+#include "score_helpers.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -12,6 +13,12 @@ static int expect_status(mk_status actual, mk_status expected, const char *label
         return 1;
     }
     return 0;
+}
+
+/* mk_registry_add_model_text for a C string, with an optional diagnostic. */
+static mk_status test_add_model(mk_registry *registry, const char *text, char **diagnostic)
+{
+    return mk_registry_add_model_text(registry, text, strlen(text), NULL, diagnostic);
 }
 
 static int expect_string(const char *actual, const char *expected, const char *label)
@@ -66,6 +73,220 @@ static int expect_list_item(
         return 1;
     }
     return expect_string(mk_string_list_get(list, index), expected, label);
+}
+
+/* Resolved segments score as their graphemes do, and the distance matrices
+ * are the pairwise distances. `phoible` may be NULL (the cc-by profile). */
+static int test_segments_and_matrices(const mk_system *descriptive, const mk_system *phoible)
+{
+    static const char *const graphemes[] = {"p", "b", "ai", "tʃʰ", "a³³", "ʧ", "aa", "ŋ̊"};
+    enum { N = sizeof(graphemes) / sizeof(graphemes[0]) };
+    mk_segment *segments[N];
+    double matrix[N * N];
+    double coverage[N * N];
+    double rect[2 * N];
+    mk_score_options options;
+    mk_segment *bad = (mk_segment *)&options;
+    size_t failed_index = 99;
+    size_t i;
+    size_t j;
+    int failed = 0;
+
+    mk_score_options_init(&options);
+    options.missing = MK_MISSING_HALF;
+    for (i = 0; i < N; i++) {
+        segments[i] = NULL;
+        failed |= expect_status(mk_segment_new(descriptive, graphemes[i], &segments[i]), MK_OK, "segment new");
+    }
+    if (failed) {
+        return failed;
+    }
+    failed |= expect_status(mk_segment_new(descriptive, "@@@", &bad), MK_ERR_UNKNOWN_GRAPHEME, "segment unknown");
+    failed |= bad != NULL;
+    failed |= expect_status(mk_segment_new(descriptive, "<?>", &bad), MK_ERR_SOURCE_MARKER, "segment marker");
+    failed |= expect_status(mk_segment_new(NULL, "p", &bad), MK_ERR_INVALID_ARGUMENT, "segment null system");
+    failed |= expect_status(mk_segment_new(descriptive, NULL, &bad), MK_ERR_INVALID_ARGUMENT, "segment null grapheme");
+    failed |= expect_string(mk_segment_grapheme(segments[5]), "ʧ", "segment grapheme as written");
+    failed |= expect_string(mk_segment_normalized(segments[5]), "tʃ", "segment normalized");
+    failed |= mk_segment_system(segments[0]) != descriptive;
+    failed |= mk_segment_grapheme(NULL) != NULL || mk_segment_normalized(NULL) != NULL || mk_segment_system(NULL) != NULL;
+    {
+        mk_string_list *from_handle = NULL;
+        mk_string_list *from_string = NULL;
+
+        failed |= expect_status(mk_segment_features(segments[3], &from_handle), MK_OK, "segment features");
+        failed |= expect_status(mk_system_grapheme_features(descriptive, "tʃʰ", &from_string), MK_OK, "grapheme features");
+        failed |= mk_string_list_size(from_handle) != mk_string_list_size(from_string);
+        for (i = 0; i < mk_string_list_size(from_string); i++) {
+            failed |= !list_contains(from_handle, mk_string_list_get(from_string, i));
+        }
+        mk_string_list_free(from_handle);
+        mk_string_list_free(from_string);
+    }
+
+    /* Handles and strings agree, exactly, under the default options and
+     * under a policy. */
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            mk_segment_comparison by_handle;
+            mk_segment_comparison by_string;
+            double d_handle = -1.0;
+            double d_string = -2.0;
+
+            mk_segment_comparison_init(&by_handle);
+            mk_segment_comparison_init(&by_string);
+            failed |= expect_status(mk_segment_distance(segments[i], segments[j], &options, &d_handle), MK_OK, "segment distance");
+            failed |= expect_status(
+                mk_system_segment_distance(descriptive, graphemes[i], graphemes[j], &options, &d_string), MK_OK, "string distance"
+            );
+            failed |= expect_status(mk_segment_compare(segments[i], segments[j], NULL, &by_handle), MK_OK, "segment compare");
+            failed |= expect_status(
+                mk_system_segment_compare(descriptive, graphemes[i], graphemes[j], NULL, &by_string), MK_OK, "string compare"
+            );
+            if (d_handle != d_string || memcmp(&by_handle, &by_string, sizeof(by_handle)) != 0) {
+                fprintf(stderr, "handles and strings disagree on %s/%s\n", graphemes[i], graphemes[j]);
+                failed = 1;
+            }
+        }
+    }
+
+    /* The square matrix is every pairwise distance and coverage; the
+     * rectangular one the rows against the columns given. */
+    failed |= expect_status(
+        mk_system_distance_matrix(descriptive, graphemes, N, &options, matrix, coverage, &failed_index), MK_OK, "matrix"
+    );
+    failed |= expect_status(
+        mk_segment_distance_matrix((const mk_segment *const *)segments, 2, (const mk_segment *const *)segments, N, &options, rect, NULL),
+        MK_OK,
+        "rectangular matrix"
+    );
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            mk_segment_comparison c;
+            double d = -1.0;
+
+            mk_segment_comparison_init(&c);
+            mk_system_segment_distance(descriptive, graphemes[i], graphemes[j], &options, &d);
+            mk_system_segment_compare(descriptive, graphemes[i], graphemes[j], &options, &c);
+            if (matrix[i * N + j] != d || coverage[i * N + j] != c.coverage ||
+                (i < 2 && rect[i * N + j] != d)) {
+                fprintf(stderr, "matrix cell %s/%s disagrees with the pair\n", graphemes[i], graphemes[j]);
+                failed = 1;
+            }
+        }
+    }
+    {
+        const char *with_bad[3] = {"p", "@@@", "b"};
+
+        failed |= expect_status(
+            mk_system_distance_matrix(descriptive, with_bad, 3, NULL, matrix, NULL, &failed_index),
+            MK_ERR_UNKNOWN_GRAPHEME,
+            "matrix unknown grapheme"
+        );
+        failed |= failed_index != 1;
+    }
+    failed |= expect_status(mk_system_distance_matrix(descriptive, NULL, 0, NULL, NULL, NULL, NULL), MK_OK, "empty matrix");
+    failed |= expect_status(mk_system_distance_matrix(descriptive, graphemes, N, NULL, NULL, NULL, NULL), MK_ERR_INVALID_ARGUMENT, "matrix null out");
+    options.node_weights = "no-such-preset";
+    failed |= expect_status(mk_system_distance_matrix(descriptive, graphemes, N, &options, matrix, NULL, NULL), MK_ERR_INVALID_ARGUMENT, "matrix bad preset");
+    failed |= expect_status(mk_segment_distance(segments[0], segments[1], &options, &matrix[0]), MK_ERR_INVALID_ARGUMENT, "segment bad preset");
+
+    if (phoible != NULL) {
+        /* Segments of two systems are not compared; two tones of a valued
+         * system are refused as a pair and NaN in a matrix. */
+        const char *tones[3] = {"˥", "˩", "p"};
+        mk_segment *other = NULL;
+        double d = 0.0;
+        mk_segment_comparison c;
+
+        mk_segment_comparison_init(&c);
+        failed |= expect_status(mk_segment_new(phoible, "p", &other), MK_OK, "phoible segment");
+        failed |= expect_status(mk_segment_distance(segments[0], other, NULL, &d), MK_ERR_INVALID_ARGUMENT, "segments of two systems");
+        failed |= expect_status(mk_segment_compare(segments[0], other, NULL, &c), MK_ERR_INVALID_ARGUMENT, "compare two systems");
+        mk_segment_free(other);
+        failed |= expect_status(mk_system_segment_distance(phoible, "˥", "˩", NULL, &d), MK_ERR_UNSUPPORTED_MODEL, "valued tones");
+        failed |= expect_status(mk_system_distance_matrix(phoible, tones, 3, NULL, matrix, coverage, NULL), MK_OK, "tone matrix");
+        failed |= !(isnan(matrix[1]) && isnan(matrix[3]) && isnan(coverage[1]) && matrix[0] == 0.0 && matrix[2] == 1.0);
+    }
+    for (i = 0; i < N; i++) {
+        mk_segment_free(segments[i]);
+    }
+    mk_segment_free(NULL);
+    if (failed) {
+        fprintf(stderr, "segments and matrices: failed\n");
+    }
+    return failed;
+}
+
+/* Every caller-allocated struct refuses a struct_size of zero and is left
+ * untouched; prepared by its _init function it is accepted. */
+static int test_struct_sizes(const mk_system *descriptive)
+{
+    const char *vowels[3] = {"i", "u", "a"};
+    mk_diagnosis diagnosis;
+    mk_reading reading;
+    mk_bundle_comparison bundle_cmp;
+    mk_candidate_comparison candidate_cmp;
+    mk_natural_class_similarity similarity;
+    mk_bundle *bundle = NULL;
+    mk_candidates *candidates = NULL;
+    mk_natural_classes *classes = NULL;
+    int failed = 0;
+
+    memset(&diagnosis, 0, sizeof(diagnosis));
+    memset(&reading, 0, sizeof(reading));
+    memset(&bundle_cmp, 0, sizeof(bundle_cmp));
+    memset(&candidate_cmp, 0, sizeof(candidate_cmp));
+    memset(&similarity, 0, sizeof(similarity));
+    diagnosis.valid_prefix_bytes = 7;
+    if (mk_bundle_from_grapheme(descriptive, "p", &bundle) != MK_OK ||
+        mk_candidates_new(descriptive, vowels, 3, &candidates, NULL) != MK_OK ||
+        mk_natural_classes_new(descriptive, vowels, 3, &classes, NULL) != MK_OK) {
+        fprintf(stderr, "struct sizes: setup\n");
+        failed = 1;
+    } else {
+        failed |= expect_status(mk_system_diagnose(descriptive, "p", &diagnosis), MK_ERR_INVALID_ARGUMENT, "diagnosis size 0");
+        failed |= diagnosis.valid_prefix_bytes != 7;
+        failed |= expect_status(mk_system_reading(descriptive, "p", &reading), MK_ERR_INVALID_ARGUMENT, "reading size 0");
+        failed |= expect_status(mk_bundle_compare(bundle, bundle, NULL, &bundle_cmp), MK_ERR_INVALID_ARGUMENT, "bundle cmp size 0");
+        failed |= expect_status(mk_candidates_compare(candidates, candidates, NULL, &candidate_cmp), MK_ERR_INVALID_ARGUMENT, "candidate cmp size 0");
+        failed |= expect_status(mk_natural_classes_similarity(classes, "i", "u", &similarity), MK_ERR_INVALID_ARGUMENT, "similarity size 0");
+
+        mk_diagnosis_init(&diagnosis);
+        mk_reading_init(&reading);
+        mk_bundle_comparison_init(&bundle_cmp);
+        mk_candidate_comparison_init(&candidate_cmp);
+        mk_natural_class_similarity_init(&similarity);
+        failed |= expect_status(mk_system_diagnose(descriptive, "p", &diagnosis), MK_OK, "diagnosis");
+        failed |= expect_status(mk_system_reading(descriptive, "ʧ", &reading), MK_OK, "reading");
+        failed |= expect_string(reading.read_as, "tʃ", "reading read_as");
+        mk_reading_clear(&reading);
+        failed |= reading.struct_size != sizeof(reading) || reading.read_as != NULL;
+        /* Cleared, it is ready for another reading. */
+        failed |= expect_status(mk_system_reading(descriptive, "p", &reading), MK_OK, "reading reused");
+        mk_reading_clear(&reading);
+        failed |= expect_status(mk_bundle_compare(bundle, bundle, NULL, &bundle_cmp), MK_OK, "bundle cmp");
+        failed |= expect_status(mk_candidates_compare(candidates, candidates, NULL, &candidate_cmp), MK_OK, "candidate cmp");
+        failed |= candidate_cmp.pairs != 9 || candidate_cmp.minimum != 0.0;
+        failed |= expect_status(mk_natural_classes_similarity(classes, "i", "u", &similarity), MK_OK, "similarity");
+        {
+            mk_score_options options;
+
+            mk_score_options_init(&options);
+            options.missing = MK_MISSING_JOINT;
+            failed |= expect_status(mk_bundle_compare(bundle, bundle, &options, &bundle_cmp), MK_ERR_INVALID_ARGUMENT, "bundle policy");
+            options.missing = MK_MISSING_DEFAULT;
+            options.node_weights = "flat";
+            failed |= expect_status(mk_bundle_compare(bundle, bundle, &options, &bundle_cmp), MK_OK, "bundle weights");
+        }
+    }
+    mk_bundle_free(bundle);
+    mk_candidates_free(candidates);
+    mk_natural_classes_free(classes);
+    if (failed) {
+        fprintf(stderr, "struct sizes: failed\n");
+    }
+    return failed;
 }
 
 int main(void)
@@ -175,7 +396,7 @@ int main(void)
 
         failed |= expect_status(mk_registry_new_builtin(&named_reg), MK_OK, "named reg");
         failed |= expect_status(
-            mk_registry_add_model_text_named(
+            mk_registry_add_model_text(
                 named_reg, tiny_model, strlen(tiny_model), &added_name, NULL
             ),
             MK_OK,
@@ -737,7 +958,7 @@ int main(void)
     failed |= expect_segment(descriptive, "ý", 1, "is segment precomposed y acute");
 
     failed |= expect_status(
-        mk_system_segment_distance(descriptive, "p", "b", &distance),
+        mk_system_segment_distance(descriptive, "p", "b", NULL, &distance),
         MK_OK,
         "distance p b"
     );
@@ -747,13 +968,13 @@ int main(void)
     }
 
     failed |= expect_status(
-        mk_system_segment_distance(descriptive, "p", "not-ipa", &distance),
+        mk_system_segment_distance(descriptive, "p", "not-ipa", NULL, &distance),
         MK_ERR_UNKNOWN_GRAPHEME,
         "distance unknown"
     );
 
     failed |= expect_status(
-        mk_system_segment_distance(descriptive, "ai", "ai", &distance),
+        mk_system_segment_distance(descriptive, "ai", "ai", NULL, &distance),
         MK_OK,
         "distance ai ai"
     );
@@ -765,12 +986,12 @@ int main(void)
         double ai_a = 0.0;
         double ai_i = 0.0;
         failed |= expect_status(
-            mk_system_segment_distance(descriptive, "ai", "a", &ai_a),
+            mk_system_segment_distance(descriptive, "ai", "a", NULL, &ai_a),
             MK_OK,
             "distance ai a"
         );
         failed |= expect_status(
-            mk_system_segment_distance(descriptive, "ai", "i", &ai_i),
+            mk_system_segment_distance(descriptive, "ai", "i", NULL, &ai_i),
             MK_OK,
             "distance ai i"
         );
@@ -780,7 +1001,7 @@ int main(void)
         }
     }
     failed |= expect_status(
-        mk_system_segment_distance(descriptive, "ai", "au", &distance),
+        mk_system_segment_distance(descriptive, "ai", "au", NULL, &distance),
         MK_OK,
         "distance ai au"
     );
@@ -789,7 +1010,7 @@ int main(void)
         failed = 1;
     }
     failed |= expect_status(
-        mk_system_segment_distance(descriptive, "ai³³", "aːi³³", &distance),
+        mk_system_segment_distance(descriptive, "ai³³", "aːi³³", NULL, &distance),
         MK_OK,
         "distance tone clusters"
     );
@@ -808,7 +1029,7 @@ int main(void)
         for (i = 0; i < sizeof(presets) / sizeof(presets[0]); i++) {
             double value = -1.0;
             failed |= expect_status(
-                mk_system_segment_distance_with_weights(
+                test_distance_weights(
                     descriptive, "p", "b", presets[i], &value
                 ),
                 MK_OK,
@@ -822,14 +1043,14 @@ int main(void)
 
         /* ignore-tone zeroes the Tonal node, so two tones of one vowel collapse. */
         failed |= expect_status(
-            mk_system_segment_distance_with_weights(
+            test_distance_weights(
                 descriptive, "a¹¹", "a⁵⁵", NULL, &toned
             ),
             MK_OK,
             "distance a11 a55"
         );
         failed |= expect_status(
-            mk_system_segment_distance_with_weights(
+            test_distance_weights(
                 descriptive, "a¹¹", "a⁵⁵", "ignore-tone", &untoned
             ),
             MK_OK,
@@ -845,7 +1066,7 @@ int main(void)
          * values into a plausible number and reporting MK_OK. */
         distance = -1.0;
         failed |= expect_status(
-            mk_system_segment_distance_with_weights(
+            test_distance_weights(
                 descriptive, "p", "b", "no-such-preset", &distance
             ),
             MK_ERR_INVALID_ARGUMENT,
@@ -853,7 +1074,7 @@ int main(void)
         );
         distance = -1.0;
         failed |= expect_status(
-            mk_system_segment_distance_with_weights(
+            test_distance_weights(
                 descriptive, "ai", "au", "no-such-preset", &distance
             ),
             MK_ERR_INVALID_ARGUMENT,
@@ -862,7 +1083,7 @@ int main(void)
         distance = -1.0;
         if (phoible != NULL) {
             failed |= expect_status(
-                mk_system_segment_distance_with_weights(
+                test_distance_weights(
                     phoible, "p", "b", "no-such-preset", &distance
                 ),
                 MK_ERR_INVALID_ARGUMENT,
@@ -874,7 +1095,7 @@ int main(void)
     /* A valued system reaches the same seam. */
     if (phoible != NULL) {
         failed |= expect_status(
-            mk_system_segment_distance_with_weights(phoible, "p", "b", "flat", &distance),
+            test_distance_weights(phoible, "p", "b", "flat", &distance),
             MK_OK,
             "distance phoible p b flat"
         );
@@ -936,7 +1157,7 @@ int main(void)
 
     {
         mk_string_list *segments = NULL;
-        failed |= expect_status(mk_segment_ipa("tʰoŋ⁵⁵", &segments), MK_OK, "segment ipa");
+        failed |= expect_status(mk_tokenize_ipa("tʰoŋ⁵⁵", &segments), MK_OK, "segment ipa");
         if (mk_string_list_size(segments) != 4) {
             fprintf(stderr, "segment ipa: expected 4, got %zu\n", mk_string_list_size(segments));
             failed = 1;
@@ -948,7 +1169,7 @@ int main(void)
 
     {
         mk_string_list *segments = NULL;
-        failed |= expect_status(mk_segment_ipa("ⁿda", &segments), MK_OK, "segment prenasalized");
+        failed |= expect_status(mk_tokenize_ipa("ⁿda", &segments), MK_OK, "segment prenasalized");
         if (mk_string_list_size(segments) != 2) {
             fprintf(stderr, "segment prenasalized: expected 2, got %zu\n", mk_string_list_size(segments));
             failed = 1;
@@ -960,7 +1181,7 @@ int main(void)
 
     {
         mk_string_list *segments = NULL;
-        failed |= expect_status(mk_segment_ipa("n̥a", &segments), MK_OK, "segment combining");
+        failed |= expect_status(mk_tokenize_ipa("n̥a", &segments), MK_OK, "segment combining");
         if (mk_string_list_size(segments) != 2) {
             fprintf(stderr, "segment combining: expected 2, got %zu\n", mk_string_list_size(segments));
             failed = 1;
@@ -972,7 +1193,7 @@ int main(void)
 
     {
         mk_string_list *segments = NULL;
-        failed |= expect_status(mk_segment_ipa_merged("tʰo³¹pan¹³", &segments), MK_OK, "segment merged tones");
+        failed |= expect_status(mk_tokenize_ipa_merged("tʰo³¹pan¹³", &segments), MK_OK, "segment merged tones");
         if (mk_string_list_size(segments) != 5) {
             fprintf(stderr, "segment merged tones: expected 5, got %zu\n", mk_string_list_size(segments));
             failed = 1;
@@ -984,7 +1205,7 @@ int main(void)
 
     {
         mk_string_list *segments = NULL;
-        failed |= expect_status(mk_segment_ipa_merged("k+a⁰", &segments), MK_OK, "segment zero tone");
+        failed |= expect_status(mk_tokenize_ipa_merged("k+a⁰", &segments), MK_OK, "segment zero tone");
         /* The neutral tone is kept as a token of its own, not attached. */
         if (mk_string_list_size(segments) != 4) {
             fprintf(stderr, "segment zero tone: expected 4, got %zu\n", mk_string_list_size(segments));
@@ -1005,7 +1226,7 @@ int main(void)
         double letters = 0.0;
         double digits = 0.0;
 
-        failed |= expect_status(mk_segment_ipa_merged("ka˥ba˧", &segments), MK_OK, "segment tone letters");
+        failed |= expect_status(mk_tokenize_ipa_merged("ka˥ba˧", &segments), MK_OK, "segment tone letters");
         if (mk_string_list_size(segments) != 4) {
             fprintf(stderr, "segment tone letters: expected 4, got %zu\n", mk_string_list_size(segments));
             failed = 1;
@@ -1017,12 +1238,12 @@ int main(void)
         /* And the two notations must score the same, since they say the same
          * thing: level 1 against level 5. */
         failed |= expect_status(
-            mk_system_segment_distance(descriptive, "a˩", "a˥", &letters),
+            mk_system_segment_distance(descriptive, "a˩", "a˥", NULL, &letters),
             MK_OK,
             "distance tone letters"
         );
         failed |= expect_status(
-            mk_system_segment_distance(descriptive, "a¹¹", "a⁵⁵", &digits),
+            mk_system_segment_distance(descriptive, "a¹¹", "a⁵⁵", NULL, &digits),
             MK_OK,
             "distance tone digits"
         );
@@ -1069,7 +1290,7 @@ int main(void)
         /* The split is orthographic and does not read the run. Four digits are
          * not a contour this library accepts -- the recognizer rejects the
          * whole token -- but splitting it is a question about spelling, the
-         * same separation mk_segment_ipa keeps when it splits "tʃa" into three
+         * same separation mk_tokenize_ipa keeps when it splits "tʃa" into three
          * tokens that the descriptive system would have read as two. Asserted
          * so the documented split of responsibilities cannot drift into a
          * silent validation nobody asked this function for. */
@@ -1110,18 +1331,48 @@ int main(void)
             failed = 1;
         }
 
+        /* A leading run is the tone too: the resolver reads `˥˩a` as `a˥˩`. */
+        failed |= expect_status(mk_split_tone("˥˩a", &base, &tone), MK_OK, "split leading tone");
+        if (base == NULL || strcmp(base, "a") != 0 || tone == NULL || strcmp(tone, "˥˩") != 0) {
+            fprintf(stderr, "split leading tone: got base \"%s\" tone \"%s\"\n", base ? base : "(null)", tone ? tone : "(null)");
+            failed = 1;
+        }
+        mk_string_free(base);
+        mk_string_free(tone);
+        base = NULL;
+        tone = NULL;
+
+        /* Digits that are not one run at an edge are not the segment's tone,
+         * and the empty string is not a segment. Nothing is returned. */
+        {
+            static const char *const not_one_tone[] = {"a˥b", "a˥a", "˥a˩", "a¹b²"};
+            size_t k;
+
+            for (k = 0; k < sizeof(not_one_tone) / sizeof(not_one_tone[0]); k++) {
+                failed |= expect_status(
+                    mk_split_tone(not_one_tone[k], &base, &tone), MK_ERR_PARSE, not_one_tone[k]
+                );
+                if (base != NULL || tone != NULL) {
+                    fprintf(stderr, "split %s: expected no outputs on error\n", not_one_tone[k]);
+                    failed = 1;
+                }
+            }
+        }
+        failed |= expect_status(mk_split_tone("", &base, &tone), MK_ERR_UNKNOWN_GRAPHEME, "split empty");
+
         failed |= expect_status(mk_split_tone(NULL, &base, &tone), MK_ERR_INVALID_ARGUMENT, "split null");
     }
 
     failed |= expect_status(
-        mk_registry_add_model_text(
+        test_add_model(
             registry,
             "@model toy\n"
             "@type categorical\n"
             "@geometry merkmal-default\n"
             "feature consonant major\n"
             "grapheme X consonant voiceless bilabial stop\n"
-            "grapheme Y vowel open front unrounded\n"
+            "grapheme Y vowel open front unrounded\n",
+            NULL
         ),
         MK_OK,
         "add runtime model"
@@ -1189,18 +1440,19 @@ int main(void)
         char *why = NULL;
 
         failed |= expect_status(
-            mk_registry_add_model_text(
+            test_add_model(
                 registry,
                 "@model toy\n"
                 "@type categorical\n"
                 "@geometry merkmal-default\n"
-                "grapheme Z consonant voiced velar stop\n"
+                "grapheme Z consonant voiced velar stop\n",
+                NULL
             ),
             MK_ERR_DUPLICATE_SYSTEM,
             "duplicate runtime model name"
         );
         failed |= expect_status(
-            mk_registry_add_model_text_ex(
+            test_add_model(
                 registry,
                 "@model descriptive\n"
                 "@type categorical\n"
@@ -1248,7 +1500,7 @@ int main(void)
     }
     mk_string_list_free(features);
     features = NULL;
-    failed |= expect_status(mk_system_segment_distance(toy, "X", "Y", &distance), MK_OK, "distance runtime");
+    failed |= expect_status(mk_system_segment_distance(toy, "X", "Y", NULL, &distance), MK_OK, "distance runtime");
     if (!(distance > 0.0 && distance <= 1.0)) {
         fprintf(stderr, "distance runtime: expected positive finite value, got %.10f\n", distance);
         failed = 1;
@@ -1278,13 +1530,14 @@ int main(void)
         const mk_system *composed = NULL;
 
         failed |= expect_status(
-            mk_registry_add_model_text(
+            test_add_model(
                 registry,
                 "@model precomposed\n"
                 "@type categorical\n"
                 "@validation permissive\n"
                 "grapheme ã vowel open front unrounded nasalized\n"
-                "grapheme ʧ consonant voiceless post-alveolar affricate\n"
+                "grapheme ʧ consonant voiceless post-alveolar affricate\n",
+                NULL
             ),
             MK_OK,
             "add precomposed model"
@@ -1317,8 +1570,9 @@ int main(void)
         char *vfp_a = NULL;
         char *vfp_b = NULL;
 
+        mk_bundle_comparison_init(&bcmp);
         failed |= expect_status(
-            mk_registry_add_model_text(
+            test_add_model(
                 registry,
                 "@format_version 1\n"
                 "@model mini-valued\n"
@@ -1335,7 +1589,8 @@ int main(void)
                 "grapheme pʰ syllabic=- voice=- spreadGlottis=+ labial=+\n"
                 "grapheme tʰ syllabic=- voice=- spreadGlottis=+ labial=-\n"
                 "grapheme kʰ syllabic=- voice=- spreadGlottis=+ labial=0\n"
-                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n"
+                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n",
+                NULL
             ),
             MK_OK,
             "add runtime valued model"
@@ -1349,7 +1604,7 @@ int main(void)
         failed |= expect_string(vkind, "valued", "runtime valued kind name");
 
         failed |= expect_status(
-            mk_system_segment_distance_ex(vsys, "p", "b", NULL, &vscore, &vcov, &vwhy),
+            test_distance_ex(vsys, "p", "b", NULL, &vscore, &vcov, &vwhy),
             MK_OK,
             "runtime valued p vs b"
         );
@@ -1380,7 +1635,7 @@ int main(void)
 
         /* Changing a feature's geometry node changes the fingerprint. */
         failed |= expect_status(
-            mk_registry_add_model_text(
+            test_add_model(
                 registry,
                 "@model mini-valued-renoded\n"
                 "@type valued\n"
@@ -1395,7 +1650,8 @@ int main(void)
                 "grapheme pʰ syllabic=- voice=- spreadGlottis=+ labial=+\n"
                 "grapheme tʰ syllabic=- voice=- spreadGlottis=+ labial=-\n"
                 "grapheme kʰ syllabic=- voice=- spreadGlottis=+ labial=0\n"
-                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n"
+                "grapheme bʰ syllabic=- voice=+ spreadGlottis=+ labial=+\n",
+                NULL
             ),
             MK_OK,
             "add renoded valued model"
@@ -1423,7 +1679,7 @@ int main(void)
     }
 
     /* System-aware tokenization must agree with the system's own recognizer:
-     * mk_segment_ipa splits untied "tʃ" and "kp" that descriptive accepts. */
+     * mk_tokenize_ipa splits untied "tʃ" and "kp" that descriptive accepts. */
     {
         static const struct {
             const char *input;
@@ -1442,7 +1698,7 @@ int main(void)
             size_t t;
 
             failed |= expect_status(
-                mk_system_segment_ipa(descriptive, cases[c].input, &tokens),
+                mk_system_tokenize_ipa(descriptive, cases[c].input, &tokens),
                 MK_OK,
                 "system segment ipa"
             );
@@ -1508,7 +1764,7 @@ int main(void)
         mk_comparability why = MK_CMP_OK;
 
         failed |= expect_status(
-            mk_system_segment_distance_ex(descriptive, "a", "@@@", NULL, &score, &coverage, &why),
+            test_distance_ex(descriptive, "a", "@@@", NULL, &score, &coverage, &why),
             MK_ERR_UNKNOWN_GRAPHEME,
             "distance_ex unknown grapheme"
         );
@@ -1517,6 +1773,9 @@ int main(void)
             failed = 1;
         }
     }
+
+    failed |= test_segments_and_matrices(descriptive, phoible);
+    failed |= test_struct_sizes(descriptive);
 
     mk_registry_free(registry);
     return failed ? 1 : 0;

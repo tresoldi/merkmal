@@ -77,12 +77,12 @@ unscored annotations are intentional.
 
 ## Registering a model in each interface
 
-In **C**, pass the text to `mk_registry_add_model_text_ex` to obtain a line-level
-diagnostic on failure:
+In **C**, pass the text and its length to `mk_registry_add_model_text`, with a
+place for a line-level diagnostic on failure:
 
 ```c
 char *diag = NULL;
-mk_status st = mk_registry_add_model_text_ex(registry, model_text, &diag);
+mk_status st = mk_registry_add_model_text(registry, model_text, strlen(model_text), NULL, &diag);
 if (st != MK_OK) {
     fprintf(stderr, "%s: %s\n", mk_status_string(st), diag ? diag : "");
     mk_string_free(diag);
@@ -111,13 +111,13 @@ reg.add_model_text(
 reg.distance("p", "b", system="proto-abc")
 ```
 
-In **R**, create a registry with `mk_registry()`, register the text with
-`add_model()`, and pass `registry = reg` to any segment, distance, vector,
+In **R**, create a registry with `registry()`, register the text with
+`add_model_text()`, and pass `registry = reg` to any segment, distance, vector,
 abstract-segment or fingerprint function:
 
 ```r
-reg <- mk_registry()
-add_model(reg, model_text)
+reg <- registry()
+add_model_text(reg, model_text)
 distance("p", "b", system = "proto-abc", registry = reg)
 ```
 

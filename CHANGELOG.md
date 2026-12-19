@@ -6,6 +6,312 @@ before it must be recomputed. The behavior version, part of every semantic
 fingerprint, changes whenever results do. The reasons for each change are in
 the commit history and in [docs/](docs/README.md).
 
+## 1.0.0 (2026-12-19)
+
+The first stable release. From 1.0 the C API and ABI, and the Python and R
+interfaces, change incompatibly only in a new major version, and a release
+that changes any result says so with a new behavior version
+([docs/development/release-policy.md](docs/development/release-policy.md),
+Stability). Getting there, the C API is consolidated (one comparison entry
+point, sized structs, resolved segments and distance matrices), the feature
+queries moved into the C core, and the Python and R interfaces share one
+vocabulary and one set of names, checked against one record of results
+(`tests/golden/bindings.tsv`). Every change of interface is listed below with
+its replacement.
+
+Behavior version 10. What changes in results: the bounds and compatibility of
+abstract segments (a privative column is `+` or `0`, so every bound lies in
+`[0, 1]`; an open duration cell keeps its marked levels), and the groups of
+`minimal_matrix` (pairwise indistinguishable segments). No dissimilarity
+between graphemes, coverage or feature set changes: plain distances are those
+of 0.22 and 0.23.
+
+### Results and feature queries
+
+- **Breaking** (all bindings): a privative column of a categorical system
+  (`descriptive`, `distinctive`, runtime categorical models), a label with no
+  opposite such as `nasal` or `spread_glottis`, now has the values `+` and `0`
+  only. `-` there is a parse error (`MK_ERR_PARSE`; `ParseError` in Python,
+  with a message naming the column), `?` and `*` both mean `+|0`, and the
+  column's values (`mk_bundle_column_values`, `AbstractSegment.columns`,
+  `column_values()` in R, the WebAssembly adapter) list only `+`. No segment
+  has `-` there, and the scorer charged `+` against `-` twice the largest
+  difference, so a bound or a point score could exceed 1: an all-open bundle
+  against itself had maximum 2.0, and against `p` 1.125. Every score and
+  bound now lies in `[0, 1]`.
+- **Breaking**, fixed: on a scale with a default level (`duration`), a cell
+  that may be unmarked (`*`, `long|0`) lost its marked levels in the
+  compatibility test, so it was incompatible with every long segment.
+  `AbstractSegment("").compatible("sː")` and
+  `AbstractSegment("duration=long|0").compatible("tː")` are now true,
+  `AbstractSegment.covering(["tː", "t"])` admits `tː`, and `matching({})`
+  returns every segment of the table but placeholders and tones (784 rows of
+  `descriptive`, not 636).
+- **Breaking**, fixed (Python, R, browser demo): `minimal_matrix` reported as
+  one indistinguishable group segments its own table tells apart. With an
+  unknown cell, "differs in no column" is not transitive, so groups are now
+  the maximal sets of pairwise indistinguishable segments (maximal cliques),
+  in input order: for PHOIBLE's `N`, `ɹ̪̹̩`, `R` (`anterior` `0`, `?`, `+`) they
+  are `(N, ɹ̪̹̩)` and `(ɹ̪̹̩, R)`, not one group of three.
+
+- Added (C): the feature queries are functions of the library, so Python, R
+  and the browser demo call one implementation:
+  `mk_system_matching` (the inventory graphemes agreeing with a query, `exact`
+  for columns left out as `0`), `mk_bundle_covering` (the covering bundle of
+  a list of graphemes), `mk_system_shared_features` (its single-valued cells,
+  as `column=value`) and `mk_minimal_matrix_new` with its accessors
+  (`mk_minimal_matrix_segment`, `_column`, `_cell`, `_method`, `_group`, ...;
+  exact up to `MK_MINIMAL_MATRIX_EXACT_LIMIT` = 40 segments, greedy beyond or
+  past `MK_MINIMAL_MATRIX_NODE_BUDGET` search nodes). Their results equal the
+  former Python implementation on 22,050 randomized cases over every built-in
+  system; `tests/golden/queries.tsv` records 282 of them, replayed by the
+  Python, R and WebAssembly suites (`tools/record_queries.py`).
+- Changed (Python, R): `matching`, `shared_features`, `minimal_matrix`,
+  `AbstractSegment.covering` and R's `abstract_segment_covering()` are thin
+  calls to those functions, with the same signatures and results.
+  `merkmal.queries.MINIMAL_MATRIX_EXACT_LIMIT` and `MINIMAL_MATRIX_NODE_BUDGET`
+  are now the C library's constants (setting them has no effect).
+- **Breaking** (C): `mk_bundle_compatible_graphemes(bundle, utf8_anchors,
+  anchor_count, out)` replaces the `node_weights` argument with anchor
+  segments. Compatible graphemes are ranked by their mean plain distance to
+  the anchors, ties in inventory order, and come in inventory order with no
+  anchor; bounds are no longer computed for every row. The former order,
+  "nearest first", ranked by a point distance that is 0 for every compatible
+  row, so it was the byte order of the graphemes. The anchor is an argument
+  rather than part of the bundle, so a bundle's identity stays its cells.
+- **Breaking** (Python, R): `compatible_graphemes` takes `anchor=` (a grapheme,
+  or a list for the mean distance) instead of `node_weights=`. A bundle
+  remembers its anchor: `from_grapheme` (R `abstract_segment_from_grapheme()`)
+  anchors on the grapheme and `with_cells` keeps it, so an edited segment
+  lists its nearest relatives first; `covering` anchors on its members; a
+  bundle from text has none. `matching` returns the system's table order
+  instead of byte order. The anchor is not part of equality.
+- Changed (browser demo): the Queries & Edits tab calls the C queries
+  (`merkmal_matching`, `merkmal_shared_features`, `merkmal_minimal_matrix`,
+  `merkmal_bundle_covering`; `merkmal_bundle_matching` takes anchors instead
+  of a weight preset). Its minimal matrix was always greedy and is now exact up
+  to 40 segments, and its shared features no longer count a column where every
+  segment has `0` or `?`, as in Python and R.
+
+### C API consolidated before 1.0
+
+No result changes: every distance, coverage, bound and fingerprint is the same
+(the full inventory matrices of `descriptive`, `distinctive` and `phoible` are
+bit for bit those of the former per-pair calls). The behavior version stays 10.
+
+- **Breaking** (C): one comparison entry point. Removed, with their
+  replacements:
+
+  | removed | replacement |
+  | --- | --- |
+  | `mk_system_segment_distance(system, a, b, out)` | `mk_system_segment_distance(system, a, b, options, out)` (`options` may be `NULL`) |
+  | `mk_system_segment_distance_with_weights(system, a, b, node_weights, out)` | `mk_system_segment_distance` with `options.node_weights` |
+  | `mk_system_segment_distance_ex(system, a, b, node_weights, out, coverage, why)` | `mk_system_segment_compare`, fields `distance`, `coverage`, `why` |
+  | `mk_comparison_detail` | `mk_segment_comparison` (same fields, after `struct_size`) |
+  | `mk_bundle_compare(a, b, node_weights, out)` | `mk_bundle_compare(a, b, options, out)`; only `options.node_weights` applies, another policy is `MK_ERR_INVALID_ARGUMENT` |
+  | `mk_sound_distance(a, b, node_weights, out)` | `mk_sound_distance(a, b, options, out)` |
+
+- **Breaking** (C): one model-loading function.
+  `mk_registry_add_model_text(registry, text, length, name_out,
+  diagnostic_out)` takes the text's length (`strlen` for a C string) and two
+  optional outputs; it replaces the former `mk_registry_add_model_text(registry,
+  text)`, `mk_registry_add_model_text_ex`, `mk_registry_add_model_text_n` and
+  `mk_registry_add_model_text_named`.
+- **Breaking** (C): one vocabulary for the missing-value policies. The enum
+  `mk_cell_policy` and its values `MK_CELL_DEFAULT`, `MK_CELL_SKIP`,
+  `MK_CELL_HALF`, `MK_CELL_FULL` are removed, with `mk_cell_policy_string` and
+  `mk_cell_policy_from_string`: `mk_score_options.unknown` and `.inapplicable`
+  take an `mk_missing_policy` (`MK_MISSING_DEFAULT`, `MK_MISSING_JOINT`,
+  `MK_MISSING_HALF`, `MK_MISSING_FULL`), as `.missing` does.
+  `MK_MISSING_SYSTEM` is renamed `MK_MISSING_DEFAULT`, whose label is now
+  `"default"`; `mk_missing_policy_from_string` also accepts `"system"` and
+  `"skip"`, the spellings of the Python and R arguments, which are unchanged
+  (`missing="system"`, `unknown="skip"`).
+- **Breaking** (C): every struct the caller allocates and the library reads or
+  fills begins with `size_t struct_size` and is prepared by an `_init`
+  function defined in the header: `mk_score_options_init`,
+  `mk_segment_comparison_init`, `mk_bundle_comparison_init`,
+  `mk_candidate_comparison_init`, `mk_diagnosis_init`, `mk_reading_init`,
+  `mk_natural_class_similarity_init`. A struct whose `struct_size` is zero or
+  too small (one zeroed with `memset`, as before) returns
+  `MK_ERR_INVALID_ARGUMENT`. Fields are only ever appended, so these structs
+  can grow after 1.0 without breaking a compiled caller
+  (`docs/guide/c-api.md`, Structs the caller allocates). `mk_reading_clear`
+  keeps `struct_size`.
+- **Breaking** (C): the tokenizers are renamed, freeing the `mk_segment_`
+  prefix for the new handle: `mk_segment_ipa` is `mk_tokenize_ipa`,
+  `mk_segment_ipa_merged` is `mk_tokenize_ipa_merged`, and
+  `mk_system_segment_ipa` is `mk_system_tokenize_ipa`. Python's
+  `segment_ipa`, `segment_ipa_merged` and `system_segment_ipa` and the R
+  functions keep their names.
+- Added (C): resolved segments. `mk_segment_new(system, grapheme, &segment)`
+  normalizes, looks up or synthesizes a grapheme once, and
+  `mk_segment_compare` and `mk_segment_distance` score two of them exactly as
+  the string functions score their graphemes, without resolving them again;
+  `mk_segment_free`, `mk_segment_system`, `mk_segment_grapheme`,
+  `mk_segment_normalized` and `mk_segment_features` complete it. 1,000
+  comparisons of `p` and `b` take 9 ms instead of 13 ms.
+- Added (C): distance matrices. `mk_segment_distance_matrix(rows, row_count,
+  columns, column_count, options, distances, coverage)` scores every row
+  against every column into a row-major array (with `columns == NULL`, the
+  rows against themselves, each unordered pair scored once), and
+  `mk_system_distance_matrix(system, graphemes, count, options, distances,
+  coverage, failed_index)` resolves the graphemes and builds the square
+  matrix. A pair the system refuses to score (two different tones of a valued
+  system) is NaN. The 790-segment inventory of `descriptive` takes 4.6 s
+  instead of 16 s.
+- Added (Python): `merkmal.distance_matrix(segments, other=None, *, system,
+  node_weights, missing, unknown, inapplicable)` and
+  `Registry.distance_matrix`, returning a list of rows; the scoring runs
+  without the GIL, as do `compare` and `CandidateSet.compare`.
+- Changed (R, browser demo): `distance_matrix()` and the Matrix tab call the C
+  matrix instead of scoring every pair, with the same results.
+- Changed (all bindings): a candidate set resolves each candidate once, and a
+  set compared with an identical set is scored as a symmetric matrix:
+  `CandidateSet(inventory).compare(inventory)` over `descriptive` takes 6.4 s
+  instead of 28 s. Anchored `compatible_graphemes` resolves each anchor once.
+
+### Python and R APIs aligned before 1.0
+
+No result changes: every distance, coverage, bound, query and the
+fingerprint of every configuration the former interface could express are the
+same. The behavior version stays 10.
+
+- **Breaking** (C): `mk_bundle_from_text(system, text, out, diagnostic_out)`
+  and `mk_system_matching(system, query, exact, out, diagnostic_out)` take an
+  optional diagnostic, an owned message naming what failed (`unknown column
+  'voiced'`, `column 'voice' given twice`, `cell voice='x' does not parse`, and
+  for `-` on a privative column why); free it with `mk_string_free`. Bundle and
+  query text ignore blanks around names, cells, `=` and `;` and empty items
+  (`" vocoid = - "` is `vocoid=-`), and a column given twice is
+  `MK_ERR_PARSE`; it used to keep the last value.
+- **Breaking** (C): the comparability field of `mk_segment_comparison` and
+  `mk_bundle_comparison` is `comparability`, not `why` (same type and place).
+- **Breaking** (Python): one result vocabulary, keyword-only options and typed
+  results. Every public function is a Python function with a docstring and a
+  signature; the options `system`, `node_weights`, `missing`, `unknown`,
+  `inapplicable` (and `exact`, `tokenization`, `anchor`) are keyword-only in
+  module functions and `Registry` methods, and no public function takes the
+  native registry handle.
+
+  | Python, before | Python, 1.0 |
+  | --- | --- |
+  | `Comparison(score, coverage, comparability)` | `Comparison(distance, coverage, comparability)` |
+  | `BundleComparison(..., why)` | `BundleComparison(..., comparability)` |
+  | `compatibility_dissimilarity(a, b, ...)`, `Registry.compatibility_dissimilarity` | `distance_with_coverage(a, b, ...)` |
+  | `distance_with_coverage(a, b, system=, node_weights=)` | also `missing=`, `unknown=`, `inapplicable=`, as `compare` |
+  | `diagnose(g)` -> `dict` | `Diagnosis(status, ok, valid_prefix, offset, offending)` |
+  | `reading(g)` -> `dict` (`kinds`, `steps` lists) | `Reading(status, ok, path, read_as, kinds, steps)` (tuples) |
+  | `distance(a, b, "phoible")`, `inventory("phoible")`, ... (positional options) | `distance(a, b, system="phoible")`, `inventory(system="phoible")` |
+  | `_native.weight_preset_valid(name)` | `weight_presets()`, the names `node_weights` accepts |
+  | `AbstractSegment.text`, `.system` assignable | read-only; the segment is immutable, hashable and picklable; `anchor` is a read-only property |
+  | `Registry.add_model_text(...)` -> `None` | returns the registered name |
+  | `operation_fingerprint(system=, geometry=, node_weights=, tokenization_policy=, tone_policy=, comparison_policy=, missingness_policy=, **options)` | `operation_fingerprint(*, system=, node_weights=, missing=, unknown=, inapplicable=, tokenization=, **options)` |
+  | `load_geometry`, `geometry_distance`, `Geometry`, `GeometryError`, `merkmal.geometry` | removed |
+
+  `operation_fingerprint` validates what it records: `node_weights` is a
+  preset of `weight_presets()`, `missing` one of `MISSING_POLICIES`, `unknown`
+  and `inapplicable` of `CELL_POLICIES`, and `tokenization` one of
+  `TOKENIZATIONS` (`"orthographic"`, `"orthographic-merged"`, `"system"`: the
+  segmenter that cut the input); anything else raises `ValueError`. Further
+  keyword options are the caller's own (a gap cost) and are recorded verbatim,
+  not validated. The payload keeps schema v1: a configuration that sets none
+  of the options has the digest it had (`bench/system_fingerprints.tsv` is
+  unchanged), and `tokenization="system"` records what `tokenization_policy=
+  "system"` did. The pure-Python geometry scorer is removed because it
+  re-implemented only the leaf scorer and silently disagreed with the library
+  for clusters, tones, placeholders and valued systems, and needed a geometry
+  file the wheel does not ship; `fixed_space_distance` stays (it reads the
+  library's feature vectors).
+- **Breaking** (R): the Python names win wherever the two bindings differed;
+  the old names are removed. A Python class's constructors and methods are
+  functions taking the object first, and `compare()` is an S3 generic that
+  dispatches on graphemes, abstract segments and candidate sets.
+
+  | R, before | R, 1.0 | Python |
+  | --- | --- | --- |
+  | `system_inventory()` | `inventory()` | `inventory()` |
+  | `feature_vectors(x)` | `feature_vector(x)` (still vectorized: a matrix) | `feature_vector(g)` |
+  | `mk_registry()` | `registry()` | `Registry()` |
+  | `add_model(registry, text)` | `add_model_text(registry, text)` | `Registry.add_model_text(text)` |
+  | `compare_abstract(a, b, node_weights)` | `compare(a, b, node_weights = )`; `b` may be a grapheme | `AbstractSegment.compare(other)` |
+  | `is_compatible(segment, x)` | `compatible(segment, x)` | `AbstractSegment.compatible(g)` |
+  | `segment_columns(segment)`, `column_values(segment, column)` | `abstract_segment_columns(system, registry)`, a named list of each column's values | `AbstractSegment.columns()` |
+  | `compare_candidates(x, other, other_is_set = )` | `compare(candidate_set(x), other)`, `other` a grapheme or a `candidate_set()` | `CandidateSet(x).compare(other)` |
+  | `compare_candidates(...)$candidates` | `candidate_set(x)$candidates` | `CandidateSet.candidates` |
+  | `operation_fingerprint(system, node_weights, tokenization_policy, tone_policy, comparison_policy, missingness_policy, ..., registry)` | `operation_fingerprint(system, node_weights, missing, unknown, inapplicable, tokenization, ..., registry)` | `operation_fingerprint(...)` |
+
+  Unchanged, and the same in both: `distance`, `distance_with_coverage`,
+  `compare` (graphemes), `distance_matrix`, `fixed_space_distance`,
+  `get_features`, `is_segment`, `diagnose`, `reading`, `vector_labels`,
+  `feature_distance`, `sound_distance`, `normalize`, `ascii_chao_digits`,
+  `segment_ipa`, `segment_ipa_merged`, `system_segment_ipa`,
+  `merge_tone_digits`, `split_tone`, `list_systems`, `weight_presets`,
+  `system_fingerprint`, `matching`, `shared_features`, `minimal_matrix`,
+  `natural_classes` (`NaturalClasses`), `abstract_segment`
+  (`AbstractSegment`), `abstract_segment_from_grapheme`
+  (`AbstractSegment.from_grapheme`), `abstract_segment_covering`
+  (`AbstractSegment.covering`), `cells`, `with_cells`,
+  `compatible_graphemes`. R-only, with no Python counterpart: `system_kind`,
+  `unicode_normalize`, `build_info` (Python has the constants).
+- Changed (all bindings): errors name what failed. A grapheme is named with
+  its argument (`distance: unknown grapheme 'xx%' (second argument)`, R
+  warnings `'xx%' in `b` (unknown grapheme)`, `graphemes[2]` for a list), an
+  unknown system with the valid systems, an unknown weight preset with the
+  valid presets, and bundle and query text by the C diagnostic. Python, R and
+  the browser demo use the same words (`tests/wasm/errors_test.cjs`).
+
+### Parity and small fixes before 1.0
+
+- Fixed (R): `fixed_space_distance()` averaged over the cluster columns for
+  two segments, as it compared a named vector element with `identical()`, so
+  it never dropped them: `fixed_space_distance("p", "b")` was 0.0071 and is
+  now 1/35 = 0.0286, the Python value.
+
+- **Breaking** (all bindings), fixed: `mk_split_tone` (`split_tone` in
+  Python and R) cut at the first Chao digit, so `split_tone("a˥b")` gave
+  `("a", "˥b")`, and refused `˥a`, which the resolver reads as `a˥`. The tone
+  is now one run of Chao digits at the end of the segment (where
+  `merge_tone_digits` puts it) or at its start: `"˥˩a"` gives `("a", "˥˩")`.
+  Digits inside the segment or at both ends (`"a˥b"`, `"a˥a"`, `"˥a˩"`) are
+  `MK_ERR_PARSE` (`ParseError` in Python, `NA` with a warning in R), and the
+  empty string is `MK_ERR_UNKNOWN_GRAPHEME`, as documented (it returned an
+  empty base).
+
+- Changed (all bindings): runtime model text may start with a UTF-8 byte
+  order mark, which is skipped (`mk_registry_add_model_text`); a file saved
+  with one by an editor and read as UTF-8 was refused on its first line.
+- Added (Python): `merkmal --version` prints the package and C library
+  versions, the data profile and the Unicode version.
+
+- Docs: the method note on abstract segments no longer says they are missing
+  from the WebAssembly adapter (the Queries & Edits and Uncertain tabs use
+  them); the WebAssembly guide lists every export and tab; the PHOIBLE
+  provenance (and so `NOTICE`) names `mk_system_segment_compare` instead of
+  the removed `mk_system_segment_distance_ex`.
+
+- Removed: `data/typologies/derive_direction_costs.py`, the quarantined
+  script behind `corecog-derived.json`, which imported the removed
+  `merkmal.geometry` and could not run; it stays in the history
+  (`data/typologies/README.md`).
+
+- Added: `tests/golden/bindings.tsv`, the results of every public function
+  Python and R share (distances, comparisons of graphemes, abstract segments
+  and candidate sets, vectors, readings, diagnoses, tokenizers, tone
+  functions, natural classes, fingerprints, matrices, listings) for 2,573
+  inputs in every built-in system and two runtime models, recorded from
+  Python by `tools/record_bindings.py` and replayed by the Python and R
+  suites to 1e-12.
+- Changed (R): `feature_distance()` warns when it returns `NA` (a label with
+  no path in the geometry tree), as the other functions do; Python raises.
+
+- Docs: the READMEs, the Python package description, the R `DESCRIPTION`
+  and `LICENSE` and the installation guide say plainly that the default build
+  embeds CC BY 4.0 (CLTS), CC BY-SA 3.0 (PHOIBLE) and CC BY-NC-SA 4.0
+  (P-base) data, so the default install is restricted to non-commercial use
+  and redistribution of the P-base data, and how to build the CC BY-only
+  variant (`MERKMAL_DATA_PROFILE=cc-by`; not available for R).
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

@@ -1,5 +1,5 @@
-/* Detailed comparison, abstract segments, candidate sets, and natural classes
- * through the public C99 API.
+/* Detailed comparison, resolved segments and a distance matrix, abstract
+ * segments, candidate sets, and natural classes through the public C99 API.
  *
  * Build and run it with the rest of the tree; `ctest -R example` runs it. */
 
@@ -11,10 +11,13 @@
 static int show_compare_policies(const mk_system *phoible)
 {
     mk_score_options opts;
-    mk_comparison_detail detail;
+    mk_segment_comparison detail;
     mk_status status;
 
-    memset(&opts, 0, sizeof(opts));
+    /* Every caller-allocated struct is prepared by its _init function, which
+     * records the struct's size for the library to check. */
+    mk_score_options_init(&opts);
+    mk_segment_comparison_init(&detail);
     status = mk_system_segment_compare(phoible, "p", "a", &opts, &detail);
     if (status != MK_OK) {
         fprintf(stderr, "compare (default): %s\n", mk_status_string(status));
@@ -26,11 +29,11 @@ static int show_compare_policies(const mk_system *phoible)
         detail.dimensions_compared,
         detail.dimensions_declared,
         detail.joint_specification,
-        mk_comparability_string(detail.why)
+        mk_comparability_string(detail.comparability)
     );
 
     opts.missing = MK_MISSING_HALF;
-    opts.inapplicable = MK_CELL_SKIP;
+    opts.inapplicable = MK_MISSING_JOINT;
     status = mk_system_segment_compare(phoible, "p", "a", &opts, &detail);
     if (status != MK_OK) {
         fprintf(stderr, "compare (half/skip): %s\n", mk_status_string(status));
@@ -45,6 +48,51 @@ static int show_compare_policies(const mk_system *phoible)
     return 0;
 }
 
+static int show_segments_and_matrix(const mk_system *desc)
+{
+    const char *stops[4] = {"p", "b", "t", "d"};
+    double matrix[16];
+    mk_segment *p = NULL;
+    mk_segment *b = NULL;
+    double distance = 0.0;
+    size_t failed_index = 0;
+    size_t i;
+    size_t j;
+    mk_status status;
+
+    /* A segment resolved once compares without normalizing and looking the
+     * grapheme up again, which is what a loop over many pairs wants. */
+    status = mk_segment_new(desc, "p", &p);
+    if (status == MK_OK) {
+        status = mk_segment_new(desc, "b", &b);
+    }
+    if (status == MK_OK) {
+        status = mk_segment_distance(p, b, NULL, &distance);
+    }
+    mk_segment_free(p);
+    mk_segment_free(b);
+    if (status != MK_OK) {
+        fprintf(stderr, "segment distance: %s\n", mk_status_string(status));
+        return 1;
+    }
+    printf("d(p, b) through handles: %.4f\n", distance);
+
+    /* Every pair at once, each grapheme resolved once: a row-major matrix. */
+    status = mk_system_distance_matrix(desc, stops, 4, NULL, matrix, NULL, &failed_index);
+    if (status != MK_OK) {
+        fprintf(stderr, "distance matrix: %s at '%s'\n", mk_status_string(status), stops[failed_index]);
+        return 1;
+    }
+    for (i = 0; i < 4; i++) {
+        printf("%s", stops[i]);
+        for (j = 0; j < 4; j++) {
+            printf("  %.3f", matrix[i * 4 + j]);
+        }
+        printf("\n");
+    }
+    return 0;
+}
+
 static int show_abstract_and_candidates(const mk_system *desc)
 {
     mk_bundle *laryngeal = NULL;
@@ -54,6 +102,9 @@ static int show_abstract_and_candidates(const mk_system *desc)
     mk_candidate_comparison ccmp;
     const char *bantu_n[3] = {"m", "n", "\xc5\x8b"}; /* m, n, ŋ */
     mk_status status;
+
+    mk_bundle_comparison_init(&bcmp);
+    mk_candidate_comparison_init(&ccmp);
 
     /* Start from /ħ/ and leave voice and guttural_place unspecified. */
     status = mk_bundle_from_grapheme(desc, "\xc4\xa7", &laryngeal);
@@ -119,6 +170,8 @@ static int show_natural_classes(const mk_system *desc)
     mk_natural_class_similarity sim;
     mk_status status;
 
+    mk_natural_class_similarity_init(&sim);
+
     status = mk_natural_classes_new(desc, vowels, 4, &nc, NULL);
     if (status != MK_OK) {
         fprintf(stderr, "natural_classes_new: %s\n", mk_status_string(status));
@@ -156,6 +209,7 @@ int main(void)
         return 1;
     }
 
+    failed |= show_segments_and_matrix(desc);
     failed |= show_abstract_and_candidates(desc);
     failed |= show_natural_classes(desc);
 

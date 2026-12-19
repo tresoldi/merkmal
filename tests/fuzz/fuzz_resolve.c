@@ -54,9 +54,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         }
         /* Against a segment every system has, so the pair path runs even when
          * the input itself does not resolve. */
-        mk_system_segment_distance(system, text, "a", &distance);
-        if (mk_system_segment_ipa(system, text, &tokens) == MK_OK) {
+        mk_system_segment_distance(system, text, "a", NULL, &distance);
+        if (mk_system_tokenize_ipa(system, text, &tokens) == MK_OK) {
             mk_string_list_free(tokens);
+        }
+        /* The same input resolved once, compared with itself and with "a" in
+         * a matrix. */
+        {
+            const char *graphemes[2] = {text, "a"};
+            double matrix[4];
+            mk_segment *segment = NULL;
+
+            if (mk_segment_new(system, text, &segment) == MK_OK) {
+                mk_segment_distance(segment, segment, NULL, &distance);
+                mk_segment_free(segment);
+            }
+            mk_system_distance_matrix(system, graphemes, 2, NULL, matrix, NULL, NULL);
         }
     }
 

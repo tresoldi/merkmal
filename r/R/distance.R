@@ -16,10 +16,11 @@
 #' common scale across systems; compare orders of distances within a system.
 #'
 #' @param a,b Character vectors of graphemes, recycled to a common length.
-#' @param node_weights `NULL` for the default weights, or a preset:
-#'   `"ignore-tone"`, `"ignore-length"`, `"ignore-secondary"`,
-#'   `"ignore-prosodic"`, `"segmental"`, `"tone-heavy"`, `"tone-only"`,
-#'   `"flat"` or `"balanced"`. Record a preset with the result ([operation_fingerprint()]).
+#' @param node_weights `NULL` for the default weights, or a preset
+#'   ([weight_presets()]): `"ignore-tone"`, `"ignore-length"`,
+#'   `"ignore-secondary"`, `"ignore-prosodic"`, `"segmental"`, `"tone-heavy"`,
+#'   `"tone-only"`, `"flat"` or `"balanced"`; an unknown one is an error that
+#'   lists them. Record a preset with the result ([operation_fingerprint()]).
 #' @param missing How a dimension with a value on one side only is scored:
 #'   `NULL` or `"system"` for the system's own rule (half the weight of a
 #'   binary dimension and the full weight of a privative one or a node group
@@ -30,11 +31,14 @@
 #'   `"full"`. Unknown is a valued system's `?` or `.`; inapplicable its `0`,
 #'   and in a categorical system any dimension one segment leaves unset. Two
 #'   cells of the same kind are never compared.
+#' @param ... Not used by the methods for graphemes; see [abstract_segment()]
+#'   and [candidate_set()] for the other methods of `compare()`.
 #' @inheritParams list_systems
 #' @return `distance()` and `fixed_space_distance()` a numeric vector;
 #'   `distance_with_coverage()` and `compare()` a data frame;
 #'   `distance_matrix()` a symmetric matrix named by the segments. A pair with
-#'   a segment the system cannot read is `NA`, with a warning.
+#'   a segment the system cannot read is `NA`, with a warning naming the
+#'   segment, the argument it came from and why.
 #' @export
 #' @examples
 #' distance("p", c("b", "t", "a"))
@@ -46,7 +50,8 @@
 #' hclust(as.dist(d))
 distance <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
                      missing = NULL, unknown = NULL, inapplicable = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable),
+                "distance")
   res$distance
 }
 
@@ -54,7 +59,8 @@ distance <- function(a, b, system = "descriptive", node_weights = NULL, registry
 #' @export
 distance_with_coverage <- function(a, b, system = "descriptive", node_weights = NULL,
                                    registry = NULL, missing = NULL, unknown = NULL, inapplicable = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable),
+                "distance_with_coverage")
   data.frame(
     a = res$a, b = res$b, distance = res$distance, coverage = res$coverage,
     comparability = res$comparability, stringsAsFactors = FALSE
@@ -71,10 +77,24 @@ distance_with_coverage <- function(a, b, system = "descriptive", node_weights = 
 #'   `dimensions_both / dimensions_either`. `composite` is `TRUE` for a
 #'   cluster, a cross-tier pair or an abstract segment, whose score combines
 #'   several comparisons; its terms and counts are then 0.
+#'
+#'   `compare()` is generic: for graphemes (character vectors) it is the
+#'   method above; for an abstract segment it gives the bounds of
+#'   [abstract_segment()], and for a candidate set those of [candidate_set()],
+#'   as `compare()` does on the Python package's `AbstractSegment` and
+#'   `CandidateSet`.
 #' @export
-compare <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
-                    missing = NULL, unknown = NULL, inapplicable = NULL) {
-  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable))
+compare <- function(a, b, ...) {
+  UseMethod("compare")
+}
+
+#' @rdname distance
+#' @export
+compare.default <- function(a, b, system = "descriptive", node_weights = NULL, registry = NULL,
+                            missing = NULL, unknown = NULL, inapplicable = NULL, ...) {
+  .no_dots(..., what = "compare")
+  res <- .pairs(a, b, system, node_weights, registry, .policies(missing, unknown, inapplicable),
+                "compare")
   data.frame(
     a = res$a, b = res$b, distance = res$distance, numerator = res$numerator,
     denominator = res$denominator, dimensions_declared = res$dimensions_declared,
@@ -99,8 +119,8 @@ fixed_space_distance <- function(a, b, system = "descriptive", registry = NULL) 
   b <- rep_len(b, n)
   labels <- vector_labels(system = system, registry = registry)
   comp_idx <- match("components", labels)
-  va <- feature_vectors(a, system = system, registry = registry)
-  vb <- feature_vectors(b, system = system, registry = registry)
+  va <- feature_vector(a, system = system, registry = registry)
+  vb <- feature_vector(b, system = system, registry = registry)
   out <- rep(NA_real_, n)
   for (i in seq_len(n)) {
     left <- va[i, ]
@@ -108,7 +128,9 @@ fixed_space_distance <- function(a, b, system = "descriptive", registry = NULL) 
     if (all(is.na(left) & !is.nan(left)) || all(is.na(right) & !is.nan(right))) {
       next
     }
-    if (!is.na(comp_idx) && identical(left[comp_idx], 0) && identical(right[comp_idx], 0)) {
+    # Drop the cluster columns when neither grapheme is a cluster. `left` is a
+    # named vector, so its cells are compared as values, not with identical().
+    if (!is.na(comp_idx) && isTRUE(left[[comp_idx]] == 0) && isTRUE(right[[comp_idx]] == 0)) {
       keep <- seq_len(comp_idx - 1L)
       left <- left[keep]
       right <- right[keep]
@@ -126,7 +148,7 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
   x <- .strings(x)
   res <- .Call(r_mk_distance_matrix, .registry_ptr(registry), system, x, node_weights,
                .policies(missing, unknown, inapplicable))
-  .warn_refused(x, res[[2]])
+  .warn_refused(x, res[[2]], "distance_matrix", "x")
   m <- res[[1]]
   dimnames(m) <- list(x, x)
   m
@@ -139,7 +161,7 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
   list(missing, unknown, inapplicable)
 }
 
-.pairs <- function(a, b, system, node_weights, registry, missing = NULL) {
+.pairs <- function(a, b, system, node_weights, registry, missing = NULL, what = "distance") {
   a <- .strings(a, "a")
   b <- .strings(b, "b")
   n <- if (length(a) == 0 || length(b) == 0) 0L else max(length(a), length(b))
@@ -149,16 +171,34 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
   status <- res$status
   bad <- !is.na(status) & status != "ok"
   if (any(bad)) {
-    .warn_refused(ifelse(is_segment(a[bad], system, registry), b[bad], a[bad]), status[bad])
+    # Name the grapheme the system cannot read, and the argument it came
+    # from; a pair refused as a whole (two tones of a valued system) names `a`.
+    a_read <- diagnose(a[bad], system, registry)
+    b_read <- diagnose(b[bad], system, registry)
+    in_b <- a_read$ok & !b_read$ok
+    reason <- ifelse(in_b, b_read$status, ifelse(a_read$ok, status[bad], a_read$status))
+    .warn_refused(ifelse(in_b, b[bad], a[bad]), reason, what, ifelse(in_b, "b", "a"))
   }
   c(list(a = a, b = b), res)
+}
+
+# Methods of a generic take `...`; an argument no method knows is an error,
+# not silently dropped.
+.no_dots <- function(..., what) {
+  extra <- list(...)
+  if (length(extra) > 0) {
+    shown <- names(extra) %||% rep("", length(extra))
+    shown[shown == ""] <- "(unnamed)"
+    stop(sprintf("merkmal: %s: unused argument(s): %s", what, paste(shown, collapse = ", ")),
+         call. = FALSE)
+  }
 }
 
 #' Distances in the feature geometry
 #'
 #' `feature_distance()` counts the edges between two features in the geometry
-#' tree (`NA` for a feature that is not a node, as many returned labels are
-#' not). `sound_distance()` scores two feature sets through the geometry
+#' tree (`NA`, with a warning, for a label that is not a node of the tree,
+#' as many returned labels are not). `sound_distance()` scores two feature sets through the geometry
 #' without any system or grapheme. Both measure the geometry, not segments;
 #' compare segments with [distance()].
 #'
@@ -172,7 +212,12 @@ distance_matrix <- function(x, system = "descriptive", node_weights = NULL, regi
 #' sound_distance(c("consonant", "voiceless", "bilabial", "stop"),
 #'                c("consonant", "voiced", "bilabial", "stop"))
 feature_distance <- function(a, b) {
-  .Call(r_mk_feature_distance, .strings(a, "a"), .strings(b, "b"))
+  hops <- .Call(r_mk_feature_distance, .strings(a, "a"), .strings(b, "b"))
+  if (is.na(hops)) {
+    warning(sprintf("merkmal: feature_distance: '%s' and '%s' have no path in the geometry tree",
+                    a, b), call. = FALSE)
+  }
+  hops
 }
 
 #' @rdname feature_distance

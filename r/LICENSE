@@ -12,4 +12,7 @@ The feature data compiled into the package carries the terms of its sources:
 The package as distributed is therefore licensed as
 MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0: software built on it
 inherits the share-alike terms of PHOIBLE and P-base and the non-commercial
-terms of P-base. inst/NOTICE gives the attribution each source requires.
+terms of P-base, so the package may be used and redistributed only for
+non-commercial purposes as far as the P-base data are concerned. The C
+library and the Python package can be built with the CC-BY-4.0 systems only
+(MERKMAL_DATA_PROFILE=cc-by); the R package always carries all seven. inst/NOTICE gives the attribution each source requires.

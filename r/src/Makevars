@@ -3,6 +3,7 @@ PKG_CPPFLAGS = -Imerkmal/include -Imerkmal
 OBJECTS = \
 	init.o \
 	merkmal_r.o \
+	merkmal/abi.o \
 	merkmal/array.o \
 	merkmal/basis.o \
 	merkmal/bundle.o \
@@ -16,11 +17,13 @@ OBJECTS = \
 	merkmal/geometry.o \
 	merkmal/inventory.o \
 	merkmal/ipa.o \
+	merkmal/minimal_matrix.o \
 	merkmal/model_text.o \
 	merkmal/natural.o \
 	merkmal/normalize.o \
 	merkmal/registry.o \
 	merkmal/resolver.o \
+	merkmal/segment.o \
 	merkmal/status.o \
 	merkmal/string_list.o \
 	merkmal/strings.o \

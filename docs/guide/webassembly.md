@@ -28,7 +28,7 @@ that populate each tab.
   tab.
 - **Register a custom model:** accepts both `@type categorical` and `@type
   valued` models in the [runtime model format](runtime-model-format.md). Strict
-  validation runs in C (`mk_registry_add_model_text_ex`), reporting the
+  validation runs in C (`mk_registry_add_model_text`), reporting the
   offending line and token if a label or `@feature` node is unknown. Models live
   in browser memory until the page is reloaded.
 - **IPA keyboard:** inserts base symbols, combining marks, spacing modifiers,
@@ -41,19 +41,30 @@ that populate each tab.
   see [overview.md](overview.md#4-numeric-feature-vectors)). On a refused
   grapheme, it displays the status, longest valid prefix, offending character,
   and — when a canonical IPA rewrite resolves — the normalized form.
-- **Distance:** computes `mk_system_segment_distance_ex` on two graphemes,
+- **Distance:** computes `mk_system_segment_compare` on two graphemes,
   showing the four-decimal distance alongside its percentage coverage bar and a
   warning badge when comparability is `cross-tier` or `no-shared-dimension`.
 - **Tokenizer:** splits an IPA transcription and highlights in red any token
   the selected system refuses, making coverage gaps visible before an alignment
-  or clustering run. **System-aware** switches between `mk_system_segment_ipa`
-  (longest match in the active system) and `mk_segment_ipa` (orthographic base
+  or clustering run. **System-aware** switches between `mk_system_tokenize_ipa`
+  (longest match in the active system) and `mk_tokenize_ipa` (orthographic base
   characters); **Merge tones** runs `mk_merge_tone_digits` on superscript Chao
   digits and IPA tone letters.
 - **Matrix:** parses up to 100 whitespace- or comma-separated segments and
-  computes their symmetric pairwise distance matrix. Unrecognized segments are
+  computes their symmetric pairwise distance matrix in one call
+  (`mk_segment_distance_matrix`, each segment resolved once). Unrecognized segments are
   highlighted in the headers and produce `—` cells; lists longer than 100
   segments return an explicit error rather than silently truncating.
+- **Queries & Edits:** the feature queries (`mk_system_matching`,
+  `mk_system_shared_features`, `mk_minimal_matrix_new`) and abstract-segment
+  edits: a grapheme's bundle with some cells changed, its compatible graphemes
+  ranked by distance to an anchor, and the covering bundle of a set
+  (`mk_bundle_*`).
+- **Uncertain:** abstract segments and candidate sets compared with a segment
+  or with each other, with exact bounds (`mk_bundle_compare`,
+  `mk_candidates_compare`).
+- **Natural Classes:** the natural classes of an inventory and the similarity
+  of each pair of its segments (`mk_natural_classes_new`).
 
 Inputs containing an embedded `U+0000` byte are rejected in `web/app.js` before
 crossing Emscripten's `ccall` string boundary (`tests/wasm/app_nul_test.cjs`).
@@ -82,13 +93,14 @@ skips looking for the native test oracle.
 
 ### 2. Calling the JSON adapter (`web/merkmal_wasm.c`)
 
-[`web/merkmal_wasm.c`](../../web/merkmal_wasm.c) wraps `merkmal.h` in ten
-exported functions (`createMerkmal()` in `web/merkmal.js`), intended for
-browser tools that prefer JSON over manual pointer marshalling:
+[`web/merkmal_wasm.c`](../../web/merkmal_wasm.c) wraps `merkmal.h` in
+exported functions that return JSON (`createMerkmal()` in `web/merkmal.js`),
+intended for browser tools that prefer JSON over manual pointer marshalling.
+The basic ones:
 
 | Export | Arguments | JSON response (`ok: true`) |
 | --- | --- | --- |
-| `merkmal_version()` | none | Static C string `"0.23.0"` (**do not** pass to `merkmal_free`) |
+| `merkmal_version()` | none | Static C string `"1.0.0"` (**do not** pass to `merkmal_free`) |
 | `merkmal_list_systems()` | none | `{"ok":true,"systems":[{"name":...,"kind":...}, ...]}` |
 | `merkmal_grapheme_features(sys, g)` | `string, string` | `{"ok":true,"grapheme":...,"features":[...],"vector":{"labels":[...],"values":[...]}}` (`NaN` serialized as `null`) |
 | `merkmal_segment_distance(sys, a, b)` | `string, string, string` | `{"ok":true,"a":...,"b":...,"distance":...,"coverage":...,"comparability":...}` |
@@ -97,7 +109,22 @@ browser tools that prefer JSON over manual pointer marshalling:
 | `merkmal_normalize(g)` | `string` | `{"ok":true,"input":...,"normalized":...,"changed":true\|false}` |
 | `merkmal_diagnose(sys, g)` | `string, string` | `{"ok":true,"status":...,"valid_prefix":...,"offending":...}` |
 | `merkmal_register_model(text)` | `string` | `{"ok":true,"name":...}` |
-| `merkmal_free(ptr)` | `number` | Releases any `char *` returned by the eight JSON functions above |
+| `merkmal_free(ptr)` | `number` | Releases any `char *` returned by a JSON function |
+
+The others serve the remaining tabs and take the same kinds of arguments (a
+system name, graphemes as a comma- or whitespace-separated list, a weight
+preset and the missing-value policies as strings, `""` for the default):
+`merkmal_reading`, `merkmal_segment_compare` (the full comparison detail),
+`merkmal_distance_matrix_ex` (with weights and policies),
+`merkmal_ascii_chao_digits`, `merkmal_weight_presets`,
+`merkmal_system_fingerprint`, `merkmal_sha256`, `merkmal_system_inventory`;
+abstract segments, `merkmal_bundle_columns`, `merkmal_bundle_from_grapheme`,
+`merkmal_bundle_parse`, `merkmal_bundle_compare`, `merkmal_bundle_matching`
+(compatible graphemes ranked by anchors), `merkmal_bundle_covering`; the
+feature queries, `merkmal_matching`, `merkmal_shared_features`,
+`merkmal_minimal_matrix`; and `merkmal_candidates_compare` and
+`merkmal_natural_classes`. Their responses are read by `web/app.js`, and
+`tests/wasm/` checks them against the committed build.
 
 On error, each JSON-returning function returns `{"ok":false,"error":...}` with
 optional `"detail"`, `"diagnosis"` (`{"valid_prefix":...,"offending":...}`) and

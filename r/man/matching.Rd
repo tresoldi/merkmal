@@ -13,28 +13,38 @@ shared_features(graphemes, system = "descriptive", registry = NULL)
 minimal_matrix(graphemes, system = "descriptive", registry = NULL)
 }
 \arguments{
-\item{query}{Either a bundle string (\code{"vocoid=-;voice=-;continuant=+"}) or a
-named character vector (\code{c(vocoid = "-", voice = "-", continuant = "+")}).}
+\item{query}{Either a bundle string (\code{"vocoid=-;voice=-;continuant=+"};
+blanks around names, cells, \code{=} and \verb{;} are ignored) or a named character
+vector (\code{c(vocoid = "-", voice = "-", continuant = "+")}). An unknown
+column, a column given twice or a cell that does not parse is an error
+naming it.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
 \item{exact}{Logical; when \code{FALSE} (default), omitted columns are \code{"*"}
 (unknown and may not apply). When \code{TRUE}, omitted columns are \code{"0"}
 (must not apply).}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{graphemes}{A non-empty character vector of graphemes.}
 }
 \value{
 \itemize{
-\item \code{matching()}: a character vector of compatible graphemes, nearest first.
+\item \code{matching()}: a character vector of the matching graphemes, in the order of
+the system's table (placeholder rows and tones left out).
 \item \code{shared_features()}: a named character vector of shared single-valued
 columns, in column order.
 \item \code{minimal_matrix()}: an object of class \code{"merkmal_minimal_matrix"} (a list
 with \code{columns}, \code{table} [character matrix], \code{method} [\code{"exact"} or
 \code{"greedy"}], and \code{indistinguishable} [list of character vectors]).
+A group in \code{indistinguishable} is a largest set of segments that no column
+tells apart pairwise (a maximal clique): with an unknown cell, "differs in
+no column" is not transitive, so a segment can be in two groups, and two
+segments in no common group differ in some column. Members are in input
+order; groups are ordered by their members' positions.
 }
 }
 \description{
@@ -43,6 +53,14 @@ feature specification. \code{shared_features()} returns the single-valued featur
 specifications common to every segment in a set. \code{minimal_matrix()} finds a
 smallest set of columns that distinguishes every distinguishable pair of
 segments.
+}
+\details{
+Each function is one call to the C library (\code{mk_system_matching},
+\code{mk_system_shared_features}, \code{mk_minimal_matrix_new}), as in Python.
+\code{minimal_matrix()} searches exactly for up to 40 distinct segments and
+returns, among the smallest sets of columns, the first in the system's
+column order; beyond that, or past 500,000 search nodes, the set is
+greedy.
 }
 \examples{
 found <- matching(c(vocoid = "-", voice = "-", continuant = "+"))

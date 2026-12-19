@@ -5,8 +5,11 @@ It is strict ISO C99 (usable directly from C++ through its `extern "C"` guard),
 has no external runtime dependencies, and reports failure through explicit
 `mk_status` codes rather than `errno` or process termination. Public functions
 are annotated with `MK_API`, so a shared-library build exports only the
-supported interface. The interface is pre-1.0; changes between releases are
-recorded in [CHANGELOG.md](../../CHANGELOG.md).
+supported interface. From 1.0 the API and ABI are stable within a major
+version: a 1.x release adds functions, statuses and struct fields but removes
+or changes none, and the shared library's SONAME carries the major version
+(`libmerkmal.so.1`) ([release policy](../development/release-policy.md#stability)).
+Changes between releases are recorded in [CHANGELOG.md](../../CHANGELOG.md).
 
 For phonological background and how the operations fit together across
 workflows, see [overview.md](overview.md). For a complete, self-contained C
@@ -19,9 +22,10 @@ coverage, diagnoses a malformed token, and frees every allocation, see
 Objects returned through `T **` output parameters are owned by the caller unless
 documented otherwise:
 
-- Registries are freed with `mk_registry_free`, bundles with `mk_bundle_free`,
-  string lists with `mk_string_list_free`, and returned `char *` strings with
-  `mk_string_free`. Every destructor tolerates `NULL`.
+- Registries are freed with `mk_registry_free`, resolved segments with
+  `mk_segment_free`, bundles with `mk_bundle_free`, string lists with
+  `mk_string_list_free`, and returned `char *` strings with `mk_string_free`.
+  Every destructor tolerates `NULL`.
 - On any non-`MK_OK` return, the library leaves nothing for the caller to free.
 - Strings returned by `mk_string_list_get` and `mk_system_name`, and `const
   mk_system *` handles from `mk_registry_get_system`, are borrowed and remain
@@ -31,13 +35,49 @@ documented otherwise:
   static storage, which must not be freed.
 - **Concurrency:** the library keeps no mutable global state. Once a registry is
   populated, `const mk_registry *` and `const mk_system *` operations are
-  read-only and safe to call concurrently from multiple threads. Mutating a
-  registry (`mk_registry_add_model_text*`, `mk_registry_free`) or mutating an
+  read-only and safe to call concurrently from multiple threads, as are those
+  on an `mk_segment`, which never changes after `mk_segment_new`. Mutating a
+  registry (`mk_registry_add_model_text`, `mk_registry_free`) or mutating an
   individual `mk_bundle *` (`mk_bundle_set`) requires external synchronization
   if shared across threads.
 
 `mk_string_list` is the library's only collection type. Feature sets are
 string lists whose order carries no meaning.
+
+## Structs the caller allocates
+
+Seven structs are allocated by the caller and read or filled by the library:
+`mk_score_options`, `mk_segment_comparison`, `mk_bundle_comparison`,
+`mk_candidate_comparison`, `mk_diagnosis`, `mk_reading` and
+`mk_natural_class_similarity`. Each begins with `size_t struct_size`, and each
+has an `_init` function, defined in the header, that zeroes the struct and sets
+`struct_size` to its size as the caller's header declares it:
+
+```c
+mk_score_options options;
+mk_segment_comparison comparison;
+
+mk_score_options_init(&options);       /* all defaults */
+mk_segment_comparison_init(&comparison);
+options.missing = MK_MISSING_HALF;
+mk_system_segment_compare(system, "p", "a", &options, &comparison);
+```
+
+The size is what lets these structs grow after 1.0 without breaking a compiled
+program. A field is only ever appended, and the library reads and writes the
+fields it knows that fit in `struct_size`: a program built against an older
+header passes a smaller struct, whose later fields the library then neither
+reads nor writes, and one built against a newer header passes a larger struct
+whose extra fields an older library leaves as `_init` set them. A
+`struct_size` of zero (a struct that was never initialized, or was cleared
+with `memset`) or one smaller than the first released layout returns
+`MK_ERR_INVALID_ARGUMENT` and the struct is left untouched. So a struct is
+initialized once, before its first use, and can then be reused; a library
+call that zeroes it on failure keeps `struct_size`. Options passed as `NULL`
+select every default, as before.
+
+`mk_feature_view`, a borrowed array passed by value, is the one public struct
+without a size: it will not grow, and a richer view would be a new type.
 
 ## System identity
 
@@ -63,6 +103,7 @@ See [docs/method/semantic-fingerprint.md](../method/semantic-fingerprint.md).
 
 ```c
 typedef struct mk_diagnosis {
+    size_t struct_size;            /* mk_diagnosis_init */
     mk_status status;
     size_t valid_prefix_bytes;
     size_t offending_offset;
@@ -88,7 +129,8 @@ character boundary) that does resolve, and the character that follows it:
 
 The prefix localizes the problem and is often the intended segment.
 `mk_system_diagnose` returns `MK_OK` unless its arguments are unusable (NULL
-arguments return `MK_ERR_INVALID_ARGUMENT`, a failed allocation `MK_ERR_OOM`):
+arguments or a struct not prepared with `mk_diagnosis_init` return
+`MK_ERR_INVALID_ARGUMENT`, a failed allocation `MK_ERR_OOM`):
 a refused grapheme is the normal case and is reported in `out->status`.
 
 The library does not suggest a "nearest valid grapheme". An edit-distance
@@ -99,6 +141,7 @@ cheaper to compute and does not claim more than is known.
 
 ```c
 typedef struct mk_reading {
+    size_t struct_size;    /* mk_reading_init */
     mk_status status;      /* as in mk_diagnosis */
     unsigned kinds;        /* OR of mk_reading_kind */
     const char *path;      /* static */
@@ -111,6 +154,10 @@ mk_status mk_system_reading(const mk_system *system, const char *utf8_grapheme,
 void mk_reading_clear(mk_reading *reading);
 const char *mk_reading_kind_string(mk_reading_kind kind);
 ```
+
+The struct is prepared with `mk_reading_init` and its owned fields are
+released with `mk_reading_clear`, which keeps `struct_size` so that the struct
+can be filled again.
 
 Before a grapheme is scored it is normalized, looked up and, when no row
 matches, synthesized from its parts. `mk_system_reading` reports what happened:
@@ -147,25 +194,35 @@ valued system refuses a mark it has no effect for, so its readings report
 none; an effect on a feature the base row leaves without a value is not applied
 and is not reported.
 
-Python has `merkmal.reading(grapheme, system=None)`, returning a dict with the
-same fields and `kinds` as a list of names, and R has `reading()`, returning a
+Python has `merkmal.reading(grapheme, *, system=None)`, returning a `Reading`
+named tuple with the same fields and `kinds` and `steps` as tuples, and R has `reading()`, returning a
 data frame with `kinds` and `steps` as list columns.
 
-## Distance with coverage
+## Comparing segments
 
 ```c
-mk_status mk_system_segment_distance_ex(const mk_system *system,
-                                        const char *utf8_a, const char *utf8_b,
-                                        const char *node_weights,
-                                        double *out, double *coverage,
-                                        mk_comparability *why);
-const char *mk_comparability_string(mk_comparability why);
+mk_status mk_system_segment_compare(const mk_system *system,
+                                    const char *utf8_a, const char *utf8_b,
+                                    const mk_score_options *options,
+                                    mk_segment_comparison *out);
+mk_status mk_system_segment_distance(const mk_system *system,
+                                     const char *utf8_a, const char *utf8_b,
+                                     const mk_score_options *options, double *out);
+const char *mk_comparability_string(mk_comparability comparability);
 ```
 
-`coverage` is required (NULL returns `MK_ERR_INVALID_ARGUMENT`); `why` may be
-NULL. Otherwise the statuses are those of
-`mk_system_segment_distance_with_weights`, and on failure `*out` and
-`*coverage` are `0.0`.
+`mk_system_segment_compare` is the comparison: it fills an
+`mk_segment_comparison` (see [Comparison detail and missing
+values](#comparison-detail-and-missing-values)) with the dissimilarity, its
+coverage, its comparability, the two terms of the ratio and the dimension
+counts. `mk_system_segment_distance` returns the dissimilarity alone and is
+cheaper, since it computes no coverage: two spellings of one segment return
+`0.0` without being scored. `options` is `NULL` or an `mk_score_options`
+prepared with `mk_score_options_init`, and selects the weight preset and the
+missing-value policy for both. On failure `*out` is zeroed (`0.0`, or every
+field of the comparison but `struct_size`). To compare the same segments many
+times, resolve them once ([Resolved segments and distance
+matrices](#resolved-segments-and-distance-matrices)).
 
 A valued system skips any dimension on which either segment has no value (`0`
 or `?` in PHOIBLE, `.` in the P-base systems), so a distance of `0.0` does not
@@ -174,7 +231,7 @@ for example, `ae̯` and `ɹ̪̹̩` have no dimension on which both have a value,
 score `0.0`. (PHOIBLE's tone rows have a value only on `tone`; a tone row
 against a segment is cross-tier, not a zero.)
 
-`*coverage` is the share of the system's declared dimensions that the score
+`coverage` is the share of the system's declared dimensions that the score
 compared, in `[0, 1]`, for every system. It is measured against the system, not the
 segments, so a segment compared with itself reports less than 1.0 whenever it
 leaves a dimension without a value: `("p", "p")` in
@@ -195,7 +252,7 @@ The length penalties that place `ai` further from `a` than `a` is from itself
 measure no dimension and do not enter the coverage. Only categorical systems
 synthesize clusters.
 
-`*why` reports whether the pair was comparable at all:
+`comparability` reports whether the pair was comparable at all:
 
 | value | meaning |
 | --- | --- |
@@ -218,38 +275,30 @@ of tone.
 
 ```c
 typedef enum mk_missing_policy {
-    MK_MISSING_SYSTEM = 0, MK_MISSING_JOINT, MK_MISSING_HALF, MK_MISSING_FULL
+    MK_MISSING_DEFAULT = 0, MK_MISSING_JOINT, MK_MISSING_HALF, MK_MISSING_FULL
 } mk_missing_policy;
 
-typedef enum mk_cell_policy {
-    MK_CELL_DEFAULT = 0, MK_CELL_SKIP, MK_CELL_HALF, MK_CELL_FULL
-} mk_cell_policy;
-
 typedef struct mk_score_options {
-    const char *node_weights;     /* NULL for the default weights */
-    mk_missing_policy missing;    /* MK_MISSING_SYSTEM for the system's own rule */
-    mk_cell_policy unknown;       /* MK_CELL_DEFAULT to follow `missing` */
-    mk_cell_policy inapplicable;  /* MK_CELL_DEFAULT to follow `missing` */
+    size_t struct_size;             /* mk_score_options_init */
+    const char *node_weights;       /* NULL for the default weights */
+    mk_missing_policy missing;      /* MK_MISSING_DEFAULT for the system's own rule */
+    mk_missing_policy unknown;      /* MK_MISSING_DEFAULT to follow `missing` */
+    mk_missing_policy inapplicable; /* MK_MISSING_DEFAULT to follow `missing` */
 } mk_score_options;
-
-mk_status mk_system_segment_compare(const mk_system *system,
-                                    const char *utf8_a, const char *utf8_b,
-                                    const mk_score_options *options,
-                                    mk_comparison_detail *out);
 ```
 
 A distance is a ratio: the weighted differences over the weight of the
 dimensions compared. `mk_system_segment_compare` returns both terms with the
 counts they rest on, so that a caller can see what a score was computed from,
 and lets the caller choose how a dimension with a value on one side only (a
-missing value) is scored. `options` may be NULL for the defaults, under which
-`out->distance`, `out->coverage` and `out->why` are exactly what
-`mk_system_segment_distance_ex` returns.
+missing value) is scored. `options` may be NULL for the defaults. Every
+comparison of segments takes the same options: the distance functions, the
+resolved segments, the distance matrices and the candidate sets.
 
 | policy | label | a dimension with a value on one side only |
 | --- | --- | --- |
-| `MK_MISSING_SYSTEM` | `system` | the system's own rule: categorical systems charge half the weight of a binary dimension (one pole against neither) and the full weight of a privative leaf or a node group; valued systems do not compare it |
-| `MK_MISSING_JOINT` | `joint` | not compared: only dimensions both segments specify enter the ratio |
+| `MK_MISSING_DEFAULT` | `default` (`system`) | the system's own rule: categorical systems charge half the weight of a binary dimension (one pole against neither) and the full weight of a privative leaf or a node group; valued systems do not compare it |
+| `MK_MISSING_JOINT` | `joint` (`skip`) | not compared: only dimensions both segments specify enter the ratio |
 | `MK_MISSING_HALF` | `half` | half its weight |
 | `MK_MISSING_FULL` | `full` | its full weight |
 
@@ -259,7 +308,9 @@ specified on one side: a consonant has no vowel height, and the major class
 already carries that difference. Abstract segments keep unknown values open and
 report bounds instead; they ignore the policy.
 `mk_missing_policy_string` and `mk_missing_policy_from_string` convert between
-a policy and its label.
+a policy and its label; the parser also accepts the two spellings in
+parentheses, which the Python and R bindings use (`missing="system"`,
+`unknown="skip"`).
 
 `missing` treats every one-sided dimension alike. `unknown` and `inapplicable`
 refine it by the reason the other side has no value. An *unknown* cell is one
@@ -267,11 +318,10 @@ whose value exists but is not recorded: a valued system's `?` and `.`, or a
 feature its row does not list. An *inapplicable* cell is one where the
 dimension does not apply: a valued system's `0`, and, in a categorical system,
 any dimension one segment leaves unset, since its rows mark every dimension
-that applies. Each is `MK_CELL_DEFAULT` (follow `missing`), `MK_CELL_SKIP`
-(not compared), `MK_CELL_HALF` or `MK_CELL_FULL` (half or all of the weight);
-the labels are `default`, `skip`, `half` and `full`
-(`mk_cell_policy_string`, `mk_cell_policy_from_string`). The defaults change no
-score. Categorical systems have no unknown cells, so `unknown` changes nothing
+that applies. Each takes the same values as `missing`: `MK_MISSING_DEFAULT`
+(here: follow `missing`), `MK_MISSING_JOINT` (not compared),
+`MK_MISSING_HALF` or `MK_MISSING_FULL` (half or all of the weight). The
+defaults change no score. Categorical systems have no unknown cells, so `unknown` changes nothing
 there. The complete table, for one dimension of weight *w* and difference *d*
 in `[0, 1]`:
 
@@ -284,14 +334,14 @@ in `[0, 1]`:
 | inapplicable | inapplicable | nothing |
 | unknown | inapplicable | nothing |
 
-Under `MK_CELL_DEFAULT` a row takes the `missing` rule instead: for
-`MK_MISSING_SYSTEM`, nothing in a valued system and the half or full charge of
+Under `MK_MISSING_DEFAULT` a row takes the `missing` rule instead: for
+`MK_MISSING_DEFAULT`, nothing in a valued system and the half or full charge of
 the table above in a categorical one. P-base's third value `n` counts as a
 value against `+` or `-` (difference 1/2) and as no value against an empty
 cell. Coverage is `dimensions_compared` over `dimensions_declared` for every
 system and every policy.
 
-`mk_comparison_detail` holds:
+`mk_segment_comparison` holds:
 
 | field | meaning |
 | --- | --- |
@@ -302,7 +352,7 @@ system and every policy.
 | `dimensions_both` | those with a value on both sides |
 | `dimensions_compared` | those in the denominator: `dimensions_both` under `joint`, `dimensions_either` under `half` and `full` |
 | `joint_specification` | `dimensions_both / dimensions_either`: how much of what the two segments specify is specified by both |
-| `coverage`, `why` | as in `mk_system_segment_distance_ex` |
+| `coverage`, `comparability` | as in [Comparing segments](#comparing-segments) |
 | `composite` | true for a cluster, a cross-tier pair or an abstract segment, whose score combines several comparisons; the terms and counts are then 0 |
 
 The three shares answer different questions. `coverage` (`dimensions_compared`
@@ -313,12 +363,85 @@ over `dimensions_either` says how much of that the score rests on, which is
 what the policy changes. In `phoible`, `p` against itself has coverage 27/38
 and joint specification 1.
 
-The Python binding exposes the same as `merkmal.compare(a, b, system=None,
+The Python binding exposes the same as `merkmal.compare(a, b, *, system=None,
 node_weights=None, missing=None, unknown=None, inapplicable=None)`, returning
 a `SegmentComparison`, and takes `missing=`, `unknown=`, and `inapplicable=` in
-`merkmal.distance`; R has `compare()` and `missing`, `unknown`, and
+`merkmal.distance`, `merkmal.distance_with_coverage` and
+`merkmal.distance_matrix`; R has `compare()` and `missing`, `unknown`, and
 `inapplicable` arguments in `distance()`, `distance_with_coverage()`, and
 `distance_matrix()`.
+
+## Resolved segments and distance matrices
+
+```c
+mk_status mk_segment_new(const mk_system *system, const char *utf8_grapheme, mk_segment **out);
+void mk_segment_free(mk_segment *segment);
+const mk_system *mk_segment_system(const mk_segment *segment);
+const char *mk_segment_grapheme(const mk_segment *segment);
+const char *mk_segment_normalized(const mk_segment *segment);
+mk_status mk_segment_features(const mk_segment *segment, mk_string_list **out);
+mk_status mk_segment_compare(const mk_segment *a, const mk_segment *b,
+                             const mk_score_options *options, mk_segment_comparison *out);
+mk_status mk_segment_distance(const mk_segment *a, const mk_segment *b,
+                              const mk_score_options *options, double *out);
+mk_status mk_segment_distance_matrix(const mk_segment *const *rows, size_t row_count,
+                                     const mk_segment *const *columns, size_t column_count,
+                                     const mk_score_options *options,
+                                     double *distances, double *coverage);
+mk_status mk_system_distance_matrix(const mk_system *system,
+                                    const char *const *utf8_graphemes, size_t count,
+                                    const mk_score_options *options,
+                                    double *distances, double *coverage,
+                                    size_t *failed_index);
+```
+
+Every comparison of two graphemes normalizes both, looks them up and, when no
+row matches, synthesizes them, before it scores anything. An `mk_segment` is a
+grapheme resolved once: `mk_segment_new` does that work and keeps the result,
+and `mk_segment_compare` and `mk_segment_distance` score two of them exactly
+as `mk_system_segment_compare` and `mk_system_segment_distance` score the same
+graphemes, without resolving them again. It returns the statuses of
+`mk_system_grapheme_features` for a grapheme the system does not read. The
+segment borrows its system (both segments compared must share it, or the call
+returns `MK_ERR_INVALID_ARGUMENT`) and is freed with `mk_segment_free` before
+the registry. `mk_segment_grapheme` is the grapheme as written,
+`mk_segment_normalized` the spelling the system resolved (the inventory row,
+or the normalized form a segment was synthesized from), and
+`mk_segment_features` its features, as `mk_system_grapheme_features` lists
+them.
+
+`mk_segment_distance_matrix` scores every row against every column into a
+caller-allocated row-major array: `distances[i * column_count + j]` is
+`mk_segment_distance(rows[i], columns[j])`, and the optional `coverage` array
+receives the coverage of `mk_segment_compare` in the same layout. With
+`columns == NULL` the columns are the rows; the comparison is symmetric, so
+each unordered pair is scored once and mirrored. `mk_system_distance_matrix`
+resolves `count` graphemes once each and builds the square matrix, reporting
+the index of a grapheme it cannot read in `*failed_index`. A pair that the
+system refuses to score, two different tones of a valued system (which
+`mk_segment_compare` refuses with `MK_ERR_UNSUPPORTED_MODEL`), is `NaN` in the
+matrix rather than a failure of the whole call.
+
+```c
+const char *stops[4] = {"p", "b", "t", "d"};
+double matrix[16];
+size_t failed_index = 0;
+
+if (mk_system_distance_matrix(system, stops, 4, NULL, matrix, NULL, &failed_index) == MK_OK) {
+    /* matrix[0 * 4 + 1] is d(p, b); matrix[1 * 4 + 0] is the same value */
+}
+```
+
+[`examples/abstract_and_compare.c`](../../examples/abstract_and_compare.c)
+builds and runs this matrix and a comparison of two resolved segments.
+
+Resolving once is what the repetition saves; the scoring itself costs the
+same. On the descriptive system, 1,000 comparisons of `p` and `b` take about
+13 ms as strings and 9 ms as resolved segments, and the matrix of all 790
+inventory segments takes about 4.6 s, against 16 s for a loop over every
+ordered pair of strings. Python has `merkmal.distance_matrix(segments,
+other=None, ...)`, returning a list of rows and scoring without holding the
+GIL; R's `distance_matrix()` calls `mk_segment_distance_matrix`.
 
 ## Feature vectors
 
@@ -385,16 +508,18 @@ only.
 
 ```c
 typedef struct mk_bundle_comparison {
+    size_t struct_size;     /* mk_bundle_comparison_init */
     double distance;
     double coverage;
     double minimum;
     double maximum;
-    mk_comparability why;
+    mk_comparability comparability;
 } mk_bundle_comparison;
 
 mk_status mk_bundle_new(const mk_system *system, mk_bundle **out);
 mk_status mk_bundle_from_grapheme(const mk_system *system, const char *utf8_grapheme, mk_bundle **out);
-mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out);
+mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out,
+                              char **diagnostic_out);
 mk_status mk_bundle_copy(const mk_bundle *bundle, mk_bundle **out);
 void mk_bundle_free(mk_bundle *bundle);
 mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out);
@@ -403,11 +528,13 @@ mk_status mk_bundle_column_name(const mk_bundle *bundle, size_t index, const cha
 mk_status mk_bundle_column_values(const mk_bundle *bundle, const char *column, mk_string_list **out);
 mk_status mk_bundle_set(mk_bundle *bundle, const char *column, const char *cell);
 mk_status mk_bundle_get(const mk_bundle *bundle, const char *column, char **cell_out);
-mk_status mk_bundle_compare(const mk_bundle *a, const mk_bundle *b, const char *node_weights,
-                            mk_bundle_comparison *out);
+mk_status mk_bundle_compare(const mk_bundle *a, const mk_bundle *b,
+                            const mk_score_options *options, mk_bundle_comparison *out);
 mk_status mk_bundle_compatible(const mk_bundle *bundle, const char *utf8_grapheme, bool *out);
-mk_status mk_bundle_compatible_graphemes(const mk_bundle *bundle, const char *node_weights,
-                                         mk_string_list **out);
+mk_status mk_bundle_compatible_graphemes(const mk_bundle *bundle, const char *const *utf8_anchors,
+                                         size_t anchor_count, mk_string_list **out);
+mk_status mk_bundle_covering(const mk_system *system, const char *const *utf8_graphemes,
+                             size_t count, mk_bundle **out, size_t *failed_index);
 ```
 
 A bundle is a feature specification without a grapheme: one cell per dimension
@@ -423,6 +550,7 @@ mk_bundle *proto_t = NULL;
 mk_bundle *reflex_d = NULL;
 mk_bundle_comparison cmp;
 
+mk_bundle_comparison_init(&cmp);
 /* Voicing-neutralized alveolar stop: start from /t/, leave voicing open. */
 if (mk_bundle_from_grapheme(system, "t", &proto_t) == MK_OK &&
     mk_bundle_set(proto_t, "voice", "?") == MK_OK &&
@@ -438,15 +566,76 @@ mk_bundle_free(proto_t);
 and `mk_bundle_column_values` (owned list) inspect the system's column schema;
 `mk_bundle_to_text` and `mk_bundle_get` return owned strings freed with
 `mk_string_free`. Both bundles passed to `mk_bundle_compare` must belong to the
-same `mk_system` pointer. Synthesized clusters and bare tones cannot be turned
+same `mk_system` pointer. Of its options only the weight preset applies: the
+bounds range over the completions of what a bundle leaves open, so a
+missing-value policy other than the default returns `MK_ERR_INVALID_ARGUMENT`. Synthesized clusters and bare tones cannot be turned
 into bundles (`MK_ERR_UNSUPPORTED_MODEL`). The cell grammar and semantics are
 described in [docs/method/abstract-segments.md](../method/abstract-segments.md).
 A bundle borrows its system and must be freed before the registry.
+
+`mk_bundle_compatible_graphemes` lists the inventory graphemes that are
+completions of a bundle, without tones and placeholder consonants. They are
+ranked by their mean plain distance (`mk_segment_distance`, default options) to the
+anchors passed, ties broken by inventory order; with no anchor they are in
+inventory order. The anchor is an argument, not part of the bundle, so a
+bundle's identity stays its cells and text round trips carry nothing hidden;
+the Python and R bindings remember the anchor of a bundle made from a grapheme
+(that grapheme, kept through edits) or by `mk_bundle_covering` (its members),
+and pass it. `mk_bundle_covering` builds the smallest bundle whose completions
+include every grapheme given.
+
+## Feature queries
+
+```c
+#define MK_MINIMAL_MATRIX_EXACT_LIMIT 40
+#define MK_MINIMAL_MATRIX_NODE_BUDGET 500000
+
+mk_status mk_system_matching(const mk_system *system, const char *query, bool exact,
+                             mk_string_list **out, char **diagnostic_out);
+mk_status mk_system_shared_features(const mk_system *system, const char *const *utf8_graphemes,
+                                    size_t count, mk_string_list **out, size_t *failed_index);
+mk_status mk_minimal_matrix_new(const mk_system *system, const char *const *utf8_graphemes,
+                                size_t count, mk_minimal_matrix **out, size_t *failed_index);
+void mk_minimal_matrix_free(mk_minimal_matrix *matrix);
+size_t mk_minimal_matrix_segment_count(const mk_minimal_matrix *matrix);
+const char *mk_minimal_matrix_segment(const mk_minimal_matrix *matrix, size_t index);
+size_t mk_minimal_matrix_column_count(const mk_minimal_matrix *matrix);
+const char *mk_minimal_matrix_column(const mk_minimal_matrix *matrix, size_t index);
+const char *mk_minimal_matrix_cell(const mk_minimal_matrix *matrix, size_t segment, size_t column);
+const char *mk_minimal_matrix_method(const mk_minimal_matrix *matrix);
+size_t mk_minimal_matrix_group_count(const mk_minimal_matrix *matrix);
+mk_status mk_minimal_matrix_group(const mk_minimal_matrix *matrix, size_t index,
+                                  mk_string_list **out);
+```
+
+`mk_system_matching` lists the inventory graphemes whose features agree with a
+query written as bundle text; columns left out are `*`, or `0` with `exact`.
+Bundle text, here and in `mk_bundle_from_text`, ignores blanks around names,
+cells, `=` and `;` (`" vocoid = - "` is `vocoid=-`) and empty items, and
+refuses a column given twice (`MK_ERR_PARSE`) rather than keep the last
+value. On a parse failure the optional `diagnostic_out` receives an owned
+message naming what failed, to free with `mk_string_free`:
+`unknown column 'voiced'`, `column 'voice' given twice`,
+`cell voice='x' does not parse`, or for `-` on a privative column
+`cell nasal='-' does not parse; nasal is privative: its segments have it (+)
+or lack it (0), and '-' is not one of its values`.
+`mk_system_shared_features` returns the single-valued cells of the covering
+bundle as `column=value`, in column order. `mk_minimal_matrix_new` finds a
+smallest set of columns on which every distinguishable pair of segments
+differs: exactly, and the first such set in column order, for up to 40
+distinct segments; greedily beyond that or past the node budget, which
+`mk_minimal_matrix_method` reports. Pairs that differ in no column are grouped
+as maximal cliques (`mk_minimal_matrix_group`). The functions taking a list of
+graphemes report the index of the first one that fails in `failed_index`, as
+`mk_candidates_new` does. The Python and R functions `matching`,
+`shared_features` and `minimal_matrix`, and the browser demonstration's
+queries, are these calls; see [feature-queries.md](feature-queries.md).
 
 ## Candidate sets
 
 ```c
 typedef struct mk_candidate_comparison {
+    size_t struct_size;  /* mk_candidate_comparison_init */
     double minimum, maximum, mean;
     size_t argmin_a, argmin_b, argmax_a, argmax_b;
     size_t pairs;
@@ -477,9 +666,11 @@ the `pairs` compared.
 
 Every candidate must resolve in the system; `mk_candidates_new` returns the
 status of the first that does not, with its index in `*failed_index`. A
-repeated candidate is kept once, in first-seen order. Comparisons go through
-`mk_system_segment_compare`, so `options` selects the weights and the
-missing-value policy as there. Two sets compared with `mk_candidates_compare`
+repeated candidate is kept once, in first-seen order. Each candidate is
+resolved once, as an `mk_segment`, and the comparisons are those of
+`mk_segment_distance`, so `options` selects the weights and the missing-value
+policy as there; a set compared with an identical set is scored as a symmetric
+matrix. Two sets compared with `mk_candidates_compare`
 must belong to the same system. A set borrows its system and must be freed
 before the registry.
 
@@ -492,13 +683,15 @@ Python has `merkmal.CandidateSet(graphemes, system=None, registry=None)`,
 whose `compare(other, node_weights=None, missing=None, unknown=None,
 inapplicable=None)` takes a segment or another set and returns a
 `CandidateComparison` (minimum, maximum, mean, nearest and farthest pair,
-pairs). R has `compare_candidates(candidates, other, other_is_set = FALSE,
-...)`.
+pairs). R has `candidate_set(graphemes, system, registry)` and
+`compare(set, other, node_weights, missing, unknown, inapplicable)`, with
+`other` a grapheme or another candidate set.
 
 ## Natural classes
 
 ```c
 typedef struct mk_natural_class_similarity {
+    size_t struct_size;  /* mk_natural_class_similarity_init */
     double similarity;
     size_t shared, only_a, only_b;
 } mk_natural_class_similarity;
@@ -603,10 +796,10 @@ const char *mk_status_string(mk_status status);
 ## Build identity
 
 ```c
-#define MK_VERSION_MAJOR 0
-#define MK_VERSION_MINOR 23
+#define MK_VERSION_MAJOR 1
+#define MK_VERSION_MINOR 0
 #define MK_VERSION_PATCH 0
-#define MK_VERSION_STRING "0.23.0"
+#define MK_VERSION_STRING "1.0.0"
 
 const char *mk_version_string(void);   /* the linked library's version */
 const char *mk_data_profile(void);     /* "full" or "cc-by" */
@@ -629,10 +822,9 @@ mk_status mk_registry_new_builtin(mk_registry **out);
 void mk_registry_free(mk_registry *registry);
 mk_status mk_registry_list_systems(const mk_registry *registry, mk_string_list **out);
 mk_status mk_registry_get_system(const mk_registry *registry, const char *name, const mk_system **out);
-mk_status mk_registry_add_model_text(mk_registry *registry, const char *model_text);
-mk_status mk_registry_add_model_text_ex(mk_registry *registry, const char *model_text, char **diagnostic_out);
-mk_status mk_registry_add_model_text_n(mk_registry *registry, const char *model_text, size_t model_text_length, char **diagnostic_out);
-mk_status mk_registry_add_model_text_named(mk_registry *registry, const char *model_text, size_t model_text_length, const char **name_out, char **diagnostic_out);
+mk_status mk_registry_add_model_text(mk_registry *registry, const char *model_text,
+                                     size_t model_text_length, const char **name_out,
+                                     char **diagnostic_out);
 ```
 
 `mk_registry_new_builtin` creates a registry containing the compiled-in
@@ -657,16 +849,15 @@ must be unique, and unrecognized lines are rejected. Without this check, a
 model whose features the geometry does not know would register and then return
 `0.0` for every comparison, which cannot be told apart from "these segments are
 identical".
-`mk_registry_add_model_text_ex` returns, on failure, an owned diagnostic
-naming the offending line and token; it is freed with `mk_string_free`.
+When `diagnostic_out` is not `NULL`, a failure may return an owned diagnostic
+naming the offending line and token; it is freed with `mk_string_free`. When
+`name_out` is not `NULL`, `MK_OK` writes the registered system name to it,
+borrowed from the registry.
 
-The first two forms take a NUL-terminated string.
-`mk_registry_add_model_text_n` takes a pointer and a byte count, for a buffer
-without a terminator, such as a mapped file or a Python `bytes` object, and
-reads nothing past `model_text_length`. `mk_registry_add_model_text_named` also
-writes the registered system name into `*name_out` (borrowed from the registry)
-on `MK_OK`. The other two forms are equivalent to
-`mk_registry_add_model_text_n` with `strlen`. An embedded NUL byte returns `MK_ERR_PARSE` rather than
+The text is a pointer and a byte count, so a buffer without a terminator, such
+as a mapped file or a Python `bytes` object, can be passed as it is; nothing
+past `model_text_length` is read. For a C string the count is
+`strlen(model_text)`. An embedded NUL byte returns `MK_ERR_PARSE` rather than
 truncating the text: the format is line-oriented, and a NUL would otherwise
 end the model early and register the part before it as the whole model.
 
@@ -682,8 +873,6 @@ mk_status mk_system_kind(const mk_system *system, const char **out);
 mk_status mk_system_inventory(const mk_system *system, mk_string_list **out);
 mk_status mk_system_is_segment(const mk_system *system, const char *utf8_grapheme, bool *out);
 mk_status mk_system_grapheme_features(const mk_system *system, const char *utf8_grapheme, mk_string_list **out);
-mk_status mk_system_segment_distance(const mk_system *system, const char *utf8_a, const char *utf8_b, double *out);
-mk_status mk_system_segment_distance_with_weights(const mk_system *system, const char *utf8_a, const char *utf8_b, const char *node_weights, double *out);
 mk_status mk_weight_presets(mk_string_list **out);
 bool mk_weight_preset_valid(const char *node_weights);
 ```
@@ -701,7 +890,7 @@ byte order for a compiled-in system, in file order for a runtime model).
 Graphemes the resolver derives from a base segment and diacritics are not
 included, since that set is unbounded.
 
-`node_weights` may be `NULL` (the default weights) or one of the presets
+`mk_score_options::node_weights` may be `NULL` (the default weights) or one of the presets
 `"flat"`, `"ignore-length"`, `"ignore-prosodic"`, `"ignore-secondary"`,
 `"ignore-tone"`, `"segmental"`, `"tone-heavy"`, `"tone-only"` and `"balanced"`,
 defined in
@@ -744,14 +933,15 @@ unscored feature `tonal-autosegment`; source markup is refused with
 
 ```c
 mk_status mk_feature_distance(const char *feature_a, const char *feature_b, int *out);
-mk_status mk_sound_distance(mk_feature_view a, mk_feature_view b, const char *node_weights, double *out);
+mk_status mk_sound_distance(mk_feature_view a, mk_feature_view b, const mk_score_options *options,
+                            double *out);
 mk_status mk_normalize_grapheme(const char *utf8_in, char **utf8_out);
 mk_status mk_unicode_normalize(const char *utf8_in, mk_normalization_form form, char **utf8_out);
-mk_status mk_segment_ipa(const char *utf8_in, mk_string_list **out);
-mk_status mk_system_segment_ipa(const mk_system *system, const char *utf8_in, mk_string_list **out);
+mk_status mk_tokenize_ipa(const char *utf8_in, mk_string_list **out);
+mk_status mk_system_tokenize_ipa(const mk_system *system, const char *utf8_in, mk_string_list **out);
 mk_status mk_ascii_chao_digits(const char *utf8_in, char **utf8_out);
 mk_status mk_merge_tone_digits(const mk_string_list *segments, mk_string_list **out);
-mk_status mk_segment_ipa_merged(const char *utf8_in, mk_string_list **out);
+mk_status mk_tokenize_ipa_merged(const char *utf8_in, mk_string_list **out);
 mk_status mk_split_tone(const char *segment, char **base_out, char **tone_out);
 ```
 
@@ -780,7 +970,7 @@ geometry knows neither as a scored nor as a metadata feature returns
 `MK_ERR_UNKNOWN_FEATURE` rather than being skipped, since a skipped label
 (`foo`, or a misspelling) would score exactly like an absent one. Labels are
 privative: a negative value is expressed by the opposite label (`voiceless`),
-never by a sign (`-voice`).
+never by a sign (`-voice`). The options are those of a segment comparison.
 
 ```c
 mk_feature_view a;
@@ -794,11 +984,11 @@ mk_sound_distance(a, b, NULL, &distance);
 ```
 
 There are two tokenization policies, and the choice affects the results.
-`mk_segment_ipa` is orthographic: a token starts at each new base code point
+`mk_tokenize_ipa` is orthographic: a token starts at each new base code point
 unless a tie bar joins it to the previous one, and a stress mark (`ˈ`, `ˌ`)
 ends a token and is dropped. It is stable and language-neutral, but it does not agree with what a system accepts: it splits
 `tʃa` into `t`, `ʃ`, `a`, although the categorical systems recognize untied
-`tʃ` as one segment. `mk_system_segment_ipa` instead takes the longest match
+`tʃ` as one segment. `mk_system_tokenize_ipa` instead takes the longest match
 against the selected system, giving `[tʃ, a]` and `[kp, a]`.
 
 A space in the input is a boundary that no merge crosses, so a caller's
@@ -826,21 +1016,27 @@ token resolves as a tone (`tonal-autosegment`) and is compared with a segment
 as cross-tier. A token consisting only of `⁰`, the neutral tone, is kept as a
 token of its own and never attached, since it is not bound to a nucleus; a
 pitch tone after it does not join it.
-`mk_segment_ipa_merged` is `mk_segment_ipa` followed by this merge.
+`mk_tokenize_ipa_merged` is `mk_tokenize_ipa` followed by this merge.
 
 `mk_split_tone` is the inverse of the merge: `"a¹³"` becomes `("a", "¹³")`. It
 serves consumers that model tone as a separate dimension, since the merged
-form joins the nucleus and its tone in one string. `*tone_out` is `NULL` for
-an untoned segment, which is not an error. A token that consists only of tone
-characters returns `MK_ERR_UNKNOWN_GRAPHEME`, since there is no base to split
-off. Both outputs are owned by the caller and freed with `mk_string_free`.
+form joins the nucleus and its tone in one string. The tone is one run of
+Chao characters at the end of the segment, where the merge puts it, or at its
+start, where the resolver also reads it: `"˥˩a"` becomes `("a", "˥˩")`.
+`*tone_out` is `NULL` for an untoned segment, which is not an error. A token
+that consists only of tone characters, and the empty string, return
+`MK_ERR_UNKNOWN_GRAPHEME`, since there is no base to split off; Chao
+characters inside the segment or at both ends (`"a˥b"`, the second vowel's
+tone in `"a˥a"`, `"˥a˩"`) are not one tone of the whole segment and return
+`MK_ERR_PARSE`. Both outputs are owned by the caller and freed with
+`mk_string_free`, and neither is set on an error.
 
-The split is orthographic, like `mk_segment_ipa`: it cuts at the first Chao
-character without reading the run. `"a¹²³⁴"` splits into `("a", "¹²³⁴")` and
+The split is orthographic, like `mk_tokenize_ipa`: it finds the run without
+reading it. `"a¹²³⁴"` splits into `("a", "¹²³⁴")` and
 returns `MK_OK`, although a run of four levels is not a valid contour and
-`mk_system_is_segment` reports `false` for that token. Its only error concerns
-shape (no base to split off), never the content of the run. Callers that need
-the content checked use `mk_system_is_segment` or
+`mk_system_is_segment` reports `false` for that token. Its errors concern
+shape (no base, or no single run at an edge), never the content of the run.
+Callers that need the content checked use `mk_system_is_segment` or
 `mk_system_grapheme_features`, which return `MK_ERR_PARSE` for that token.
 
 `mk_normalize_grapheme` returns merkmal's NFC form of a grapheme together with
@@ -915,7 +1111,7 @@ cost of a difference grows with the difference in pitch:
 
 **A run of four or more levels is rejected as a whole.** No resampling policy
 is defined, and reading the run in parts would assign contradictory levels to
-one position. `mk_segment_ipa` keeps the run in a single token and the
+one position. `mk_tokenize_ipa` keeps the run in a single token and the
 recognizer rejects that token, so tokenization, `mk_system_is_segment` and
 feature lookup share one tone grammar. `mk_system_is_segment` reports `false`;
 `mk_system_grapheme_features` returns `MK_ERR_PARSE`, so that malformed tone
@@ -943,12 +1139,12 @@ mk_status mk_sha256_hex(const char *data, size_t length, char **digest_out);
 
 `mk_string_list_new` copies caller-provided UTF-8 strings into an owned list.
 It serves functions such as `mk_merge_tone_digits` when the segments do not
-come from `mk_segment_ipa`. `mk_sha256_hex` computes the lowercase 64-character
+come from `mk_tokenize_ipa`. `mk_sha256_hex` computes the lowercase 64-character
 hexadecimal SHA-256 digest of `length` bytes at `data` (used by bindings to
 hash operation fingerprints). `mk_string_free` releases individual `char *`
 buffers allocated by the library (`mk_normalize_grapheme`,
 `mk_unicode_normalize`, `mk_ascii_chao_digits`, `mk_split_tone`,
-`mk_system_semantic_fingerprint`, `mk_sha256_hex`, `mk_registry_add_model_text_ex`,
+`mk_system_semantic_fingerprint`, `mk_sha256_hex`, `mk_registry_add_model_text`,
 `mk_bundle_to_text`, `mk_bundle_get`).
 
 ## References

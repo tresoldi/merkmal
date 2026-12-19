@@ -34,27 +34,27 @@ def test_reading_classifies_each_step(
     grapheme: str, kinds: list[str], path: str, read_as: str
 ) -> None:
     r = merkmal.reading(grapheme)
-    assert r["ok"]
-    assert r["kinds"] == kinds
-    assert r["path"] == path
-    assert r["read_as"] == read_as
-    assert len(r["steps"]) == len(kinds)
-    for step, kind in zip(r["steps"], kinds, strict=True):
+    assert r.ok
+    assert r.kinds == tuple(kinds)
+    assert r.path == path
+    assert r.read_as == read_as
+    assert len(r.steps) == len(kinds)
+    for step, kind in zip(r.steps, kinds, strict=True):
         assert step.startswith(kind + ": ")
 
 
 def test_reading_reports_a_refusal() -> None:
     r = merkmal.reading("nɔ")
-    assert not r["ok"]
-    assert r["status"] == merkmal.diagnose("nɔ")["status"]
-    assert r["path"] == "none"
+    assert not r.ok
+    assert r.status == merkmal.diagnose("nɔ").status
+    assert r.path == "none"
 
 
 @requires_full_data
 def test_reading_is_per_system() -> None:
     # PHOIBLE lists the retracted affricate; the categorical systems list tʃ.
     # Both read two letters as one segment, a policy.
-    assert merkmal.reading("tʃ", system="phoible")["kinds"] == ["alias", "policy"]
-    assert merkmal.reading("tʃ", system="descriptive")["kinds"] == ["policy"]
+    assert merkmal.reading("tʃ", system="phoible").kinds == ("alias", "policy")
+    assert merkmal.reading("tʃ", system="descriptive").kinds == ("policy",)
     registry = merkmal.Registry()
     assert registry.reading("ʧ") == merkmal.reading("ʧ")

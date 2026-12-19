@@ -10,28 +10,43 @@ system_fingerprint(system = "descriptive", registry = NULL)
 operation_fingerprint(
   system = "descriptive",
   node_weights = NULL,
-  tokenization_policy = "default",
-  tone_policy = "default",
-  comparison_policy = "default",
-  missingness_policy = "default",
+  missing = NULL,
+  unknown = NULL,
+  inapplicable = NULL,
+  tokenization = NULL,
   ...,
   registry = NULL
 )
 }
 \arguments{
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
-\item{node_weights}{\code{NULL} for the default weights, or a preset:
-\code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
-\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\item{node_weights}{\code{NULL} for the default weights, or a preset
+(\code{\link[=weight_presets]{weight_presets()}}): \code{"ignore-tone"}, \code{"ignore-length"},
+\code{"ignore-secondary"}, \code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"},
+\code{"tone-only"}, \code{"flat"} or \code{"balanced"}; an unknown one is an error that
+lists them. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
-\item{tokenization_policy, tone_policy, comparison_policy, missingness_policy}{Free-text names of the policies used, \code{"default"} when not set.}
+\item{missing}{How a dimension with a value on one side only is scored:
+\code{NULL} or \code{"system"} for the system's own rule (half the weight of a
+binary dimension and the full weight of a privative one or a node group
+in the categorical systems; not compared in the valued ones), \code{"joint"}
+(not compared), \code{"half"} or \code{"full"} (half or all of its weight).}
 
-\item{...}{Further options, named.}
+\item{unknown, inapplicable}{Refine \code{missing} by why the other side has no
+value: \code{NULL} follows \code{missing}; otherwise \code{"skip"}, \code{"half"} or
+\code{"full"}. Unknown is a valued system's \verb{?} or \code{.}; inapplicable its \code{0},
+and in a categorical system any dimension one segment leaves unset. Two
+cells of the same kind are never compared.}
+
+\item{tokenization}{\code{NULL}, or the segmenter that cut the input:
+\code{"orthographic"}, \code{"orthographic-merged"} or \code{"system"}.}
+
+\item{...}{Further options of the caller's own, named; recorded verbatim.}
 }
 \value{
 A list with \code{payload} and \code{digest}.
@@ -44,14 +59,20 @@ system's semantic fingerprint: a short text naming each of these, and its
 SHA-256 digest, a compact key for stored results.
 }
 \details{
-\code{operation_fingerprint()} adds the caller's settings (a weight preset, the
-segmentation and other policies, and any further options) to the system
-payload. It is the key for cached distances and derived results. The
-payload and digest are those of the Python package's
-\code{operation_fingerprint()} for the same settings. Options may be strings,
-logicals, integers (\code{3L}), \code{NULL}, and lists or vectors of these; give other
-numbers as integers or strings, since a JSON number's form would differ
-between languages.
+\code{operation_fingerprint()} adds the options that change results to the
+system payload: \code{node_weights}, the missing-value policies \code{missing},
+\code{unknown} and \code{inapplicable} (as in \code{\link[=compare]{compare()}}), and \code{tokenization}, the
+segmenter that cut the input (\code{"orthographic"}, \code{"orthographic-merged"} or
+\code{"system"}, for \code{\link[=segment_ipa]{segment_ipa()}}, \code{\link[=segment_ipa_merged]{segment_ipa_merged()}} and
+\code{\link[=system_segment_ipa]{system_segment_ipa()}}; \code{NULL} when the caller gave segments). These are
+validated: an unknown preset, policy or tokenization is an error that
+lists the valid ones. Further named options (a gap cost, a corpus version)
+are the caller's own and are recorded verbatim, not validated. It is the
+key for cached distances and derived results. The payload and digest are
+those of the Python package's \code{operation_fingerprint()} for the same
+configuration. Further options may be strings, logicals, integers (\code{3L}),
+\code{NULL}, and lists or vectors of these; give other numbers as integers or
+strings, since a JSON number's form would differ between languages.
 
 The Unicode version of the normalization tables (\code{\link[=build_info]{build_info()}}) is not part
 of either fingerprint; record it alongside.
@@ -59,5 +80,5 @@ of either fingerprint; record it alongside.
 \examples{
 system_fingerprint()$digest
 operation_fingerprint(system = "phoible", node_weights = "ignore-tone",
-                      tokenization_policy = "system")$digest
+                      tokenization = "system", gap_cost = "0.5")$digest
 }

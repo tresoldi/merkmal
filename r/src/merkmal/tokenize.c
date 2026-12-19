@@ -47,7 +47,7 @@ static bool mk_is_suffix_modifier(const char *p)
  *
  * `current` is owned here until it is pushed onto `items`; everything in
  * `items` is owned here until mki_string_list_adopt takes the array. So one
- * cleanup at the end of mk_segment_ipa frees whatever exists on any path.
+ * cleanup at the end of mk_tokenize_ipa frees whatever exists on any path.
  *
  * `has_base` says the current token already holds a base code point, so the
  * next base starts a new token; `after_tie` says a tie bar was just appended,
@@ -117,7 +117,7 @@ static mk_status mk_append_code_point(mk_tokenizer *t, const char *p, size_t n)
     return mki_append_text(&t->current, &t->current_len, &t->current_cap, one);
 }
 
-mk_status mk_segment_ipa(
+mk_status mk_tokenize_ipa(
     const char *utf8_in,
     mk_string_list **out
 )
@@ -221,7 +221,7 @@ cleanup:
     return status;
 }
 
-mk_status mk_segment_ipa_merged(
+mk_status mk_tokenize_ipa_merged(
     const char *utf8_in,
     mk_string_list **out
 )
@@ -233,7 +233,7 @@ mk_status mk_segment_ipa_merged(
         return MK_ERR_INVALID_ARGUMENT;
     }
     *out = NULL;
-    status = mk_segment_ipa(utf8_in, &segments);
+    status = mk_tokenize_ipa(utf8_in, &segments);
     if (status != MK_OK) {
         return status;
     }

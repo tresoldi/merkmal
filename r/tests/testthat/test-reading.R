@@ -44,14 +44,19 @@ test_that("segmentation follows the two policies", {
   s <- split_tone(c("o⁵⁵", "a"))
   expect_identical(s$base, c("o", "a"))
   expect_identical(s$tone, c("⁵⁵", NA))
+  # The tone is one run at the end or at the start, where the resolver reads it.
+  expect_identical(split_tone("˥˩a")$base, "a")
+  expect_identical(split_tone("˥˩a")$tone, "˥˩")
+  expect_warning(bad <- split_tone(c("a˥b", "a˥a", "")), "split_tone")
+  expect_true(all(is.na(bad$base)))
   expect_identical(ascii_chao_digits("ma55"), "ma⁵⁵")
 })
 
 test_that("feature vectors match the distances", {
-  m <- feature_vectors(c("p", "b", "p"), system = "phoible")
+  m <- feature_vector(c("p", "b", "p"), system = "phoible")
   expect_identical(colnames(m), vector_labels("phoible"))
   expect_identical(m[1, ], m[3, ])
   expect_false(identical(m[1, ], m[2, ]))
-  expect_warning(v <- feature_vectors("pʰ1"), "not read")
+  expect_warning(v <- feature_vector("pʰ1"), "not read")
   expect_true(all(is.na(v)))
 })

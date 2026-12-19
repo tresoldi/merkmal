@@ -212,47 +212,76 @@ mk_status mk_split_tone(
 )
 {
     const char *p;
-    const char *tone_start;
+    const char *run_start;
+    const char *run_end;
+    const char *end;
+    const char *base_start;
     size_t base_len;
+    size_t runs;
 
     if (segment == NULL || base_out == NULL || tone_out == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     *base_out = NULL;
     *tone_out = NULL;
+    if (segment[0] == '\0') {
+        return MK_ERR_UNKNOWN_GRAPHEME;
+    }
 
-    /* Walk forward to the first Chao digit: the merged form appends the whole
-     * tone token to the nucleus, so everything from there on is the tone. */
+    /* Find the runs of Chao digits. The tone of a segment is one run, at its
+     * end (as mk_merge_tone_digits writes it, `a˥˩`) or at its start (`˥˩a`,
+     * which the resolver also reads); the rest is the base. */
+    run_start = NULL;
+    run_end = NULL;
+    runs = 0;
     p = segment;
-    tone_start = NULL;
     while (*p != '\0') {
         if (mki_is_chao_digit(p)) {
-            tone_start = p;
-            break;
+            if (run_end != p) {
+                runs++;
+                run_start = p;
+            }
+            p += mki_utf8_step(p);
+            run_end = p;
+            continue;
         }
         p += mki_utf8_step(p);
     }
-    if (tone_start == NULL) {
+    end = p;
+    if (runs == 0) {
         *base_out = mki_strdup_internal(segment);
         return *base_out == NULL ? MK_ERR_OOM : MK_OK;
     }
     /* A token that is nothing but tone has no base to split off; the caller is
      * holding a standalone tone cluster, which is not a segment. */
-    if (tone_start == segment) {
+    if (runs == 1 && run_start == segment && run_end == end) {
         return MK_ERR_UNKNOWN_GRAPHEME;
     }
-    base_len = (size_t)(tone_start - segment);
+    /* Digits inside the segment (`a˥b`, the second vowel's tone in `a˥a`) or
+     * at both ends are not one tone of the whole segment. */
+    if (runs != 1 || (run_start != segment && run_end != end)) {
+        return MK_ERR_PARSE;
+    }
+    if (run_end == end) {
+        base_start = segment;
+        base_len = (size_t)(run_start - segment);
+    } else {
+        base_start = run_end;
+        base_len = (size_t)(end - run_end);
+    }
     *base_out = (char *)malloc(base_len + 1);
     if (*base_out == NULL) {
         return MK_ERR_OOM;
     }
-    memcpy(*base_out, segment, base_len);
+    memcpy(*base_out, base_start, base_len);
     (*base_out)[base_len] = '\0';
-    *tone_out = mki_strdup_internal(tone_start);
+    *tone_out = (char *)malloc((size_t)(run_end - run_start) + 1);
     if (*tone_out == NULL) {
         free(*base_out);
         *base_out = NULL;
         return MK_ERR_OOM;
     }
+    memcpy(*tone_out, run_start, (size_t)(run_end - run_start));
+    (*tone_out)[run_end - run_start] = '\0';
     return MK_OK;
 }

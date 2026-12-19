@@ -16,7 +16,8 @@ Copied:
     src/generated/*.c, *.h     -> r/src/merkmal/generated/  (the full data profile)
     NOTICE                     -> r/inst/NOTICE
     tests/golden/<system>_distances.tsv and the categorical
-    <system>_features.tsv      -> r/tests/testthat/golden/
+    <system>_features.tsv, relations.tsv,
+    queries.tsv and bindings.tsv -> r/tests/testthat/golden/
 
 and `r/src/Makevars` is written with the list of object files, since a
 portable Makevars cannot glob.
@@ -54,7 +55,8 @@ def wanted() -> dict[Path, bytes]:
     for system in CATEGORICAL:
         name = f"{system}_features.tsv"
         out[R / "tests" / "testthat" / "golden" / name] = (golden / name).read_bytes()
-    out[R / "tests" / "testthat" / "golden" / "relations.tsv"] = (golden / "relations.tsv").read_bytes()
+    for name in ("relations.tsv", "queries.tsv", "bindings.tsv"):
+        out[R / "tests" / "testthat" / "golden" / name] = (golden / name).read_bytes()
     out[R / "src" / "Makevars"] = makevars(out)
     return out
 

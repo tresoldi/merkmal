@@ -69,7 +69,7 @@ int main(void)
     for (round = 0; round < rounds; round++) {
         for (i = 0; i < WORD_COUNT; i++) {
             mk_string_list *out = NULL;
-            if (mk_system_segment_ipa(system, words[i], &out) == MK_OK) {
+            if (mk_system_tokenize_ipa(system, words[i], &out) == MK_OK) {
                 tokens += mk_string_list_size(out);
                 mk_string_list_free(out);
             }
@@ -93,7 +93,7 @@ int main(void)
             memcpy(b, "b", 2);
             a[0] = (char)('a' + (int)(i % 26));
             b[0] = (char)('a' + (int)((i + 3) % 26));
-            if (mk_system_segment_distance(system, a, b, &distance) == MK_OK) {
+            if (mk_system_segment_distance(system, a, b, NULL, &distance) == MK_OK) {
                 pairs++;
             }
         }

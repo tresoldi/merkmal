@@ -4,6 +4,7 @@
 \alias{distance}
 \alias{distance_with_coverage}
 \alias{compare}
+\alias{compare.default}
 \alias{fixed_space_distance}
 \alias{distance_matrix}
 \title{Distances between segments}
@@ -30,7 +31,9 @@ distance_with_coverage(
   inapplicable = NULL
 )
 
-compare(
+compare(a, b, ...)
+
+\method{compare}{default}(
   a,
   b,
   system = "descriptive",
@@ -38,7 +41,8 @@ compare(
   registry = NULL,
   missing = NULL,
   unknown = NULL,
-  inapplicable = NULL
+  inapplicable = NULL,
+  ...
 )
 
 fixed_space_distance(a, b, system = "descriptive", registry = NULL)
@@ -56,14 +60,16 @@ distance_matrix(
 \arguments{
 \item{a, b}{Character vectors of graphemes, recycled to a common length.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{node_weights}{\code{NULL} for the default weights, or a preset:
-\code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
-\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\item{node_weights}{\code{NULL} for the default weights, or a preset
+(\code{\link[=weight_presets]{weight_presets()}}): \code{"ignore-tone"}, \code{"ignore-length"},
+\code{"ignore-secondary"}, \code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"},
+\code{"tone-only"}, \code{"flat"} or \code{"balanced"}; an unknown one is an error that
+lists them. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{missing}{How a dimension with a value on one side only is scored:
@@ -78,13 +84,17 @@ value: \code{NULL} follows \code{missing}; otherwise \code{"skip"}, \code{"half"
 and in a categorical system any dimension one segment leaves unset. Two
 cells of the same kind are never compared.}
 
+\item{...}{Not used by the methods for graphemes; see \code{\link[=abstract_segment]{abstract_segment()}}
+and \code{\link[=candidate_set]{candidate_set()}} for the other methods of \code{compare()}.}
+
 \item{x}{A character vector of graphemes.}
 }
 \value{
 \code{distance()} and \code{fixed_space_distance()} a numeric vector;
 \code{distance_with_coverage()} and \code{compare()} a data frame;
 \code{distance_matrix()} a symmetric matrix named by the segments. A pair with
-a segment the system cannot read is \code{NA}, with a warning.
+a segment the system cannot read is \code{NA}, with a warning naming the
+segment, the argument it came from and why.
 }
 \description{
 \code{distance()} scores pairs of segments in a feature system, as a number in
@@ -112,6 +122,12 @@ denominator, which depends on \code{missing}); \code{joint_specification} is
 \code{dimensions_both / dimensions_either}. \code{composite} is \code{TRUE} for a
 cluster, a cross-tier pair or an abstract segment, whose score combines
 several comparisons; its terms and counts are then 0.
+
+\code{compare()} is generic: for graphemes (character vectors) it is the
+method above; for an abstract segment it gives the bounds of
+\code{\link[=abstract_segment]{abstract_segment()}}, and for a candidate set those of \code{\link[=candidate_set]{candidate_set()}},
+as \code{compare()} does on the Python package's \code{AbstractSegment} and
+\code{CandidateSet}.
 }
 \examples{
 distance("p", c("b", "t", "a"))

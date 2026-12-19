@@ -65,8 +65,12 @@ EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_compare(
 EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_matching(
     const char *system_name,
     const char *text,
-    const char *node_weights
+    const char *anchors_csv
 );
+EMSCRIPTEN_KEEPALIVE char *merkmal_matching(const char *system_name, const char *query, int exact);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_covering(const char *system_name, const char *segments_csv);
+EMSCRIPTEN_KEEPALIVE char *merkmal_shared_features(const char *system_name, const char *segments_csv);
+EMSCRIPTEN_KEEPALIVE char *merkmal_minimal_matrix(const char *system_name, const char *segments_csv);
 EMSCRIPTEN_KEEPALIVE char *merkmal_candidates_compare(
     const char *system_name,
     const char *candidates_csv,
@@ -246,6 +250,114 @@ static mk_status get_system(const char *name, const mk_system **out)
     return mk_registry_get_system(reg, name, out);
 }
 
+/* An owned copy of `text`, or NULL when out of memory. */
+static char *copy_text(const char *text)
+{
+    char *copy = (char *)malloc(strlen(text) + 1);
+
+    if (copy)
+        strcpy(copy, text);
+    return copy;
+}
+
+/* "<message>; valid <what>: a, b, c" as an owned string, or NULL when out of
+ * memory. Frees `names`. */
+static char *listing_message(const char *message, const char *what, mk_string_list *names)
+{
+    size_t length = strlen(message) + strlen(what) + 16;
+    char *text;
+
+    for (size_t i = 0; i < mk_string_list_size(names); i++)
+        length += strlen(mk_string_list_get(names, i)) + 2;
+    text = (char *)malloc(length);
+    if (text) {
+        snprintf(text, length, "%s; valid %s: ", message, what);
+        for (size_t i = 0; i < mk_string_list_size(names); i++) {
+            if (i > 0)
+                strcat(text, ", ");
+            strcat(text, mk_string_list_get(names, i));
+        }
+    }
+    mk_string_list_free(names);
+    return text;
+}
+
+/* An error whose detail is an owned message; frees it. */
+static char *owned_error_json(mk_status status, char *detail)
+{
+    char *out = error_json(status, detail);
+
+    free(detail);
+    return out;
+}
+
+/* The error for a system get_system() refused: an unknown one names itself
+ * and the systems there are, as the Python and R bindings do. */
+static char *system_error_json(mk_status status, const char *name)
+{
+    mk_string_list *names = NULL;
+    char message[192];
+
+    if (status != MK_ERR_UNKNOWN_SYSTEM || mk_registry_list_systems(shared_registry(), &names) != MK_OK)
+        return error_json(status, name);
+    snprintf(message, sizeof(message), "unknown system '%.100s'", name ? name : "");
+    return owned_error_json(status, listing_message(message, "systems", names));
+}
+
+/* What is wrong with a grapheme a call refused, or NULL when the status is
+ * not about one grapheme; the words of the Python and R bindings. */
+static const char *grapheme_problem(mk_status status)
+{
+    switch (status) {
+    case MK_ERR_UNKNOWN_GRAPHEME:
+        return "unknown grapheme";
+    case MK_ERR_PARSE:
+        return "malformed grapheme";
+    case MK_ERR_SOURCE_MARKER:
+        return "source markup, not a sound:";
+    case MK_ERR_UNSUPPORTED_MODEL:
+        return "unsupported grapheme";
+    default:
+        return NULL;
+    }
+}
+
+/* The error for a failed comparison of two graphemes, naming the one the
+ * system cannot read: "unknown grapheme 'xx%' (second argument)". */
+static char *pair_error_json(const mk_system *sys, mk_status status, const char *a, const char *b)
+{
+    const char *graphemes[2] = {a, b};
+    const char *positions[2] = {"first argument", "second argument"};
+
+    if (grapheme_problem(status) == NULL)
+        return error_json(status, NULL);
+    for (int i = 0; i < 2; i++) {
+        mk_diagnosis diagnosis;
+
+        mk_diagnosis_init(&diagnosis);
+        if (mk_system_diagnose(sys, graphemes[i], &diagnosis) == MK_OK && diagnosis.status != MK_OK) {
+            char message[256];
+
+            snprintf(
+                message, sizeof(message), "%s '%.120s' (%s)", grapheme_problem(diagnosis.status),
+                graphemes[i], positions[i]
+            );
+            return error_json(diagnosis.status, message);
+        }
+    }
+    return error_json(status, NULL);
+}
+
+/* The error for bundle text the library refused: its diagnostic, naming the
+ * column or cell, or the text itself. Frees `diagnostic`. */
+static char *bundle_error_json(mk_status status, char *diagnostic, const char *text)
+{
+    char *out = error_json(status, diagnostic ? diagnostic : text);
+
+    mk_string_free(diagnostic);
+    return out;
+}
+
 /* Exported functions */
 
 EMSCRIPTEN_KEEPALIVE
@@ -299,13 +411,14 @@ char *merkmal_grapheme_features(const char *system_name, const char *grapheme)
 
     status = get_system(system_name, &sys);
     if (status != MK_OK)
-        return error_json(status, system_name);
+        return system_error_json(status, system_name);
 
     status = mk_system_grapheme_features(sys, grapheme, &features);
     if (status != MK_OK) {
         mk_diagnosis diag;
         char *normalized = NULL;
 
+        mk_diagnosis_init(&diag);
         jb_init(&b);
         jb_cat(&b, "{\"ok\":false,\"error\":");
         jb_str(&b, mk_status_string(status));
@@ -392,11 +505,19 @@ char *merkmal_segment_distance(const char *system_name, const char *a, const cha
 
     status = get_system(system_name, &sys);
     if (status != MK_OK)
-        return error_json(status, system_name);
+        return system_error_json(status, system_name);
 
-    status = mk_system_segment_distance_ex(sys, a, b_seg, NULL, &dist, &cov, &cmp);
-    if (status != MK_OK)
-        return error_json(status, NULL);
+    {
+        mk_segment_comparison d;
+
+        mk_segment_comparison_init(&d);
+        status = mk_system_segment_compare(sys, a, b_seg, NULL, &d);
+        if (status != MK_OK)
+            return pair_error_json(sys, status, a, b_seg);
+        dist = d.distance;
+        cov = d.coverage;
+        cmp = d.comparability;
+    }
 
     jb_init(&buf);
     jb_cat(&buf, "{\"ok\":true,\"a\":");
@@ -427,12 +548,12 @@ char *merkmal_tokenize(const char *system_name, const char *input, int merge_ton
 
     status = get_system(system_name, &sys);
     if (status != MK_OK)
-        return error_json(status, system_name);
+        return system_error_json(status, system_name);
 
     if (system_aware)
-        status = mk_system_segment_ipa(sys, input, &segments);
+        status = mk_system_tokenize_ipa(sys, input, &segments);
     else
-        status = mk_segment_ipa(input, &segments);
+        status = mk_tokenize_ipa(input, &segments);
     if (status != MK_OK)
         return error_json(status, NULL);
 
@@ -463,6 +584,116 @@ char *merkmal_tokenize(const char *system_name, const char *input, int merge_ton
     return jb_finish(&b);
 }
 
+/* Every pair of `items` scored once, as row-major count * count matrices
+ * (coverage only when `cov_out` is non-NULL). Each grapheme is resolved once;
+ * one the system cannot read is NaN in its row and column, and (*rec_out)[i]
+ * says which were read. A pair the system refuses to score is NaN too. On
+ * MK_OK the caller frees the arrays. */
+static mk_status score_matrix(
+    const mk_system *sys,
+    char *const *items,
+    size_t count,
+    const mk_score_options *opts,
+    bool **rec_out,
+    double **dist_out,
+    double **cov_out
+)
+{
+    mk_segment **segs = (mk_segment **)calloc(count, sizeof(*segs));
+    const mk_segment **read = (const mk_segment **)calloc(count, sizeof(*read));
+    size_t *where = (size_t *)calloc(count, sizeof(*where));
+    bool *rec = (bool *)calloc(count, sizeof(*rec));
+    double *dist = (double *)malloc(count * count * sizeof(*dist));
+    double *cov = cov_out ? (double *)malloc(count * count * sizeof(*cov)) : NULL;
+    double *sub = (double *)malloc(count * count * sizeof(*sub));
+    double *subcov = cov_out ? (double *)malloc(count * count * sizeof(*subcov)) : NULL;
+    size_t n = 0;
+    mk_status st = MK_OK;
+
+    if (!segs || !read || !where || !rec || !dist || !sub || (cov_out && (!cov || !subcov)))
+        st = MK_ERR_OOM;
+    for (size_t i = 0; st == MK_OK && i < count; i++) {
+        mk_status made = mk_segment_new(sys, items[i], &segs[i]);
+
+        if (made == MK_ERR_OOM) {
+            st = made;
+        } else if (made == MK_OK) {
+            rec[i] = true;
+            where[n] = i;
+            read[n++] = segs[i];
+        }
+    }
+    if (st == MK_OK)
+        st = mk_segment_distance_matrix(read, n, NULL, 0, opts, sub, subcov);
+    if (st == MK_OK) {
+        for (size_t i = 0; i < count * count; i++) {
+            dist[i] = (double)NAN;
+            if (cov)
+                cov[i] = (double)NAN;
+        }
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                dist[where[i] * count + where[j]] = sub[i * n + j];
+                if (cov)
+                    cov[where[i] * count + where[j]] = subcov[i * n + j];
+            }
+        }
+    }
+    for (size_t i = 0; segs && i < count; i++)
+        mk_segment_free(segs[i]);
+    free(segs);
+    free((void *)read);
+    free(where);
+    free(sub);
+    free(subcov);
+    if (st != MK_OK) {
+        free(rec);
+        free(dist);
+        free(cov);
+        return st;
+    }
+    *rec_out = rec;
+    *dist_out = dist;
+    if (cov_out)
+        *cov_out = cov;
+    return MK_OK;
+}
+
+/* {"ok":true,"segments":[...],"recognized":[...],"matrix":[[...]...]}, with
+ * "coverage" too when `cov` is non-NULL. NaN cells are null. */
+static void matrix_json(jbuf *b, char *const *items, size_t count, const bool *rec, const double *dist, const double *cov)
+{
+    jb_cat(b, "{\"ok\":true,\"segments\":[");
+    for (size_t i = 0; i < count; i++) {
+        if (i > 0)
+            jb_cat(b, ",");
+        jb_str(b, items[i]);
+    }
+    jb_cat(b, "],\"recognized\":[");
+    for (size_t i = 0; i < count; i++) {
+        if (i > 0)
+            jb_cat(b, ",");
+        jb_cat(b, rec[i] ? "true" : "false");
+    }
+    for (int which = 0; which < (cov ? 2 : 1); which++) {
+        const double *m = which == 0 ? dist : cov;
+
+        jb_cat(b, which == 0 ? "],\"matrix\":[" : "],\"coverage\":[");
+        for (size_t i = 0; i < count; i++) {
+            if (i > 0)
+                jb_cat(b, ",");
+            jb_cat(b, "[");
+            for (size_t j = 0; j < count; j++) {
+                if (j > 0)
+                    jb_cat(b, ",");
+                jb_num(b, m[i * count + j]);
+            }
+            jb_cat(b, "]");
+        }
+    }
+    jb_cat(b, "]}");
+}
+
 EMSCRIPTEN_KEEPALIVE
 #define MK_MATRIX_MAX 100
 
@@ -482,7 +713,7 @@ char *merkmal_distance_matrix(const char *system_name, const char *segments_csv)
 
     status = get_system(system_name, &sys);
     if (status != MK_OK)
-        return error_json(status, system_name);
+        return system_error_json(status, system_name);
 
     {
         const char *p = segments_csv;
@@ -530,39 +761,22 @@ char *merkmal_distance_matrix(const char *system_name, const char *segments_csv)
         }
     }
 
-    jb_init(&b);
-    jb_cat(&b, "{\"ok\":true,\"segments\":[");
-    for (size_t i = 0; i < count; i++) {
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_str(&b, items[i]);
-    }
-    jb_cat(&b, "],\"recognized\":[");
-    for (size_t i = 0; i < count; i++) {
-        bool rec = false;
-        mk_system_is_segment(sys, items[i], &rec);
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_cat(&b, rec ? "true" : "false");
-    }
-    jb_cat(&b, "],\"matrix\":[");
-    for (size_t i = 0; i < count; i++) {
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_cat(&b, "[");
-        for (size_t j = 0; j < count; j++) {
-            double dist = 0.0;
-            if (j > 0)
-                jb_cat(&b, ",");
-            if (mk_system_segment_distance(sys, items[i], items[j], &dist) ==
-                MK_OK)
-                jb_num(&b, dist);
-            else
-                jb_cat(&b, "null");
+    {
+        double *dist = NULL;
+        bool *rec = NULL;
+
+        status = score_matrix(sys, items, count, NULL, &rec, &dist, NULL);
+        if (status != MK_OK) {
+            for (size_t i = 0; i < count; i++)
+                free(items[i]);
+            free(items);
+            return error_json(status, NULL);
         }
-        jb_cat(&b, "]");
+        jb_init(&b);
+        matrix_json(&b, items, count, rec, dist, NULL);
+        free(dist);
+        free(rec);
     }
-    jb_cat(&b, "]}");
 
     for (size_t i = 0; i < count; i++)
         free(items[i]);
@@ -608,12 +822,13 @@ char *merkmal_diagnose(const char *system_name, const char *grapheme)
     mk_status status;
     jbuf b;
 
+    mk_diagnosis_init(&diag);
     if (!grapheme || !*grapheme)
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty grapheme");
 
     status = get_system(system_name, &sys);
     if (status != MK_OK)
-        return error_json(status, system_name);
+        return system_error_json(status, system_name);
 
     status = mk_system_diagnose(sys, grapheme, &diag);
     if (status != MK_OK)
@@ -646,7 +861,7 @@ char *merkmal_register_model(const char *model_text)
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty model text");
 
     const char *name = NULL;
-    status = mk_registry_add_model_text_named(reg, model_text, strlen(model_text), &name, &diagnostic);
+    status = mk_registry_add_model_text(reg, model_text, strlen(model_text), &name, &diagnostic);
     if (status != MK_OK) {
         char *result = error_json(status, diagnostic);
         mk_string_free(diagnostic);
@@ -660,34 +875,68 @@ char *merkmal_register_model(const char *model_text)
     return jb_finish(&b);
 }
 
+/* A policy label, restricted to the spellings `labels` lists: `missing`
+ * says "system" and the two refinements "skip", as the Python and R bindings
+ * spell them. */
+static mk_status parse_policy(const char *label, const char *const *labels, mk_missing_policy *out)
+{
+    for (size_t i = 0; labels[i] != NULL; i++) {
+        if (strcmp(label, labels[i]) == 0)
+            return mk_missing_policy_from_string(label, out);
+    }
+    return MK_ERR_INVALID_ARGUMENT;
+}
+
+/* The scoring options from their labels. On failure `*detail` receives an
+ * owned message naming the option that failed and its valid values (NULL
+ * when out of memory). */
 static mk_status parse_score_options(
     const char *node_weights,
     const char *missing,
     const char *unknown,
     const char *inapplicable,
-    mk_score_options *out
+    mk_score_options *out,
+    char **detail
 )
 {
-    memset(out, 0, sizeof(*out));
+    static const char *const missing_labels[] = {"system", "joint", "half", "full", NULL};
+    static const char *const cell_labels[] = {"default", "skip", "half", "full", NULL};
+    char message[192];
+
+    *detail = NULL;
+    mk_score_options_init(out);
     if (node_weights && *node_weights) {
-        if (!mk_weight_preset_valid(node_weights))
+        if (!mk_weight_preset_valid(node_weights)) {
+            mk_string_list *names = NULL;
+
+            if (mk_weight_presets(&names) == MK_OK) {
+                snprintf(message, sizeof(message), "unknown weight preset '%.100s'", node_weights);
+                *detail = listing_message(message, "presets", names);
+            }
             return MK_ERR_INVALID_ARGUMENT;
+        }
         out->node_weights = node_weights;
     }
-    if (missing && *missing) {
-        mk_status st = mk_missing_policy_from_string(missing, &out->missing);
-        if (st != MK_OK)
-            return st;
+    if (missing && *missing && parse_policy(missing, missing_labels, &out->missing) != MK_OK) {
+        snprintf(
+            message, sizeof(message),
+            "unknown missing-value policy '%.100s'; valid policies: system, joint, half, full", missing
+        );
+        *detail = copy_text(message);
+        return MK_ERR_INVALID_ARGUMENT;
     }
-    if (unknown && *unknown) {
-        mk_status st = mk_cell_policy_from_string(unknown, &out->unknown);
-        if (st != MK_OK)
-            return st;
+    if (unknown && *unknown && parse_policy(unknown, cell_labels, &out->unknown) != MK_OK) {
+        snprintf(message, sizeof(message), "invalid unknown policy '%.100s'; valid policies: skip, half, full", unknown);
+        *detail = copy_text(message);
+        return MK_ERR_INVALID_ARGUMENT;
     }
-    if (inapplicable && *inapplicable) {
-        mk_status st = mk_cell_policy_from_string(inapplicable, &out->inapplicable);
-        if (st != MK_OK)
-            return st;
+    if (inapplicable && *inapplicable && parse_policy(inapplicable, cell_labels, &out->inapplicable) != MK_OK) {
+        snprintf(
+            message, sizeof(message), "invalid inapplicable policy '%.100s'; valid policies: skip, half, full",
+            inapplicable
+        );
+        *detail = copy_text(message);
+        return MK_ERR_INVALID_ARGUMENT;
     }
     return MK_OK;
 }
@@ -820,6 +1069,8 @@ char *merkmal_reading(const char *system_name, const char *grapheme)
     mk_status st;
     jbuf b;
     bool first_kind = true;
+
+    mk_reading_init(&r);
     static const mk_reading_kind all_kinds[4] = {
         MK_READING_ENCODING, MK_READING_ALIAS, MK_READING_POLICY, MK_READING_PROJECTION
     };
@@ -828,9 +1079,8 @@ char *merkmal_reading(const char *system_name, const char *grapheme)
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty grapheme");
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
 
-    memset(&r, 0, sizeof(r));
     st = mk_system_reading(sys, grapheme, &r);
     if (st != MK_OK) {
         mk_reading_clear(&r);
@@ -923,7 +1173,7 @@ char *merkmal_system_fingerprint(const char *system_name)
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
     mk_system_kind(sys, &kind);
     st = mk_system_semantic_fingerprint(sys, &payload, &digest);
     if (st != MK_OK)
@@ -979,7 +1229,7 @@ char *merkmal_system_inventory(const char *system_name)
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
     st = mk_system_inventory(sys, &inv);
     if (st != MK_OK)
         return error_json(st, NULL);
@@ -1009,23 +1259,25 @@ char *merkmal_segment_compare(
 {
     const mk_system *sys = NULL;
     mk_score_options opts;
-    mk_comparison_detail d;
+    mk_segment_comparison d;
     mk_status st;
+    char *detail = NULL;
     jbuf buf;
 
+    mk_score_options_init(&opts);
+    mk_segment_comparison_init(&d);
     if (!a || !*a || !b_seg || !*b_seg)
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty segment");
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+        return system_error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts, &detail);
     if (st != MK_OK)
-        return error_json(st, "invalid scoring option");
+        return owned_error_json(st, detail);
 
-    memset(&d, 0, sizeof(d));
     st = mk_system_segment_compare(sys, a, b_seg, &opts, &d);
     if (st != MK_OK)
-        return error_json(st, NULL);
+        return pair_error_json(sys, st, a, b_seg);
 
     jb_init(&buf);
     jb_cat(&buf, "{\"ok\":true,\"a\":");
@@ -1047,7 +1299,7 @@ char *merkmal_segment_compare(
     jb_cat(&buf, ",\"coverage\":");
     jb_num(&buf, d.coverage);
     jb_cat(&buf, ",\"comparability\":");
-    jb_str(&buf, mk_comparability_string(d.why));
+    jb_str(&buf, mk_comparability_string(d.comparability));
     jb_catf(&buf, ",\"composite\":%s}", d.composite ? "true" : "false");
     return jb_finish(&buf);
 }
@@ -1067,66 +1319,36 @@ char *merkmal_distance_matrix_ex(
     char **items = NULL;
     size_t count = 0;
     mk_status st;
+    char *detail = NULL;
     jbuf b;
 
+    mk_score_options_init(&opts);
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+        return system_error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts, &detail);
     if (st != MK_OK)
-        return error_json(st, "invalid scoring option");
+        return owned_error_json(st, detail);
     st = split_csv(segments_csv, MK_MATRIX_MAX, &items, &count);
     if (st != MK_OK)
         return error_json(st, "provide 1 to 100 segments");
 
-    jb_init(&b);
-    jb_cat(&b, "{\"ok\":true,\"segments\":[");
-    for (size_t i = 0; i < count; i++) {
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_str(&b, items[i]);
-    }
-    jb_cat(&b, "],\"recognized\":[");
-    for (size_t i = 0; i < count; i++) {
-        bool rec = false;
-        mk_system_is_segment(sys, items[i], &rec);
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_cat(&b, rec ? "true" : "false");
-    }
-    jb_cat(&b, "],\"matrix\":[");
-    for (size_t i = 0; i < count; i++) {
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_cat(&b, "[");
-        for (size_t j = 0; j < count; j++) {
-            mk_comparison_detail d;
-            if (j > 0)
-                jb_cat(&b, ",");
-            if (mk_system_segment_compare(sys, items[i], items[j], &opts, &d) == MK_OK)
-                jb_num(&b, d.distance);
-            else
-                jb_cat(&b, "null");
+    {
+        double *dist = NULL;
+        double *cov = NULL;
+        bool *rec = NULL;
+
+        st = score_matrix(sys, items, count, &opts, &rec, &dist, &cov);
+        if (st != MK_OK) {
+            free_csv(items, count);
+            return error_json(st, NULL);
         }
-        jb_cat(&b, "]");
+        jb_init(&b);
+        matrix_json(&b, items, count, rec, dist, cov);
+        free(dist);
+        free(cov);
+        free(rec);
     }
-    jb_cat(&b, "],\"coverage\":[");
-    for (size_t i = 0; i < count; i++) {
-        if (i > 0)
-            jb_cat(&b, ",");
-        jb_cat(&b, "[");
-        for (size_t j = 0; j < count; j++) {
-            mk_comparison_detail d;
-            if (j > 0)
-                jb_cat(&b, ",");
-            if (mk_system_segment_compare(sys, items[i], items[j], &opts, &d) == MK_OK)
-                jb_num(&b, d.coverage);
-            else
-                jb_cat(&b, "null");
-        }
-        jb_cat(&b, "]");
-    }
-    jb_cat(&b, "]}");
     free_csv(items, count);
     return jb_finish(&b);
 }
@@ -1142,7 +1364,7 @@ char *merkmal_bundle_columns(const char *system_name)
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
     st = mk_bundle_new(sys, &bundle);
     if (st != MK_OK)
         return error_json(st, NULL);
@@ -1191,7 +1413,7 @@ char *merkmal_bundle_from_grapheme(const char *system_name, const char *grapheme
         return error_json(MK_ERR_INVALID_ARGUMENT, "empty grapheme");
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
     st = mk_bundle_from_grapheme(sys, grapheme, &bundle);
     if (st != MK_OK)
         return error_json(st, grapheme);
@@ -1206,14 +1428,15 @@ char *merkmal_bundle_parse(const char *system_name, const char *text)
     const mk_system *sys = NULL;
     mk_bundle *bundle = NULL;
     mk_status st;
+    char *diagnostic = NULL;
     char *out;
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+        return system_error_json(st, system_name);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle, &diagnostic) : mk_bundle_new(sys, &bundle);
     if (st != MK_OK)
-        return error_json(st, text);
+        return bundle_error_json(st, diagnostic, text);
     out = bundle_to_json(bundle);
     mk_bundle_free(bundle);
     return out;
@@ -1232,23 +1455,39 @@ char *merkmal_bundle_compare(
     mk_bundle *bb = NULL;
     mk_bundle_comparison cmp;
     mk_status st;
+    char *diagnostic = NULL;
     jbuf b;
     const char *nw = (node_weights && *node_weights) ? node_weights : NULL;
 
+    mk_bundle_comparison_init(&cmp);
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = (text_a && *text_a) ? mk_bundle_from_text(sys, text_a, &ba) : mk_bundle_new(sys, &ba);
+        return system_error_json(st, system_name);
+    if (nw && !mk_weight_preset_valid(nw)) {
+        mk_string_list *names = NULL;
+        char message[192];
+
+        if (mk_weight_presets(&names) != MK_OK)
+            return error_json(MK_ERR_OOM, NULL);
+        snprintf(message, sizeof(message), "unknown weight preset '%.100s'", nw);
+        return owned_error_json(MK_ERR_INVALID_ARGUMENT, listing_message(message, "presets", names));
+    }
+    st = (text_a && *text_a) ? mk_bundle_from_text(sys, text_a, &ba, &diagnostic) : mk_bundle_new(sys, &ba);
     if (st != MK_OK)
-        return error_json(st, text_a);
-    st = (text_b && *text_b) ? mk_bundle_from_text(sys, text_b, &bb) : mk_bundle_new(sys, &bb);
+        return bundle_error_json(st, diagnostic, text_a);
+    st = (text_b && *text_b) ? mk_bundle_from_text(sys, text_b, &bb, &diagnostic) : mk_bundle_new(sys, &bb);
     if (st != MK_OK) {
         mk_bundle_free(ba);
-        return error_json(st, text_b);
+        return bundle_error_json(st, diagnostic, text_b);
     }
 
-    memset(&cmp, 0, sizeof(cmp));
-    st = mk_bundle_compare(ba, bb, nw, &cmp);
+    {
+        mk_score_options opts;
+
+        mk_score_options_init(&opts);
+        opts.node_weights = nw;
+        st = mk_bundle_compare(ba, bb, &opts, &cmp);
+    }
     mk_bundle_free(ba);
     mk_bundle_free(bb);
     if (st != MK_OK)
@@ -1264,56 +1503,253 @@ char *merkmal_bundle_compare(
     jb_cat(&b, ",\"maximum\":");
     jb_num(&b, cmp.maximum);
     jb_cat(&b, ",\"comparability\":");
-    jb_str(&b, mk_comparability_string(cmp.why));
+    jb_str(&b, mk_comparability_string(cmp.comparability));
     jb_cat(&b, "}");
     return jb_finish(&b);
 }
 
+static char *graphemes_json(const char *text, mk_string_list *list)
+{
+    jbuf b;
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,");
+    if (text != NULL) {
+        jb_cat(&b, "\"text\":");
+        jb_str(&b, text);
+        jb_cat(&b, ",");
+    }
+    jb_cat(&b, "\"graphemes\":[");
+    for (size_t i = 0; i < mk_string_list_size(list); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(list, i));
+    }
+    jb_cat(&b, "]}");
+    return jb_finish(&b);
+}
+
+/* The compatible graphemes of a bundle, ranked by mean dissimilarity to the
+ * anchors in `anchors_csv` (empty: inventory order). */
 EMSCRIPTEN_KEEPALIVE
 char *merkmal_bundle_matching(
     const char *system_name,
     const char *text,
-    const char *node_weights
+    const char *anchors_csv
 )
 {
     const mk_system *sys = NULL;
     mk_bundle *bundle = NULL;
     mk_string_list *matches = NULL;
+    char **anchors = NULL;
+    size_t anchor_count = 0;
     char *canon = NULL;
+    char *out;
     mk_status st;
-    jbuf b;
-    const char *nw = (node_weights && *node_weights) ? node_weights : NULL;
+    char *diagnostic = NULL;
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
-    if (st != MK_OK)
-        return error_json(st, text);
-    st = mk_bundle_to_text(bundle, &canon);
-    if (st != MK_OK) {
-        mk_bundle_free(bundle);
-        return error_json(st, NULL);
+        return system_error_json(st, system_name);
+    if (anchors_csv && *anchors_csv) {
+        st = split_csv(anchors_csv, MK_MATRIX_MAX, &anchors, &anchor_count);
+        if (st != MK_OK)
+            return error_json(st, "provide at most 100 anchors");
     }
-    st = mk_bundle_compatible_graphemes(bundle, nw, &matches);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle, &diagnostic) : mk_bundle_new(sys, &bundle);
+    if (st != MK_OK) {
+        free_csv(anchors, anchor_count);
+        return bundle_error_json(st, diagnostic, text);
+    }
+    st = mk_bundle_to_text(bundle, &canon);
+    if (st == MK_OK)
+        st = mk_bundle_compatible_graphemes(bundle, (const char *const *)anchors, anchor_count, &matches);
     mk_bundle_free(bundle);
+    free_csv(anchors, anchor_count);
     if (st != MK_OK) {
         mk_string_free(canon);
         return error_json(st, NULL);
     }
-
-    jb_init(&b);
-    jb_cat(&b, "{\"ok\":true,\"text\":");
-    jb_str(&b, canon);
+    out = graphemes_json(canon, matches);
     mk_string_free(canon);
-    jb_cat(&b, ",\"graphemes\":[");
-    for (size_t i = 0; i < mk_string_list_size(matches); i++) {
+    mk_string_list_free(matches);
+    return out;
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_matching(const char *system_name, const char *query, int exact)
+{
+    const mk_system *sys = NULL;
+    mk_string_list *matches = NULL;
+    char *out;
+    mk_status st;
+    char *diagnostic = NULL;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return system_error_json(st, system_name);
+    st = mk_system_matching(sys, query ? query : "", exact != 0, &matches, &diagnostic);
+    if (st != MK_OK)
+        return bundle_error_json(st, diagnostic, query);
+    out = graphemes_json(NULL, matches);
+    mk_string_list_free(matches);
+    return out;
+}
+
+/* At most this many segments for the set queries. */
+#define MK_SET_MAX 500
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_covering(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_bundle *bundle = NULL;
+    char *out;
+    mk_status st;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return system_error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_bundle_covering(sys, (const char *const *)items, count, &bundle, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    out = bundle_to_json(bundle);
+    mk_bundle_free(bundle);
+    return out;
+}
+
+/* {"ok":true,"shared":[["column","value"],...]} in column order. */
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_shared_features(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_string_list *shared = NULL;
+    char *out;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return system_error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_system_shared_features(sys, (const char *const *)items, count, &shared, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"shared\":[");
+    for (size_t i = 0; i < mk_string_list_size(shared); i++) {
+        const char *item = mk_string_list_get(shared, i);
+        const char *eq = strchr(item, '=');
+        size_t len = eq ? (size_t)(eq - item) : strlen(item);
+
         if (i > 0)
             jb_cat(&b, ",");
-        jb_str(&b, mk_string_list_get(matches, i));
+        jb_cat(&b, "[");
+        jb_strn(&b, item, len);
+        jb_cat(&b, ",");
+        jb_str(&b, eq ? eq + 1 : "");
+        jb_cat(&b, "]");
     }
     jb_cat(&b, "]}");
-    mk_string_list_free(matches);
+    mk_string_list_free(shared);
+    return jb_finish(&b);
+}
+
+/* {"ok":true,"segments":[...],"columns":[...],"table":[[cell,...],...],
+ *  "method":"exact"|"greedy","indistinguishable":[[...],...]} */
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_minimal_matrix(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_minimal_matrix *m = NULL;
+    char *out;
+    mk_status st;
+    jbuf b;
+    size_t nseg;
+    size_t ncol;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return system_error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_minimal_matrix_new(sys, (const char *const *)items, count, &m, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    nseg = mk_minimal_matrix_segment_count(m);
+    ncol = mk_minimal_matrix_column_count(m);
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"segments\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_minimal_matrix_segment(m, i));
+    }
+    jb_cat(&b, "],\"columns\":[");
+    for (size_t j = 0; j < ncol; j++) {
+        if (j > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_minimal_matrix_column(m, j));
+    }
+    jb_cat(&b, "],\"table\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        jb_cat(&b, i > 0 ? ",[" : "[");
+        for (size_t j = 0; j < ncol; j++) {
+            if (j > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_minimal_matrix_cell(m, i, j));
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "],\"method\":");
+    jb_str(&b, mk_minimal_matrix_method(m));
+    jb_cat(&b, ",\"indistinguishable\":[");
+    for (size_t g = 0; g < mk_minimal_matrix_group_count(m); g++) {
+        mk_string_list *group = NULL;
+
+        if (mk_minimal_matrix_group(m, g, &group) != MK_OK) {
+            mk_minimal_matrix_free(m);
+            free(b.data);
+            return error_json(MK_ERR_OOM, NULL);
+        }
+        jb_cat(&b, g > 0 ? ",[" : "[");
+        for (size_t i = 0; i < mk_string_list_size(group); i++) {
+            if (i > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_string_list_get(group, i));
+        }
+        jb_cat(&b, "]");
+        mk_string_list_free(group);
+    }
+    jb_cat(&b, "]}");
+    mk_minimal_matrix_free(m);
     return jb_finish(&b);
 }
 
@@ -1340,14 +1776,17 @@ char *merkmal_candidates_compare(
     mk_candidates *cb = NULL;
     mk_candidate_comparison cmp;
     mk_status st;
+    char *detail = NULL;
     jbuf b;
 
+    mk_score_options_init(&opts);
+    mk_candidate_comparison_init(&cmp);
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
-    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts);
+        return system_error_json(st, system_name);
+    st = parse_score_options(node_weights, missing, unknown, inapplicable, &opts, &detail);
     if (st != MK_OK)
-        return error_json(st, "invalid scoring option");
+        return owned_error_json(st, detail);
     st = split_csv(candidates_csv, MK_MATRIX_MAX, &items_a, &count_a);
     if (st != MK_OK)
         return error_json(st, "candidates list invalid");
@@ -1360,7 +1799,6 @@ char *merkmal_candidates_compare(
     }
     free_csv(items_a, count_a);
 
-    memset(&cmp, 0, sizeof(cmp));
     if (other_is_set) {
         st = split_csv(other_csv, MK_MATRIX_MAX, &items_b, &count_b);
         if (st != MK_OK) {
@@ -1444,7 +1882,7 @@ char *merkmal_natural_classes(const char *system_name, const char *segments_csv)
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
-        return error_json(st, system_name);
+        return system_error_json(st, system_name);
     st = split_csv(segments_csv, MK_MATRIX_MAX, &items, &count);
     if (st != MK_OK)
         return error_json(st, "provide 1 to 100 segments");
@@ -1501,6 +1939,7 @@ char *merkmal_natural_classes(const char *system_name, const char *segments_csv)
         jb_cat(&b, "[");
         for (size_t j = 0; j < nseg; j++) {
             mk_natural_class_similarity sim;
+            mk_natural_class_similarity_init(&sim);
             if (j > 0)
                 jb_cat(&b, ",");
             if (mk_natural_classes_similarity(
@@ -1522,6 +1961,7 @@ char *merkmal_natural_classes(const char *system_name, const char *segments_csv)
         jb_cat(&b, "[");
         for (size_t j = 0; j < nseg; j++) {
             mk_natural_class_similarity sim;
+            mk_natural_class_similarity_init(&sim);
             if (j > 0)
                 jb_cat(&b, ",");
             if (mk_natural_classes_similarity(

@@ -45,8 +45,9 @@ def test_cli_reports_user_mistakes_without_a_traceback(
     assert captured.out == ""
     assert captured.err.startswith("error: ")
     assert expected in captured.err
-    # KeyError renders its argument with repr(); the message is for a person.
-    assert "'" not in captured.err
+    # KeyError renders its argument with repr(), which would wrap the message,
+    # quotes around the offending input included, in double quotes.
+    assert '"' not in captured.err and not captured.err.startswith("error: '")
 
 
 def test_cli_machine_modes_are_a_stable_contract(capsys: pytest.CaptureFixture[str]) -> None:
@@ -151,3 +152,14 @@ def test_cli_segment_and_normalize_honour_the_system_option(
     with pytest.raises(SystemExit) as raised:
         main(["--system", "phoible", "normalize", "a"])
     assert raised.value.code == 2
+
+
+def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
+    """--version names the package and the C library it runs, which agree."""
+    with pytest.raises(SystemExit) as stop:
+        main(["--version"])
+    assert stop.value.code == 0
+    out = capsys.readouterr().out.strip()
+    assert out.startswith(f"merkmal {merkmal.__version__} ")
+    assert f"C library {merkmal._native.LIBRARY_VERSION}" in out
+    assert merkmal.__version__ == merkmal._native.LIBRARY_VERSION

@@ -39,11 +39,12 @@ of which are properties of the procedure rather than of the numbers:
 6. **The procedure is partly circular.** The alignments were produced with the
    same dissimilarity that the resulting costs were meant to calibrate.
 
-The deriving script is kept beside the file,
-[`derive_direction_costs.py`](derive_direction_costs.py), as the record of the
-procedure described above. It does not run against the current library: it
-uses the pure-Python implementation that the C library replaced, and reads
-CoreCog forms from local paths outside this repository. The numbers are kept, under the key `quarantined_direction_costs`,
+The deriving script, `derive_direction_costs.py`, was kept beside the file as
+the record of the procedure described above until 1.0, which removed it: it
+could not run against the library (it imported the pure-Python geometry that
+the C library replaced and read CoreCog forms from local paths outside this
+repository), and nothing used it. It remains in the repository history, for
+example at release 0.23.0 (commit `f8af149`). The numbers are kept, under the key `quarantined_direction_costs`,
 so that a loader looking for `direction_costs` does not read them. Correcting
 point 3 in place would reverse the behaviour of any existing consumer of the
 file and would not address the other points; a corrected artifact requires a

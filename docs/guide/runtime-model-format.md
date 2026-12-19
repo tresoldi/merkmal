@@ -2,7 +2,8 @@
 
 `mk_registry_add_model_text` accepts a complete caller-supplied model as a
 UTF-8 text buffer. The format is line-oriented, so that a model can be read,
-compared and searched with ordinary text tools.
+compared and searched with ordinary text tools. A UTF-8 byte order mark at the
+start of the text, which some editors write, is skipped.
 
 Both `@type categorical` and `@type valued` models are supported. Other model
 types are refused with `MK_ERR_UNSUPPORTED_MODEL`.
@@ -106,7 +107,7 @@ which cannot be told apart from "these segments are identical".
 comparable-row, duplicate-grapheme and unknown-directive checks for exploratory
 work.
 
-`mk_registry_add_model_text_ex` returns the diagnostic as an owned string, so
+`mk_registry_add_model_text` returns the diagnostic as an owned string, so
 that a caller can report which line and token were rejected. The Python
 wrapper raises `merkmal.ParseError` (both a `ValueError` and a `NativeError`)
 with the same diagnostic in its message.
@@ -144,7 +145,7 @@ mk_registry *registry = NULL;
 const mk_system *sys = NULL;
 
 mk_registry_new_builtin(&registry);
-mk_registry_add_model_text(registry, model_text);
+mk_registry_add_model_text(registry, model_text, strlen(model_text), NULL, NULL);
 mk_registry_get_system(registry, "mini-spe", &sys);
 ```
 
@@ -162,8 +163,8 @@ mk_registry_get_system(registry, "mini-spe", &sys);
   `@feature`, grapheme without a scored/comparable feature, duplicate grapheme,
   unrecognized line): `MK_ERR_PARSE`.
 - A model name already in the registry: `MK_ERR_DUPLICATE_SYSTEM`.
-- An embedded NUL byte (`mk_registry_add_model_text_n`): `MK_ERR_PARSE`.
+- An embedded NUL byte within `model_text_length`: `MK_ERR_PARSE`.
 - Allocation failure: `MK_ERR_OOM`.
 
-`mk_registry_add_model_text_ex` gives a message naming the offending line and
-token in addition to the status code.
+With a `diagnostic_out`, `mk_registry_add_model_text` gives a message naming
+the offending line and token in addition to the status code.

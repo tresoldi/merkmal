@@ -1,22 +1,25 @@
 /* Finite candidate sets. See merkmal.h for the contract.
  *
  * A candidate set is a list of segments, so its bounds are computed by scoring
- * every candidate: there is nothing to relax and nothing to search. It keeps
- * the graphemes rather than their resolutions, and every comparison goes
- * through mk_system_segment_compare, so a candidate scores exactly as the same
- * grapheme does anywhere else in the library. */
+ * every candidate: there is nothing to relax and nothing to search. Each
+ * candidate is resolved once, as an mk_segment, and every comparison goes
+ * through mk_segment_distance (or the matrix built from it), so a candidate
+ * scores exactly as the same grapheme does anywhere else in the library. */
 
 #include "merkmal.h"
 
+#include "abi.h"
+#include "segment.h"
 #include "strings.h"
 #include "system.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 struct mk_candidates {
     const mk_system *system;
-    char **graphemes;
+    mk_segment **segments;
     size_t count;
 };
 
@@ -28,9 +31,9 @@ void mk_candidates_free(mk_candidates *candidates)
         return;
     }
     for (i = 0; i < candidates->count; i++) {
-        free(candidates->graphemes[i]);
+        mk_segment_free(candidates->segments[i]);
     }
-    free(candidates->graphemes);
+    free(candidates->segments);
     free(candidates);
 }
 
@@ -52,58 +55,40 @@ mk_status mk_candidates_new(
     if (system == NULL || utf8_graphemes == NULL || count == 0 || out == NULL) {
         return MK_ERR_INVALID_ARGUMENT;
     }
-    for (i = 0; i < count; i++) {
-        bool ok = false;
-        mk_status status;
-
-        if (utf8_graphemes[i] == NULL) {
-            if (failed_index != NULL) {
-                *failed_index = i;
-            }
-            return MK_ERR_INVALID_ARGUMENT;
-        }
-        status = mk_system_is_segment(system, utf8_graphemes[i], &ok);
-        if (status == MK_OK && !ok) {
-            mk_diagnosis d;
-
-            status = mk_system_diagnose(system, utf8_graphemes[i], &d);
-            if (status == MK_OK) {
-                status = d.status != MK_OK ? d.status : MK_ERR_UNKNOWN_GRAPHEME;
-            }
-        }
-        if (status != MK_OK) {
-            if (failed_index != NULL) {
-                *failed_index = i;
-            }
-            return status;
-        }
-    }
     set = calloc(1, sizeof(*set));
     if (set == NULL) {
         return MK_ERR_OOM;
     }
-    set->graphemes = calloc(count, sizeof(*set->graphemes));
-    if (set->graphemes == NULL) {
+    set->segments = calloc(count, sizeof(*set->segments));
+    if (set->segments == NULL) {
         free(set);
         return MK_ERR_OOM;
     }
     set->system = system;
     for (i = 0; i < count; i++) {
         bool seen = false;
+        mk_status status;
 
-        for (j = 0; j < set->count; j++) {
-            if (mki_streq(set->graphemes[j], utf8_graphemes[i])) {
-                seen = true;
-                break;
+        if (utf8_graphemes[i] == NULL) {
+            status = MK_ERR_INVALID_ARGUMENT;
+        } else {
+            for (j = 0; j < set->count; j++) {
+                if (mki_streq(set->segments[j]->grapheme, utf8_graphemes[i])) {
+                    seen = true;
+                    break;
+                }
             }
+            if (seen) {
+                continue;
+            }
+            status = mk_segment_new(system, utf8_graphemes[i], &set->segments[set->count]);
         }
-        if (seen) {
-            continue;
-        }
-        set->graphemes[set->count] = mki_strdup_internal(utf8_graphemes[i]);
-        if (set->graphemes[set->count] == NULL) {
+        if (status != MK_OK) {
+            if (failed_index != NULL && status != MK_ERR_OOM) {
+                *failed_index = i;
+            }
             mk_candidates_free(set);
-            return MK_ERR_OOM;
+            return status;
         }
         set->count++;
     }
@@ -121,50 +106,109 @@ const char *mk_candidates_get(const mk_candidates *candidates, size_t index)
     if (candidates == NULL || index >= candidates->count) {
         return NULL;
     }
-    return candidates->graphemes[index];
+    return candidates->segments[index]->grapheme;
+}
+
+/* Whether two sets hold the same segments in the same order. */
+static bool mk_same_candidates(const mk_candidates *a, const mk_candidates *b)
+{
+    size_t i;
+
+    if (a == b) {
+        return true;
+    }
+    if (a->count != b->count) {
+        return false;
+    }
+    for (i = 0; i < a->count; i++) {
+        if (!mki_streq(a->segments[i]->grapheme, b->segments[i]->grapheme)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A set against itself is a symmetric matrix: mk_segment_distance_matrix
+ * scores each unordered pair once. NULL when it does not apply or cannot be
+ * had cheaply (no memory, or a pair it leaves NaN, whose error the plain scan
+ * then reports), so the caller scores pair by pair. */
+static double *mk_self_matrix(const mk_candidates *a, const mk_candidates *b, const mk_score_options *options)
+{
+    size_t n = a->count;
+    double *matrix;
+    size_t k;
+
+    if (b == NULL || !mk_same_candidates(a, b) || n > ((size_t)-1) / sizeof(double) / n) {
+        return NULL;
+    }
+    matrix = (double *)malloc(n * n * sizeof(*matrix));
+    if (matrix == NULL) {
+        return NULL;
+    }
+    if (mk_segment_distance_matrix(
+            (const mk_segment *const *)a->segments, n, NULL, 0, options, matrix, NULL
+        ) != MK_OK) {
+        free(matrix);
+        return NULL;
+    }
+    for (k = 0; k < n * n; k++) {
+        if (isnan(matrix[k])) {
+            free(matrix);
+            return NULL;
+        }
+    }
+    return matrix;
 }
 
 /* Scores the pairs (a_i, b_j) for every i, and for every j of `b`, or against
- * `segment` when `b` is NULL. */
+ * `segment` when `b` is NULL, in that order: the order decides the first
+ * minimum and maximum on a tie, and the sum behind the mean. */
 static mk_status mk_candidates_scan(
     const mk_candidates *a,
     const mk_candidates *b,
-    const char *segment,
+    const mk_segment *segment,
     const mk_score_options *options,
     mk_candidate_comparison *out
 )
 {
     size_t nb = b != NULL ? b->count : 1;
+    double *matrix = mk_self_matrix(a, b, options);
     double total = 0.0;
     size_t i;
     size_t j;
 
-    memset(out, 0, sizeof(*out));
+    MKI_STRUCT_CLEAR(out);
     for (i = 0; i < a->count; i++) {
         for (j = 0; j < nb; j++) {
-            mk_comparison_detail d;
-            mk_status status = mk_system_segment_compare(
-                a->system, a->graphemes[i], b != NULL ? b->graphemes[j] : segment, options, &d
-            );
+            double d = 0.0;
 
-            if (status != MK_OK) {
-                memset(out, 0, sizeof(*out));
-                return status;
+            if (matrix != NULL) {
+                d = matrix[i * nb + j];
+            } else {
+                mk_status status = mk_segment_distance(
+                    a->segments[i], b != NULL ? b->segments[j] : segment, options, &d
+                );
+
+                if (status != MK_OK) {
+                    MKI_STRUCT_CLEAR(out);
+                    return status;
+                }
             }
-            if (out->pairs == 0 || d.distance < out->minimum) {
-                out->minimum = d.distance;
+            if (out->pairs == 0 || d < out->minimum) {
+                out->minimum = d;
                 out->argmin_a = i;
                 out->argmin_b = b != NULL ? j : 0;
             }
-            if (out->pairs == 0 || d.distance > out->maximum) {
-                out->maximum = d.distance;
+            if (out->pairs == 0 || d > out->maximum) {
+                out->maximum = d;
                 out->argmax_a = i;
                 out->argmax_b = b != NULL ? j : 0;
             }
-            total += d.distance;
+            total += d;
             out->pairs++;
         }
     }
+    free(matrix);
     out->mean = total / (double)out->pairs;
     return MK_OK;
 }
@@ -176,13 +220,22 @@ mk_status mk_candidates_compare_segment(
     mk_candidate_comparison *out
 )
 {
-    if (out != NULL) {
-        memset(out, 0, sizeof(*out));
-    }
-    if (candidates == NULL || utf8_segment == NULL || out == NULL) {
+    mk_segment *segment = NULL;
+    mk_status status;
+
+    if (!MKI_STRUCT_OK(out)) {
         return MK_ERR_INVALID_ARGUMENT;
     }
-    return mk_candidates_scan(candidates, NULL, utf8_segment, options, out);
+    MKI_STRUCT_CLEAR(out);
+    if (candidates == NULL || utf8_segment == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    status = mk_segment_new(candidates->system, utf8_segment, &segment);
+    if (status == MK_OK) {
+        status = mk_candidates_scan(candidates, NULL, segment, options, out);
+    }
+    mk_segment_free(segment);
+    return status;
 }
 
 mk_status mk_candidates_compare(
@@ -192,10 +245,11 @@ mk_status mk_candidates_compare(
     mk_candidate_comparison *out
 )
 {
-    if (out != NULL) {
-        memset(out, 0, sizeof(*out));
+    if (!MKI_STRUCT_OK(out)) {
+        return MK_ERR_INVALID_ARGUMENT;
     }
-    if (a == NULL || b == NULL || out == NULL || a->system != b->system) {
+    MKI_STRUCT_CLEAR(out);
+    if (a == NULL || b == NULL || a->system != b->system) {
         return MK_ERR_INVALID_ARGUMENT;
     }
     return mk_candidates_scan(a, b, NULL, options, out);

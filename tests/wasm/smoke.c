@@ -64,7 +64,7 @@ int main(void)
 
     /* Invariants, not a pinned value. Exact values belong in the golden
      * fixtures, which are regenerated deliberately when scoring changes. */
-    status = mk_system_segment_distance(system, "p", "p", &distance);
+    status = mk_system_segment_distance(system, "p", "p", NULL, &distance);
     if (status != MK_OK) {
         failed = fail_status(status, "distance-identity");
         goto cleanup;
@@ -75,7 +75,7 @@ int main(void)
         goto cleanup;
     }
 
-    status = mk_system_segment_distance(system, "p", "b", &distance);
+    status = mk_system_segment_distance(system, "p", "b", NULL, &distance);
     if (status != MK_OK) {
         failed = fail_status(status, "distance");
         goto cleanup;
@@ -99,7 +99,7 @@ int main(void)
     mk_string_free(normalized);
     normalized = NULL;
 
-    status = mk_segment_ipa_merged("tʰoŋ⁵⁵", &segments);
+    status = mk_tokenize_ipa_merged("tʰoŋ⁵⁵", &segments);
     if (status != MK_OK) {
         failed = fail_status(status, "segment");
         goto cleanup;

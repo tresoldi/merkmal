@@ -18,6 +18,7 @@ interface.
 - [Installation](#installation)
 - [Usage](#usage)
 - [Documentation](#documentation)
+- [Stability](#stability)
 - [Citation](#citation)
 - [License](#license)
 
@@ -202,7 +203,7 @@ int main(void)
         return 1;
     }
     if (mk_registry_get_system(registry, "distinctive", &system) == MK_OK &&
-        mk_system_segment_distance(system, "p", "b", &distance) == MK_OK) {
+        mk_system_segment_distance(system, "p", "b", NULL, &distance) == MK_OK) {
         printf("%.4f\n", distance);
     }
     mk_registry_free(registry);
@@ -235,6 +236,16 @@ CLI ([python/README.md](python/README.md)), the R package
 empirical evaluation ([docs/method/](docs/method/)), and the development
 conventions. Changes between releases are recorded in
 [CHANGELOG.md](CHANGELOG.md).
+
+## Stability
+
+Since 1.0.0, the C API and ABI and the Python and R interfaces are stable
+within a major version: a 1.x release adds, and removes or changes nothing.
+Results are identified by the semantic fingerprint (`system_fingerprint` and
+`operation_fingerprint`), whose behavior version changes whenever any number
+does; such a change is marked **Breaking** in [CHANGELOG.md](CHANGELOG.md).
+The full policy is in
+[docs/development/release-policy.md](docs/development/release-policy.md#stability).
 
 ## Citation
 
@@ -276,10 +287,19 @@ feature data compiled into the library carries the terms of its sources:
 | `phoible` | CC BY-SA 3.0 |
 | `pbase-spe`, `pbase-jfh`, `pbase-hc`, `pbase-uftc` | CC BY-NC-SA 4.0 |
 
-The distributed package is therefore licensed as
-`MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`: software built on it
-inherits the share-alike terms of PHOIBLE and P-base and the non-commercial
-terms of P-base. A build containing only the CC BY 4.0 data is available
-(`MERKMAL_DATA_PROFILE=cc-by`; see
-[docs/guide/installation.md](docs/guide/installation.md#data-profiles)).
+The default build (the Python wheels and source distribution, the R package,
+and the C library unless configured otherwise) embeds all three, so it is
+licensed as `MIT AND CC-BY-4.0 AND CC-BY-SA-3.0 AND CC-BY-NC-SA-4.0`. **The
+default install is therefore restricted to non-commercial use and
+redistribution of the P-base data**, and an adaptation of the PHOIBLE or
+P-base data must be shared alike. For other uses, build the variant that
+carries only the CC BY 4.0 systems (`descriptive`, `distinctive`):
+
+```sh
+MERKMAL_DATA_PROFILE=cc-by pip install --no-binary merkmal merkmal   # Python
+cmake -S . -B build -DMERKMAL_DATA_PROFILE=cc-by                     # C
+```
+
+The R package always carries all seven systems
+([docs/guide/installation.md](docs/guide/installation.md#data-profiles)).
 [NOTICE](NOTICE) gives the attribution each source requires.

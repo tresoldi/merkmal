@@ -54,6 +54,11 @@ Windows.
 | `full` (default) | all seven | CC-BY-4.0, CC-BY-SA-3.0, CC-BY-NC-SA-4.0 |
 | `cc-by` | `descriptive`, `distinctive` | CC-BY-4.0 |
 
+The `full` profile, which the published wheels, the source distribution and
+the R package carry, is restricted to non-commercial use and redistribution of
+the P-base data (CC-BY-NC-SA-4.0), and adaptations of the PHOIBLE and P-base
+data are share-alike. The `cc-by` profile carries no such terms.
+
 ```sh
 cmake -S . -B build/cc-by -DMERKMAL_DATA_PROFILE=cc-by
 ```

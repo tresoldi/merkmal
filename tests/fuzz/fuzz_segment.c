@@ -27,7 +27,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memcpy(text, data, size);
     text[size] = '\0';
 
-    if (mk_segment_ipa(text, &segments) == MK_OK) {
+    if (mk_tokenize_ipa(text, &segments) == MK_OK) {
         mk_string_list *merged = NULL;
         if (mk_merge_tone_digits(segments, &merged) == MK_OK) {
             mk_string_list_free(merged);
@@ -35,7 +35,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         mk_string_list_free(segments);
     }
 
-    if (mk_segment_ipa_merged(text, &segments) == MK_OK) {
+    if (mk_tokenize_ipa_merged(text, &segments) == MK_OK) {
         mk_string_list_free(segments);
     }
 

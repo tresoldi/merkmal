@@ -33,7 +33,7 @@ static int show_segments(const mk_system *system)
     /* On MK_OK `tokens` is owned here and freed once the loop is done. Input
      * the system does not recognize comes back as its own token rather than
      * being dropped, so a later lookup on a token can still refuse it. */
-    status = mk_system_segment_ipa(system, WORD, &tokens);
+    status = mk_system_tokenize_ipa(system, WORD, &tokens);
     if (status != MK_OK) {
         fprintf(stderr, "segment: %s\n", mk_status_string(status));
         return 1;
@@ -67,19 +67,16 @@ static int show_segments(const mk_system *system)
 
 static int show_distance(const mk_system *system)
 {
-    double distance = 0.0;
-    double coverage = 0.0;
-    mk_comparability why = MK_CMP_OK;
+    mk_segment_comparison comparison;
     const char *name = NULL;
     const char *kind = NULL;
     mk_status status;
 
-    /* The _ex form reports how much of the comparison was real. A plain 0.0
-     * from the simple call can mean "identical" or "nothing in common to
-     * compare", and only `coverage` tells the two apart. */
-    status = mk_system_segment_distance_ex(
-        system, "p", "b", NULL, &distance, &coverage, &why
-    );
+    /* The comparison reports how much of it was real. A plain 0.0 from
+     * mk_system_segment_distance can mean "identical" or "nothing in common
+     * to compare", and only `coverage` tells the two apart. */
+    mk_segment_comparison_init(&comparison);
+    status = mk_system_segment_compare(system, "p", "b", NULL, &comparison);
     if (status != MK_OK) {
         fprintf(stderr, "distance: %s\n", mk_status_string(status));
         return 1;
@@ -99,9 +96,9 @@ static int show_distance(const mk_system *system)
 
     printf(
         "\nd(p, b) = %.4f  (coverage %.3f, comparability %s)\n",
-        distance,
-        coverage,
-        mk_comparability_string(why)
+        comparison.distance,
+        comparison.coverage,
+        mk_comparability_string(comparison.comparability)
     );
     printf("  scored by %s, a %s system\n", name, kind);
     return 0;
@@ -112,7 +109,8 @@ static int show_diagnosis(const mk_system *system)
     mk_diagnosis diagnosis;
     mk_status status;
 
-    memset(&diagnosis, 0, sizeof(diagnosis));
+    mk_diagnosis_init(&diagnosis);
+
     status = mk_system_diagnose(system, JUNK, &diagnosis);
     if (status != MK_OK) {
         fprintf(stderr, "diagnose: %s\n", mk_status_string(status));

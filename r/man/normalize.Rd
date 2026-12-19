@@ -32,9 +32,10 @@ ascii_chao_digits(x)
 
 \item{form}{\code{"NFC"} or \code{"NFD"}.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
 \item{segments}{A character vector of segments.}
@@ -58,7 +59,10 @@ Unicode version.
 segment, so \code{"tʃa"} gives \verb{tʃ}, \code{a}; input the system does not read is kept
 as its orthographic token. \code{segment_ipa_merged()} and \code{merge_tone_digits()}
 attach Chao tone digits to the vowel or syllabic consonant that bears them;
-\code{split_tone()} undoes that. \code{ascii_chao_digits()} rewrites ASCII digits 0-5
+\code{split_tone()} undoes that: the tone is one run of Chao digits at the end of
+a segment or at its start (\code{"˥˩a"} gives \code{a} and \code{˥˩}); an empty string, a
+tone alone, or digits inside a segment (\code{"a˥b"}) give \code{NA} with a warning.
+\code{ascii_chao_digits()} rewrites ASCII digits 0-5
 as Chao digits, for text known to write pitch levels in ASCII (not for
 romanizations whose digits number tone categories).
 

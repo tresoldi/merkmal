@@ -45,7 +45,7 @@ Every segment function takes `system` (default `"descriptive"`) and `registry`
 | --- | --- |
 | `list_systems(registry = NULL)` | Character vector of system names |
 | `system_kind(system, registry)` | `"categorical"` or `"valued"` |
-| `system_inventory(system, registry)` | Character vector of graphemes listed in `system`'s base table |
+| `inventory(system, registry)` | Character vector of graphemes listed in `system`'s base table |
 | `weight_presets()` | Character vector of compiled-in `node_weights` preset names |
 | `is_segment(x, system, registry)` | Logical vector (`NA` for `NA_character_`) |
 | `get_features(x, system, registry)` | Named list of sorted character vectors (`NULL` with warning when refused) |
@@ -53,28 +53,37 @@ Every segment function takes `system` (default `"descriptive"`) and `registry`
 | `reading(x, system, registry)` | Data frame: `grapheme`, `status`, `ok`, `path`, `read_as`, list columns `kinds`, `steps` |
 | `distance(a, b, system, node_weights, registry, missing, unknown, inapplicable)` | Numeric vector of dissimilarities in `[0, 1]` (recycled over `a`, `b`) |
 | `distance_with_coverage(a, b, ...)` | Data frame: `a`, `b`, `distance`, `coverage`, `comparability` |
-| `compare(a, b, ...)` | Data frame: `distance`, `numerator`, `denominator`, dimension counts, `joint_specification`, `coverage`, `comparability`, `composite` |
+| `compare(a, b, ...)` | For graphemes, a data frame: `distance`, `numerator`, `denominator`, dimension counts, `joint_specification`, `coverage`, `comparability`, `composite`; for an abstract segment or a candidate set, their bounds (below) |
 | `fixed_space_distance(a, b, system, registry)` | Numeric vector of mean absolute differences between feature vectors |
 | `distance_matrix(x, system, node_weights, registry, missing, unknown, inapplicable)` | Symmetric numeric matrix with `dimnames` `list(x, x)` |
-| `feature_vectors(x, system, registry)` | Numeric matrix (`nrow = length(x)`), columns named by `vector_labels()` |
-| `vector_labels(system, registry)` | Character vector of column names for `feature_vectors()` |
-| `feature_distance(a, b)` | Integer vector of edge counts in the geometry tree (`NA` if off-tree) |
+| `feature_vector(x, system, registry)` | Numeric matrix (`nrow = length(x)`), columns named by `vector_labels()` |
+| `vector_labels(system, registry)` | Character vector of column names for `feature_vector()` |
+| `feature_distance(a, b)` | Integer edge count in the geometry tree (`NA`, with a warning, if off-tree) |
 | `sound_distance(a, b, node_weights)` | Distance in `[0, 1]` between two character vectors of feature labels |
 | `normalize(x)`, `unicode_normalize(x, form)` | merkmal NFC + IPA rewrites (`ʧ` -> `tʃ`); plain `"NFC"` or `"NFD"` |
 | `segment_ipa(x)`, `system_segment_ipa(x, system, registry)` | List of segment vectors (orthographic vs. longest match in `system`) |
 | `segment_ipa_merged(x)`, `merge_tone_digits(segments)` | Attaches Chao tone digits/letters to preceding syllabic segments |
 | `split_tone(x)` | Data frame: `segment`, `base`, `tone` (`NA` when untoned) |
 | `ascii_chao_digits(x)` | Rewrites ASCII `0`–`5` to superscript Chao digits (`"ma55"` -> `"ma⁵⁵"`) |
-| `mk_registry()`, `add_model(registry, text)` | Custom registry accepting `@type categorical` and `@type valued` models |
-| `abstract_segment()`, `abstract_segment_from_grapheme()`, `abstract_segment_covering()`, `with_cells()`, `cells()`, `segment_columns()`, `column_values()`, `compare_abstract()`, `is_compatible()`, `compatible_graphemes()` | Underspecified / reconstructed feature bundles and exact `[minimum, maximum]` intervals |
-| `compare_candidates(candidates, other, ...)` | Exact `[minimum, maximum]` and mean distance over an explicit finite candidate set |
+| `registry()`, `add_model_text(registry, text)` | Custom registry accepting `@type categorical` and `@type valued` models |
+| `abstract_segment()`, `abstract_segment_from_grapheme()`, `abstract_segment_covering()`, `abstract_segment_columns()`, `with_cells()`, `cells()`, `compare()`, `compatible()`, `compatible_graphemes()` | Underspecified / reconstructed feature bundles and exact `[minimum, maximum]` intervals |
+| `candidate_set(graphemes, system, registry)`, `compare(set, other, ...)` | Exact `[minimum, maximum]` and mean distance over an explicit finite candidate set |
 | `natural_classes(inventory, system, registry)` | Formal-concept natural classes and Frisch–Pierrehumbert–Broe (2004) similarity matrix |
 | `matching()`, `shared_features()`, `minimal_matrix()` | Feature-based inventory queries, shared specifications, and minimal distinguishing matrices |
 | `system_fingerprint()`, `operation_fingerprint()` | `list(payload = ..., digest = ...)` for reproducible provenance |
 | `build_info()` | Named list: `version`, `data_profile`, `unicode_version` |
 
 Every exported function has an R help page (`?distance`, `?diagnose`,
-`?abstract_segment`, `?system_fingerprint`).
+`?abstract_segment`, `?system_fingerprint`). The names are those of the Python
+package (`inventory()`, `feature_vector()`, `add_model_text()`, `compare()`),
+with a class's constructor and methods as functions taking the object first
+(`AbstractSegment.from_grapheme()` is `abstract_segment_from_grapheme()`,
+`segment.compatible(g)` is `compatible(segment, g)`).
+
+An unknown system, weight preset or policy is an error that lists the valid
+names; bundle and query text names the unknown column, the column given twice
+or the cell that does not parse; a refused grapheme is named, with the argument
+it came from, in the warning.
 
 ## Common workflows in R
 
@@ -137,12 +146,12 @@ coords <- cmdscale(as.dist(d), k = 2)
 
 ### Numeric feature matrices
 
-`feature_vectors()` returns a numeric matrix (`1` present, `-1` applicable and
+`feature_vector()` returns a numeric matrix (`1` present, `-1` applicable and
 absent, `0` inapplicable, `NaN` unknown in a valued system, `(0, 1]` for ordered
 scales; refused graphemes yield an `NA` row with a warning):
 
 ```r
-X <- feature_vectors(c("p", "b", "m", "a", "i"), system = "phoible")
+X <- feature_vector(c("p", "b", "m", "a", "i"), system = "phoible")
 dim(X)
 #> [1]  5 38
 X[, c("syllabic", "sonorant", "consonantal", "labial", "periodicGlottalSource")]
@@ -181,7 +190,7 @@ category numbers.
 
 `abstract_segment()` and `abstract_segment_from_grapheme()` construct feature
 bundles whose uncertain dimensions hold sets, ranges, `?`, or `*`, and
-`compare_abstract()` returns exact `[minimum, maximum]` bounds across all
+`compare()` returns exact `[minimum, maximum]` bounds across all
 completions ([abstract-segments.md](https://github.com/tresoldi/merkmal/blob/master/docs/method/abstract-segments.md)):
 
 ```r
@@ -195,22 +204,25 @@ proto_stop <- do.call(
   c(list(p), setNames(as.list(rep("*", length(place_cols))), place_cols))
 )
 
-is_compatible(proto_stop, c("p", "t", "k", "b", "a"))
+compatible(proto_stop, c("p", "t", "k", "b", "a"))
 #> [1]  TRUE  TRUE  TRUE FALSE FALSE
 
-cmp <- compare_abstract(proto_stop, abstract_segment_from_grapheme("b"))
+cmp <- compare(proto_stop, "b")
 c(point = cmp$distance, min = cmp$minimum, max = cmp$maximum)
+
+# A finite list of candidates instead of every completion:
+compare(candidate_set(c("m", "n", "ŋ")), "p")$maximum
 ```
 
 ### Custom categorical and valued models
 
-Create an isolated registry with `mk_registry()` and add either `@type
+Create an isolated registry with `registry()` and add either `@type
 categorical` or `@type valued` models in the
 [runtime model format](https://github.com/tresoldi/merkmal/blob/master/docs/guide/runtime-model-format.md):
 
 ```r
-reg <- mk_registry()
-add_model(reg, paste(
+reg <- registry()
+add_model_text(reg, paste(
   "@format_version 1",
   "@model mini-spe",
   "@type valued",
@@ -229,15 +241,17 @@ distance(c("b", "t"), "p", system = "mini-spe", registry = reg)
 ### Provenance and reproducibility
 
 Record `operation_fingerprint()$digest` and `build_info()$unicode_version` with
-any saved distance matrix, alignment, or phylogenetic input. Integer options in
-`operation_fingerprint()` should be passed as R integers (`3L`) so JSON
-serialization matches Python identically:
+any saved distance matrix, alignment, or phylogenetic input. The scoring
+options (`node_weights`, `missing`, `unknown`, `inapplicable`) and
+`tokenization` (`"orthographic"`, `"orthographic-merged"` or `"system"`) are
+validated; further named options are recorded as given, and integer ones should
+be passed as R integers (`3L`) so the JSON, and the digest, match Python's:
 
 ```r
 fp <- operation_fingerprint(
   system = "distinctive",
   node_weights = "ignore-tone",
-  tokenization_policy = "system",
+  tokenization = "system",
   seed = 1L
 )
 fp$digest
@@ -265,6 +279,14 @@ R CMD build r && R CMD check --no-manual merkmal_*.tar.gz
 
 ## License and citation
 
-Source code is MIT (`LICENSE`). Bundled feature tables retain their upstream
-terms (`CC BY 4.0`, `CC BY-SA 3.0`, and `CC BY-NC-SA 4.0`); full citations and
-attributions are in `inst/NOTICE` (`system.file("NOTICE", package = "merkmal")`).
+Source code is MIT (`LICENSE`). The package embeds the feature tables of all
+seven systems, which keep their upstream terms: CC BY 4.0 (CLTS: `descriptive`,
+`distinctive`), CC BY-SA 3.0 (PHOIBLE: `phoible`) and CC BY-NC-SA 4.0 (P-base:
+the four `pbase-*` systems). **The package is therefore restricted to
+non-commercial use and redistribution of the P-base data**, and an adaptation
+of the PHOIBLE or P-base data must be shared alike. The R package has no build
+without them; the C library and the Python package can be built with only the
+CC BY 4.0 systems (`MERKMAL_DATA_PROFILE=cc-by`, see
+[the installation guide](https://github.com/tresoldi/merkmal/blob/master/docs/guide/installation.md#data-profiles)).
+Full citations and attributions are in `inst/NOTICE`
+(`system.file("NOTICE", package = "merkmal")`).

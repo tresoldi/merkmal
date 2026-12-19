@@ -1,7 +1,7 @@
 Package: merkmal
 Type: Package
 Title: Phonological Feature Systems and Segment Distances
-Version: 0.23.0
+Version: 1.0.0
 Authors@R: person("Tiago", "Tresoldi", email = "tiago.tresoldi@lingfil.uu.se",
     role = c("aut", "cre"))
 Description: Maps IPA transcriptions of speech segments to phonological
@@ -10,7 +10,10 @@ Description: Maps IPA transcriptions of speech segments to phonological
     dissimilarities between segments through a declared feature geometry.
     Every comparison can report its coverage, and every system has a
     semantic fingerprint that identifies stored results. Bindings to the
-    merkmal C library, which is compiled into the package.
+    merkmal C library, which is compiled into the package. The code is MIT;
+    the embedded feature tables keep their upstream licenses, CC BY 4.0
+    (CLTS), CC BY-SA 3.0 (PHOIBLE) and CC BY-NC-SA 4.0 (P-base), so the
+    package is for non-commercial use of the P-base data (see LICENSE).
 License: file LICENSE
 URL: https://github.com/tresoldi/merkmal, https://merkmal.tresoldi.org
 BugReports: https://github.com/tresoldi/merkmal/issues

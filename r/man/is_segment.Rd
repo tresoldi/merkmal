@@ -18,9 +18,10 @@ reading(x, system = "descriptive", registry = NULL)
 \arguments{
 \item{x}{A character vector of graphemes, one segment each.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 }
 \value{

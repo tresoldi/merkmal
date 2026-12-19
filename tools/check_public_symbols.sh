@@ -33,8 +33,11 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Declared: every mk_-prefixed name the public header names.
-grep -oE '\bmk_[a-z0-9_]+\(' "$header" | tr -d '(' | sort -u > "$work/declared"
+# Declared: every mk_-prefixed name the public header names, but for the
+# `static MK_INLINE` functions (the struct `_init` functions), which are
+# defined in the header and compiled into the caller, never exported.
+grep -E '^static MK_INLINE ' "$header" | grep -oE '\bmk_[a-z0-9_]+\(' | tr -d '(' | sort -u > "$work/inline"
+grep -oE '\bmk_[a-z0-9_]+\(' "$header" | tr -d '(' | sort -u | comm -23 - "$work/inline" > "$work/declared"
 
 # Exported: every defined external symbol in the archive. T/D/R/B/W covers
 # functions, mutable and read-only data, BSS, and weak definitions.

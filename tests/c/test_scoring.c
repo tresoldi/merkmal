@@ -7,12 +7,13 @@
  * change that quietly moves a system from one to another fails here rather
  * than passing unnoticed.
  *
- * The second half covers mk_system_segment_distance_ex from C, so its
+ * The second half covers mk_system_segment_compare from C, so its
  * coverage does not depend on the Python wrapper. */
 
 #include "basis.h"
 #include "geometry.h"
 #include "merkmal.h"
+#include "score_helpers.h"
 #include "system.h"
 #include "profile.h"
 
@@ -99,7 +100,7 @@ static void check_runtime_model_selects_leaf(void)
         fail("runtime model", "registry");
         return;
     }
-    if (mk_registry_add_model_text(registry, model) != MK_OK) {
+    if (mk_registry_add_model_text(registry, model, strlen(model), NULL, NULL) != MK_OK) {
         fail("runtime model", "add_model_text");
         mk_registry_free(registry);
         return;
@@ -140,7 +141,7 @@ static void check_coverage(mk_registry *registry)
      * its cells at `.`. Guards against the identity shortcut speaking for the
      * scorer: its 1.0 would be coverage relative to the segment, where the
      * documented quantity is relative to the system's dimensions. */
-    if (mk_system_segment_distance_ex(
+    if (test_distance_ex(
             phoible, "p", "p", NULL, &score, &coverage, &why
         ) != MK_OK) {
         fail("phoible p/p", "status");
@@ -160,14 +161,14 @@ static void check_coverage(mk_registry *registry)
 
     /* The same pair without asking for coverage takes the identity shortcut,
      * and both routes must agree on the score. */
-    if (mk_system_segment_distance(phoible, "p", "p", &score) != MK_OK || score != 0.0) {
+    if (mk_system_segment_distance(phoible, "p", "p", NULL, &score) != MK_OK || score != 0.0) {
         fail("phoible p/p", "shortcut disagrees with the scorer");
     }
 
     /* A PHOIBLE tone row has a value only on `tone`, so it shares no dimension
      * with a segment. It is a tone, on another tier, and costs the declared
      * cross-tier cost as in the categorical systems. */
-    if (mk_system_segment_distance_ex(
+    if (test_distance_ex(
             phoible, "˦˨", "d", NULL, &score, &coverage, &why
         ) != MK_OK) {
         fail("phoible tone/d", "status");
@@ -177,7 +178,7 @@ static void check_coverage(mk_registry *registry)
 
     /* Two segments can share no dimension too: nothing compared, a 0.0 that
      * does not mean identical. */
-    if (mk_system_segment_distance_ex(
+    if (test_distance_ex(
             phoible, "ae̯", "ɹ̪̹̩", NULL, &score, &coverage, &why
         ) != MK_OK) {
         fail("phoible ae/r", "status");
@@ -188,35 +189,64 @@ static void check_coverage(mk_registry *registry)
     /* Coverage is the share of declared dimensions compared: an ordinary pair
      * compares some but not all of them. leaf answers for descriptive, scalar
      * for distinctive, and they report coverage the same way. */
-    if (mk_system_segment_distance_ex(
+    if (test_distance_ex(
             descriptive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
         !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
         fail("descriptive p/b", "expected partial coverage");
     }
-    if (mk_system_segment_distance_ex(
+    if (test_distance_ex(
             distinctive, "p", "b", NULL, &score, &coverage, &why
         ) != MK_OK ||
         !(coverage > 0.0 && coverage < 1.0) || why != MK_CMP_OK) {
         fail("distinctive p/b", "expected partial coverage");
     }
 
-    /* Coverage is the reason this entry point exists, so it is required rather
-     * than optional -- unlike `why`, which may be NULL. */
-    if (mk_system_segment_distance_ex(
-            phoible, "p", "b", NULL, &score, NULL, &why
-        ) != MK_ERR_INVALID_ARGUMENT) {
-        fail("null coverage", "expected MK_ERR_INVALID_ARGUMENT");
-    }
-    if (mk_system_segment_distance_ex(
-            phoible, "p", "b", NULL, &score, &coverage, NULL
-        ) != MK_OK) {
-        fail("null why", "why must stay optional");
+    /* A struct not prepared by its _init function (struct_size 0) is refused
+     * and left untouched; so is one smaller than the released layout. */
+    {
+        mk_segment_comparison c;
+        mk_score_options options;
+
+        memset(&c, 0, sizeof(c));
+        c.distance = 0.5;
+        if (mk_system_segment_compare(phoible, "p", "b", NULL, &c) != MK_ERR_INVALID_ARGUMENT ||
+            c.distance != 0.5) {
+            fail("struct_size 0", "expected MK_ERR_INVALID_ARGUMENT and an untouched struct");
+        }
+        c.struct_size = sizeof(c) - 1;
+        if (mk_system_segment_compare(phoible, "p", "b", NULL, &c) != MK_ERR_INVALID_ARGUMENT) {
+            fail("struct_size too small", "expected MK_ERR_INVALID_ARGUMENT");
+        }
+        /* A caller built against a later header passes a larger struct: the
+         * fields this library knows are written, the rest kept. */
+        {
+            struct {
+                mk_segment_comparison known;
+                double later;
+            } grown;
+
+            memset(&grown, 0, sizeof(grown));
+            grown.known.struct_size = sizeof(grown);
+            grown.later = 7.0;
+            if (mk_system_segment_compare(phoible, "p", "b", NULL, &grown.known) != MK_OK ||
+                grown.later != 7.0 || !(grown.known.distance > 0.0)) {
+                fail("struct_size larger", "expected MK_OK with the later field kept");
+            }
+        }
+        mk_segment_comparison_init(&c);
+        memset(&options, 0, sizeof(options));
+        if (mk_system_segment_compare(phoible, "p", "b", &options, &c) != MK_ERR_INVALID_ARGUMENT) {
+            fail("options struct_size 0", "expected MK_ERR_INVALID_ARGUMENT");
+        }
+        if (mk_system_segment_distance(phoible, "p", "b", &options, &score) != MK_ERR_INVALID_ARGUMENT) {
+            fail("options struct_size 0", "distance: expected MK_ERR_INVALID_ARGUMENT");
+        }
     }
 }
 
-/* mk_system_segment_compare: with default options it agrees with
- * mk_system_segment_distance_ex; its ratio is its numerator over its
+/* mk_system_segment_compare: with default options it agrees with the
+ * distance and coverage the tests' short form reports; its ratio is its numerator over its
  * denominator; it declares as many dimensions as an abstract segment has
  * columns; and the missing-value policies move a categorical score but leave a
  * valued system's own rule (joint) where it was. */
@@ -246,20 +276,22 @@ static void check_compare(mk_registry *registry)
         }
         mk_bundle_free(bundle);
         for (j = 0; j < sizeof(pairs) / sizeof(pairs[0]); j++) {
-            mk_comparison_detail d;
-            mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
+            mk_segment_comparison d;
+            mk_score_options options;
             double score = 0.0;
             double coverage = 0.0;
             mk_comparability why = MK_CMP_OK;
             double by_policy[4];
             int k;
 
-            if (mk_system_segment_distance_ex(sys, pairs[j][0], pairs[j][1], NULL, &score, &coverage, &why) != MK_OK ||
+            mk_segment_comparison_init(&d);
+            mk_score_options_init(&options);
+            if (test_distance_ex(sys, pairs[j][0], pairs[j][1], NULL, &score, &coverage, &why) != MK_OK ||
                 mk_system_segment_compare(sys, pairs[j][0], pairs[j][1], NULL, &d) != MK_OK) {
                 fail(name, "compare status");
                 continue;
             }
-            if (d.distance != score || d.coverage != coverage || d.why != why) {
+            if (d.distance != score || d.coverage != coverage || d.comparability != why) {
                 fail(name, "compare disagrees with distance_ex");
             }
             if (d.composite) {
@@ -293,7 +325,7 @@ static void check_compare(mk_registry *registry)
                 fail(name, "full charged less than half");
             }
             if (strncmp(name, "pbase", 5) == 0 || strcmp(name, "phoible") == 0) {
-                if (by_policy[MK_MISSING_SYSTEM] != by_policy[MK_MISSING_JOINT]) {
+                if (by_policy[MK_MISSING_DEFAULT] != by_policy[MK_MISSING_JOINT]) {
                     fail(name, "a valued system's own rule is not joint");
                 }
             }
@@ -303,10 +335,13 @@ static void check_compare(mk_registry *registry)
 
     {
         const mk_system *descriptive = NULL;
-        mk_comparison_detail d;
-        mk_score_options options = {NULL, MK_MISSING_SYSTEM, MK_CELL_DEFAULT, MK_CELL_DEFAULT};
-        mk_missing_policy policy = MK_MISSING_SYSTEM;
+        mk_segment_comparison d;
+        mk_score_options options;
+        mk_missing_policy policy = MK_MISSING_DEFAULT;
         double system_pa;
+
+        mk_segment_comparison_init(&d);
+        mk_score_options_init(&options);
 
         if (profile_lacks_system(registry, "descriptive") ||
             mk_registry_get_system(registry, "descriptive", &descriptive) != MK_OK) {
@@ -329,7 +364,7 @@ static void check_compare(mk_registry *registry)
         if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
             fail("policy 9", "expected MK_ERR_INVALID_ARGUMENT");
         }
-        options.missing = MK_MISSING_SYSTEM;
+        options.missing = MK_MISSING_DEFAULT;
         options.node_weights = "no-such-preset";
         if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
             fail("unknown preset", "expected MK_ERR_INVALID_ARGUMENT");
@@ -344,14 +379,17 @@ static void check_compare(mk_registry *registry)
             fail("policy labels", "round trip");
         }
         {
-            mk_cell_policy cell = MK_CELL_DEFAULT;
+            mk_missing_policy cell = MK_MISSING_DEFAULT;
             double joint_pa;
 
-            if (mk_cell_policy_from_string("skip", &cell) != MK_OK || cell != MK_CELL_SKIP ||
-                strcmp(mk_cell_policy_string(MK_CELL_DEFAULT), "default") != 0 ||
-                mk_cell_policy_from_string("joint", &cell) != MK_ERR_INVALID_ARGUMENT ||
-                strcmp(mk_cell_policy_string((mk_cell_policy)9), "unknown") != 0) {
-                fail("cell policy labels", "round trip");
+            /* The bindings' spellings: "system" for the default, "skip" for
+             * joint. */
+            if (mk_missing_policy_from_string("skip", &cell) != MK_OK || cell != MK_MISSING_JOINT ||
+                mk_missing_policy_from_string("system", &cell) != MK_OK || cell != MK_MISSING_DEFAULT ||
+                mk_missing_policy_from_string("default", &cell) != MK_OK || cell != MK_MISSING_DEFAULT ||
+                strcmp(mk_missing_policy_string(MK_MISSING_DEFAULT), "default") != 0 ||
+                strcmp(mk_missing_policy_string(MK_MISSING_JOINT), "joint") != 0) {
+                fail("policy aliases", "round trip");
             }
             options.node_weights = NULL;
             options.missing = MK_MISSING_JOINT;
@@ -361,19 +399,19 @@ static void check_compare(mk_registry *registry)
             joint_pa = d.distance;
             /* A categorical one-sided dimension is inapplicable: skipping it
              * under the system rule is the joint score. */
-            options.missing = MK_MISSING_SYSTEM;
-            options.inapplicable = MK_CELL_SKIP;
+            options.missing = MK_MISSING_DEFAULT;
+            options.inapplicable = MK_MISSING_JOINT;
             if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK ||
                 d.distance != joint_pa) {
                 fail("descriptive p/a", "inapplicable=skip should equal joint");
             }
-            options.inapplicable = MK_CELL_DEFAULT;
-            options.unknown = MK_CELL_FULL;
+            options.inapplicable = MK_MISSING_DEFAULT;
+            options.unknown = MK_MISSING_FULL;
             if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_OK ||
                 d.distance != system_pa) {
                 fail("descriptive p/a", "a categorical system has no unknown cells");
             }
-            options.unknown = (mk_cell_policy)9;
+            options.unknown = (mk_missing_policy)9;
             if (mk_system_segment_compare(descriptive, "p", "a", &options, &d) != MK_ERR_INVALID_ARGUMENT) {
                 fail("cell policy 9", "expected MK_ERR_INVALID_ARGUMENT");
             }
@@ -424,6 +462,7 @@ static void check_reading(mk_registry *registry)
     mk_reading r;
     size_t i;
 
+    mk_reading_init(&r);
     if (mk_registry_get_system(registry, "descriptive", &descriptive) != MK_OK) {
         fail("reading", "no descriptive system");
         return;
@@ -477,6 +516,7 @@ static void check_candidates(mk_registry *registry)
     size_t i;
     size_t j;
 
+    mk_candidate_comparison_init(&c);
     if (mk_registry_get_system(registry, "descriptive", &sys) != MK_OK ||
         mk_candidates_new(sys, nasals, 4, &n, NULL) != MK_OK ||
         mk_candidates_new(sys, stops, 2, &s, NULL) != MK_OK) {
@@ -489,7 +529,7 @@ static void check_candidates(mk_registry *registry)
         fail("candidates", "a repeated candidate is kept once");
     }
     for (i = 0; i < 3; i++) {
-        mk_system_segment_distance(sys, mk_candidates_get(n, i), "p", &d[i]);
+        mk_system_segment_distance(sys, mk_candidates_get(n, i), "p", NULL, &d[i]);
     }
     lo = d[0] < d[1] ? (d[0] < d[2] ? d[0] : d[2]) : (d[1] < d[2] ? d[1] : d[2]);
     hi = d[0] > d[1] ? (d[0] > d[2] ? d[0] : d[2]) : (d[1] > d[2] ? d[1] : d[2]);
@@ -508,7 +548,7 @@ static void check_candidates(mk_registry *registry)
             for (j = 0; j < 2; j++) {
                 double x = 0.0;
 
-                mk_system_segment_distance(sys, mk_candidates_get(n, i), mk_candidates_get(s, j), &x);
+                mk_system_segment_distance(sys, mk_candidates_get(n, i), mk_candidates_get(s, j), NULL, &x);
                 best = x < best ? x : best;
                 worst = x > worst ? x : worst;
             }
@@ -543,6 +583,7 @@ static void check_natural_classes(mk_registry *registry)
     size_t failed = 99;
     size_t k;
 
+    mk_natural_class_similarity_init(&sim);
     /* PHOIBLE is CC-BY-SA, so the cc-by data profile does not carry it. */
     if (strcmp(mk_data_profile(), "full") != 0) {
         return;

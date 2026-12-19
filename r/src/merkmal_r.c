@@ -57,6 +57,78 @@ static void fail_status(mk_status status, const char *what)
     Rf_error("merkmal: %s: %s", what, mk_status_string(status));
 }
 
+/* Raises "merkmal: <message>; valid <what>: a, b, c". Frees `names`; the
+ * message is built in R_alloc memory, which R releases after the error. */
+static void fail_listing(const char *message, const char *what, mk_string_list *names)
+{
+    size_t length = strlen(message) + strlen(what) + 32;
+    size_t i;
+    char *text;
+
+    for (i = 0; i < mk_string_list_size(names); i++) {
+        length += strlen(mk_string_list_get(names, i)) + 2;
+    }
+    text = R_alloc(length, 1);
+    snprintf(text, length, "merkmal: %s; valid %s: ", message, what);
+    for (i = 0; i < mk_string_list_size(names); i++) {
+        if (i > 0) {
+            strcat(text, ", ");
+        }
+        strcat(text, mk_string_list_get(names, i));
+    }
+    mk_string_list_free(names);
+    Rf_error("%s", text);
+}
+
+/* Raises with a diagnostic from the library naming what failed, or with the
+ * status when there is none. Frees `diagnostic` first. */
+static void fail_diagnostic(mk_status status, const char *what, char *diagnostic)
+{
+    const char *message = mk_status_string(status);
+
+    if (diagnostic != NULL) {
+        char *copy = R_alloc(strlen(diagnostic) + 1, 1);
+
+        strcpy(copy, diagnostic);
+        mk_string_free(diagnostic);
+        message = copy;
+    }
+    Rf_error("merkmal: %s: %s", what, message);
+}
+
+/* What is wrong with a grapheme a call refused, or NULL when the status is
+ * not about one grapheme; the words of the Python binding. */
+static const char *grapheme_problem(mk_status status)
+{
+    switch (status) {
+    case MK_ERR_UNKNOWN_GRAPHEME:
+        return "unknown grapheme";
+    case MK_ERR_PARSE:
+        return "malformed grapheme";
+    case MK_ERR_SOURCE_MARKER:
+        return "source markup, not a sound:";
+    case MK_ERR_UNSUPPORTED_MODEL:
+        return "unsupported grapheme";
+    default:
+        return NULL;
+    }
+}
+
+/* Raises for a grapheme a call refused, naming it and, when given, where it
+ * was: "merkmal: what: unknown grapheme 'xx%' (graphemes[2])". */
+static void fail_grapheme(mk_status status, const char *what, const char *grapheme, const char *position)
+{
+    const char *problem = grapheme_problem(status);
+
+    if (problem == NULL) {
+        fail_status(status, what);
+    }
+    if (position != NULL) {
+        Rf_error("merkmal: %s: %s '%s' (%s)", what, problem, grapheme, position);
+    }
+    Rf_error("merkmal: %s: %s '%s'", what, problem, grapheme);
+}
+
 static r_registry *get_box(SEXP ptr)
 {
     r_registry *box;
@@ -84,15 +156,43 @@ static const char *optional_string(SEXP x, const char *what)
     return Rf_isNull(x) ? NULL : one_string(x, what);
 }
 
+/* An unknown system is an error naming it and the systems of the registry. */
 static const mk_system *get_system(SEXP reg, SEXP system)
 {
     const mk_system *out = NULL;
     const char *name = Rf_isNull(system) ? mk_default_system() : one_string(system, "system");
-    mk_status status = mk_registry_get_system(get_box(reg)->registry, name, &out);
+    mk_registry *registry = get_box(reg)->registry;
+    mk_status status = mk_registry_get_system(registry, name, &out);
     if (status != MK_OK) {
-        Rf_error("merkmal: unknown system '%s'", name);
+        mk_string_list *names = NULL;
+        char message[192];
+
+        if (mk_registry_list_systems(registry, &names) != MK_OK) {
+            Rf_error("merkmal: unknown system '%s'", name);
+        }
+        snprintf(message, sizeof(message), "unknown system '%.100s'", name);
+        fail_listing(message, "systems", names);
     }
     return out;
+}
+
+/* A weight preset by name, or NULL for the default weights; an unknown one
+ * is an error naming it and the valid presets. */
+static const char *checked_preset(SEXP weights)
+{
+    const char *preset = optional_string(weights, "node_weights");
+    mk_string_list *names = NULL;
+    char message[192];
+
+    if (preset == NULL || mk_weight_preset_valid(preset)) {
+        return preset;
+    }
+    if (mk_weight_presets(&names) != MK_OK) {
+        Rf_error("merkmal: out of memory");
+    }
+    snprintf(message, sizeof(message), "unknown weight preset '%.100s'", preset);
+    fail_listing(message, "presets", names);
+    return NULL;
 }
 
 static SEXP mkutf8(const char *s)
@@ -153,7 +253,7 @@ SEXP r_mk_registry_add_model(SEXP reg, SEXP text)
         Rf_error("merkmal: the model text must be a single string");
     }
     model = Rf_translateCharUTF8(STRING_ELT(text, 0));
-    status = mk_registry_add_model_text_n(box->registry, model, strlen(model), &diagnostic);
+    status = mk_registry_add_model_text(box->registry, model, strlen(model), NULL, &diagnostic);
     if (status == MK_OK) {
         return R_NilValue;
     }
@@ -306,6 +406,7 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
         const char *g;
         mk_status rc;
         char *head;
+
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(status, i, NA_STRING);
             SET_STRING_ELT(prefix, i, NA_STRING);
@@ -315,7 +416,7 @@ SEXP r_mk_diagnose(SEXP reg, SEXP system, SEXP x)
             continue;
         }
         g = Rf_translateCharUTF8(STRING_ELT(x, i));
-        memset(&d, 0, sizeof d);
+        mk_diagnosis_init(&d);
         rc = mk_system_diagnose(sys, g, &d);
         if (rc != MK_OK) {
             fail_status(rc, "diagnose");
@@ -359,6 +460,8 @@ SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
         size_t count = 0;
         SEXP ks;
         SEXP st;
+
+        mk_reading_init(&r);
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(status, i, NA_STRING);
             SET_STRING_ELT(path, i, NA_STRING);
@@ -406,22 +509,29 @@ SEXP r_mk_reading(SEXP reg, SEXP system, SEXP x)
 static mk_missing_policy missing_policy(SEXP missing)
 {
     const char *label = optional_string(missing, "missing");
-    mk_missing_policy policy = MK_MISSING_SYSTEM;
+    mk_missing_policy policy = MK_MISSING_DEFAULT;
 
-    if (label != NULL && mk_missing_policy_from_string(label, &policy) != MK_OK) {
+    /* "system", "joint", "half" or "full": the C labels but for the
+     * default, which `missing` calls "system". */
+    if (label != NULL &&
+        (strcmp(label, "skip") == 0 || strcmp(label, "default") == 0 ||
+         mk_missing_policy_from_string(label, &policy) != MK_OK)) {
         Rf_error("merkmal: unknown missing-value policy '%s' (system, joint, half, full)", label);
     }
     return policy;
 }
 
 /* A cell policy from an optional string; NULL follows `missing`. */
-static mk_cell_policy cell_policy(SEXP value, const char *name)
+static mk_missing_policy cell_policy(SEXP value, const char *name)
 {
     const char *label = optional_string(value, name);
-    mk_cell_policy policy = MK_CELL_DEFAULT;
+    mk_missing_policy policy = MK_MISSING_DEFAULT;
 
+    /* "skip", "half" or "full": joint is spelled "skip" here, and following
+     * `missing` is leaving the argument NULL. */
     if (label != NULL &&
-        (mk_cell_policy_from_string(label, &policy) != MK_OK || policy == MK_CELL_DEFAULT)) {
+        (strcmp(label, "joint") == 0 || mk_missing_policy_from_string(label, &policy) != MK_OK ||
+         policy == MK_MISSING_DEFAULT)) {
         Rf_error("merkmal: invalid %s policy '%s' (skip, half, full)", name, label);
     }
     return policy;
@@ -431,9 +541,6 @@ static mk_cell_policy cell_policy(SEXP value, const char *name)
  * as the R wrappers pass them; NULL for the defaults. */
 static void score_policies(SEXP policies, mk_score_options *options)
 {
-    options->missing = MK_MISSING_SYSTEM;
-    options->unknown = MK_CELL_DEFAULT;
-    options->inapplicable = MK_CELL_DEFAULT;
     if (Rf_isNull(policies)) {
         return;
     }
@@ -472,11 +579,9 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     SEXP col[12];
     int k;
 
-    options.node_weights = optional_string(weights, "node_weights");
+    mk_score_options_init(&options);
+    options.node_weights = checked_preset(weights);
     score_policies(missing, &options);
-    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
-        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
-    }
     if (XLENGTH(b) != n) {
         Rf_error("merkmal: a and b must have the same length");
     }
@@ -497,11 +602,11 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
         UNPROTECT(1);
     }
     for (R_xlen_t i = 0; i < n; i++) {
-        mk_comparison_detail d;
+        mk_segment_comparison d;
         mk_status status = MK_OK;
         bool ok;
 
-        memset(&d, 0, sizeof d);
+        mk_segment_comparison_init(&d);
         if (STRING_ELT(a, i) == NA_STRING || STRING_ELT(b, i) == NA_STRING) {
             ok = false;
             SET_STRING_ELT(col[3], i, NA_STRING);
@@ -516,7 +621,7 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
         [i] = ok ? d.distance : NA_REAL;
         REAL(col[1])
         [i] = ok ? d.coverage : NA_REAL;
-        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.why)) : NA_STRING);
+        SET_STRING_ELT(col[2], i, ok ? Rf_mkChar(mk_comparability_string(d.comparability)) : NA_STRING);
         REAL(col[4])
         [i] = ok ? d.numerator : NA_REAL;
         REAL(col[5])
@@ -538,16 +643,24 @@ SEXP r_mk_distance(SEXP reg, SEXP system, SEXP a, SEXP b, SEXP weights, SEXP mis
     return out;
 }
 
-/* Every pair of x, as a symmetric matrix. list(matrix, status per grapheme) */
+/* Every pair of x, as a symmetric matrix, scored by the library in one call
+ * with each grapheme resolved once. A grapheme the system cannot read is NA
+ * in its row and column, as is a pair the system refuses to score (NaN from
+ * mk_segment_distance_matrix). list(matrix, status per grapheme) */
 SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP missing)
 {
     const mk_system *sys = get_system(reg, system);
-    const char *preset = optional_string(weights, "node_weights");
+    const char *preset = checked_preset(weights);
     mk_score_options options;
     R_xlen_t n = XLENGTH(x);
-    if (preset != NULL && !mk_weight_preset_valid(preset)) {
-        Rf_error("merkmal: unknown weight preset '%s'", preset);
-    }
+    mk_segment **segments;
+    const mk_segment **read;
+    R_xlen_t *where;
+    double *sub;
+    size_t count = 0;
+    mk_status status = MK_OK;
+
+    mk_score_options_init(&options);
     if (n > INT_MAX) {
         Rf_error("merkmal: input exceeds R matrix row limit");
     }
@@ -557,36 +670,48 @@ SEXP r_mk_distance_matrix(SEXP reg, SEXP system, SEXP x, SEXP weights, SEXP miss
     SEXP st = PROTECT(Rf_allocVector(STRSXP, n));
     SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
     double *v = REAL(m);
+    /* R_alloc'd scratch is released when the call returns, error or not; the
+     * segments are freed below before anything can raise. */
+    segments = (mk_segment **)R_alloc((size_t)n + 1, sizeof(*segments));
+    read = (const mk_segment **)R_alloc((size_t)n + 1, sizeof(*read));
+    where = (R_xlen_t *)R_alloc((size_t)n + 1, sizeof(*where));
     for (R_xlen_t i = 0; i < n; i++) {
-        bool ok = false;
-        mk_status status;
+        segments[i] = NULL;
+    }
+    for (R_xlen_t i = 0; i < n; i++) {
         if (STRING_ELT(x, i) == NA_STRING) {
             SET_STRING_ELT(st, i, NA_STRING);
             continue;
         }
-        status = mk_system_is_segment(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &ok);
-        if (status == MK_OK && !ok) {
-            mk_diagnosis d;
-            memset(&d, 0, sizeof d);
-            if (mk_system_diagnose(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &d) == MK_OK) {
-                status = d.status;
-            }
+        status = mk_segment_new(sys, Rf_translateCharUTF8(STRING_ELT(x, i)), &segments[i]);
+        if (status == MK_ERR_OOM) {
+            break;
         }
         SET_STRING_ELT(st, i, status_label(status));
+        if (status == MK_OK) {
+            where[count] = i;
+            read[count++] = segments[i];
+        }
+        status = MK_OK;
+    }
+    sub = status == MK_OK ? (double *)R_alloc(count * count + 1, sizeof(*sub)) : NULL;
+    if (status == MK_OK) {
+        status = mk_segment_distance_matrix(read, count, NULL, 0, &options, sub, NULL);
     }
     for (R_xlen_t i = 0; i < n; i++) {
-        for (R_xlen_t j = i; j < n; j++) {
-            double d = NA_REAL;
-            if (STRING_ELT(st, i) != NA_STRING && STRING_ELT(st, j) != NA_STRING &&
-                strcmp(CHAR(STRING_ELT(st, i)), "ok") == 0 && strcmp(CHAR(STRING_ELT(st, j)), "ok") == 0) {
-                mk_comparison_detail detail;
-                mk_status status = mk_system_segment_compare(
-                    sys, Rf_translateCharUTF8(STRING_ELT(x, i)), Rf_translateCharUTF8(STRING_ELT(x, j)), &options, &detail
-                );
-                d = status == MK_OK ? detail.distance : NA_REAL;
-            }
-            v[i + j * n] = d;
-            v[j + i * n] = d;
+        mk_segment_free(segments[i]);
+    }
+    if (status != MK_OK) {
+        fail_status(status, "distance_matrix");
+    }
+    for (R_xlen_t k = 0; k < n * n; k++) {
+        v[k] = NA_REAL;
+    }
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = 0; j < count; j++) {
+            double d = sub[i * count + j];
+
+            v[where[i] + where[j] * n] = ISNAN(d) ? NA_REAL : d;
         }
     }
     SET_VECTOR_ELT(out, 0, m);
@@ -711,7 +836,7 @@ static SEXP map_splits(SEXP x, split_fn fn, const mk_system *sys, const char *wh
             continue;
         }
         text = Rf_translateCharUTF8(STRING_ELT(x, i));
-        status = sys != NULL ? mk_system_segment_ipa(sys, text, &list) : fn(text, &list);
+        status = sys != NULL ? mk_system_tokenize_ipa(sys, text, &list) : fn(text, &list);
         if (status != MK_OK) {
             mk_string_list_free(list);
             fail_status(status, what);
@@ -724,12 +849,12 @@ static SEXP map_splits(SEXP x, split_fn fn, const mk_system *sys, const char *wh
 
 SEXP r_mk_segment_ipa(SEXP x)
 {
-    return map_splits(x, mk_segment_ipa, NULL, "segment_ipa");
+    return map_splits(x, mk_tokenize_ipa, NULL, "segment_ipa");
 }
 
 SEXP r_mk_segment_ipa_merged(SEXP x)
 {
-    return map_splits(x, mk_segment_ipa_merged, NULL, "segment_ipa_merged");
+    return map_splits(x, mk_tokenize_ipa_merged, NULL, "segment_ipa_merged");
 }
 
 SEXP r_mk_system_segment_ipa(SEXP reg, SEXP system, SEXP x)
@@ -834,7 +959,12 @@ SEXP r_mk_sound_distance(SEXP a, SEXP b, SEXP weights)
     double d = 0.0;
     mk_feature_view va = view_of(a, &sa);
     mk_feature_view vb = view_of(b, &sb);
-    mk_status status = mk_sound_distance(va, vb, optional_string(weights, "node_weights"), &d);
+    mk_score_options options;
+    mk_status status;
+
+    mk_score_options_init(&options);
+    options.node_weights = checked_preset(weights);
+    status = mk_sound_distance(va, vb, &options, &d);
     if (status != MK_OK) {
         fail_status(status, "sound_distance");
     }
@@ -897,10 +1027,11 @@ SEXP r_mk_bundle_new(SEXP reg, SEXP system, SEXP text)
     const mk_system *sys = get_system(reg, system);
     const char *t = optional_string(text, "text");
     mk_bundle *bundle = NULL;
-    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle);
+    char *diagnostic = NULL;
+    mk_status status = (t == NULL || t[0] == '\0') ? mk_bundle_new(sys, &bundle) : mk_bundle_from_text(sys, t, &bundle, &diagnostic);
     if (status != MK_OK) {
         mk_bundle_free(bundle);
-        fail_status(status, "abstract segment");
+        fail_diagnostic(status, "abstract_segment", diagnostic);
     }
     return wrap_bundle(bundle, box, reg);
 }
@@ -910,10 +1041,11 @@ SEXP r_mk_bundle_from_grapheme(SEXP reg, SEXP system, SEXP grapheme)
     r_registry *box = get_box(reg);
     const mk_system *sys = get_system(reg, system);
     mk_bundle *bundle = NULL;
-    mk_status status = mk_bundle_from_grapheme(sys, one_string(grapheme, "grapheme"), &bundle);
+    const char *g = one_string(grapheme, "grapheme");
+    mk_status status = mk_bundle_from_grapheme(sys, g, &bundle);
     if (status != MK_OK) {
         mk_bundle_free(bundle);
-        fail_status(status, "abstract segment from a grapheme");
+        fail_grapheme(status, "abstract_segment_from_grapheme", g, NULL);
     }
     return wrap_bundle(bundle, box, reg);
 }
@@ -980,34 +1112,18 @@ SEXP r_mk_bundle_get(SEXP ptr, SEXP column)
     return out;
 }
 
-/* A new bundle with some cells replaced; the original is unchanged, as R
- * values are. */
-SEXP r_mk_bundle_with_cells(SEXP ptr, SEXP columns, SEXP cells)
-{
-    r_bundle *rb = get_bundle(ptr);
-    mk_bundle *copy = NULL;
-    R_xlen_t n = XLENGTH(columns);
-    mk_status status = mk_bundle_copy(rb->bundle, &copy);
-    if (status != MK_OK) {
-        fail_status(status, "copy");
-    }
-    for (R_xlen_t i = 0; i < n; i++) {
-        const char *column = Rf_translateCharUTF8(STRING_ELT(columns, i));
-        status = mk_bundle_set(copy, column, Rf_translateCharUTF8(STRING_ELT(cells, i)));
-        if (status != MK_OK) {
-            mk_bundle_free(copy);
-            Rf_error("merkmal: cell '%s': %s", column, mk_status_string(status));
-        }
-    }
-    return wrap_bundle(copy, rb->owner, R_ExternalPtrProtected(ptr));
-}
-
 SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
 {
     mk_bundle_comparison cmp;
+    mk_score_options options;
     SEXP out;
     SEXP names;
-    mk_status status = mk_bundle_compare(get_bundle(a)->bundle, get_bundle(b)->bundle, optional_string(weights, "node_weights"), &cmp);
+    mk_status status;
+
+    mk_bundle_comparison_init(&cmp);
+    mk_score_options_init(&options);
+    options.node_weights = checked_preset(weights);
+    status = mk_bundle_compare(get_bundle(a)->bundle, get_bundle(b)->bundle, &options, &cmp);
     if (status != MK_OK) {
         fail_status(status, "compare");
     }
@@ -1017,7 +1133,7 @@ SEXP r_mk_bundle_compare(SEXP a, SEXP b, SEXP weights)
     SET_VECTOR_ELT(out, 1, Rf_ScalarReal(cmp.coverage));
     SET_VECTOR_ELT(out, 2, Rf_ScalarReal(cmp.minimum));
     SET_VECTOR_ELT(out, 3, Rf_ScalarReal(cmp.maximum));
-    SET_VECTOR_ELT(out, 4, Rf_mkString(mk_comparability_string(cmp.why)));
+    SET_VECTOR_ELT(out, 4, Rf_mkString(mk_comparability_string(cmp.comparability)));
     SET_STRING_ELT(names, 0, Rf_mkChar("distance"));
     SET_STRING_ELT(names, 1, Rf_mkChar("coverage"));
     SET_STRING_ELT(names, 2, Rf_mkChar("minimum"));
@@ -1048,14 +1164,162 @@ SEXP r_mk_bundle_compatible(SEXP ptr, SEXP x)
     return out;
 }
 
-SEXP r_mk_bundle_compatible_graphemes(SEXP ptr, SEXP weights)
+/* A character vector as an array of UTF-8 strings, allocated with R_alloc;
+ * NA is an error naming `what`. */
+static const char **r_strings(SEXP x, const char *what)
+{
+    R_xlen_t n = XLENGTH(x);
+    const char **items = (const char **)R_alloc((size_t)n + 1, sizeof(*items));
+
+    for (R_xlen_t i = 0; i < n; i++) {
+        if (STRING_ELT(x, i) == NA_STRING) {
+            Rf_error("merkmal: %s: NA", what);
+        }
+        items[i] = Rf_translateCharUTF8(STRING_ELT(x, i));
+    }
+    return items;
+}
+
+/* Raises for a failed call over graphemes, naming the first that failed. */
+static void fail_graphemes(mk_status status, const char *what, const char **items, R_xlen_t n, size_t failed)
+{
+    if (status != MK_OK && status != MK_ERR_OOM && (R_xlen_t)failed < n) {
+        char position[64];
+
+        snprintf(position, sizeof(position), "graphemes[%lld]", (long long)failed + 1);
+        fail_grapheme(status, what, items[failed], position);
+    }
+    fail_status(status, what);
+}
+
+/* The compatible graphemes, ranked by mean dissimilarity to `anchors` (a
+ * character vector, possibly empty) or in inventory order. */
+SEXP r_mk_bundle_compatible_graphemes(SEXP ptr, SEXP anchors)
 {
     mk_string_list *list = NULL;
-    mk_status status = mk_bundle_compatible_graphemes(get_bundle(ptr)->bundle, optional_string(weights, "node_weights"), &list);
+    R_xlen_t n = Rf_isNull(anchors) ? 0 : XLENGTH(anchors);
+    const char **items = n > 0 ? r_strings(anchors, "anchor") : NULL;
+    mk_status status = mk_bundle_compatible_graphemes(get_bundle(ptr)->bundle, items, (size_t)n, &list);
     if (status != MK_OK) {
         fail_status(status, "compatible graphemes");
     }
     return take_list(list);
+}
+
+SEXP r_mk_matching(SEXP reg, SEXP system, SEXP query, SEXP exact)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_string_list *list = NULL;
+    char *diagnostic = NULL;
+    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list, &diagnostic);
+    if (status != MK_OK) {
+        fail_diagnostic(status, "matching", diagnostic);
+    }
+    return take_list(list);
+}
+
+SEXP r_mk_bundle_covering(SEXP reg, SEXP system, SEXP graphemes)
+{
+    r_registry *box = get_box(reg);
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_bundle *bundle = NULL;
+    size_t failed = 0;
+    mk_status status = mk_bundle_covering(sys, items, (size_t)n, &bundle, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "abstract_segment_covering", items, n, failed);
+    }
+    return wrap_bundle(bundle, box, reg);
+}
+
+/* A named character vector: values named by column, in column order. */
+SEXP r_mk_shared_features(SEXP reg, SEXP system, SEXP graphemes)
+{
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_string_list *list = NULL;
+    size_t failed = 0;
+    size_t count;
+    SEXP out;
+    SEXP names;
+    mk_status status = mk_system_shared_features(sys, items, (size_t)n, &list, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "shared_features", items, n, failed);
+    }
+    count = mk_string_list_size(list);
+    out = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)count));
+    names = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)count));
+    for (size_t i = 0; i < count; i++) {
+        const char *item = mk_string_list_get(list, i);
+        const char *eq = strchr(item, '=');
+        size_t len = eq != NULL ? (size_t)(eq - item) : strlen(item);
+        SET_STRING_ELT(names, (R_xlen_t)i, Rf_mkCharLenCE(item, (int)len, CE_UTF8));
+        SET_STRING_ELT(out, (R_xlen_t)i, mkutf8(eq != NULL ? eq + 1 : ""));
+    }
+    mk_string_list_free(list);
+    Rf_setAttrib(out, R_NamesSymbol, names);
+    UNPROTECT(2);
+    return out;
+}
+
+/* list(segments, columns, table [character matrix], method, groups). */
+SEXP r_mk_minimal_matrix(SEXP reg, SEXP system, SEXP graphemes)
+{
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_minimal_matrix *m = NULL;
+    size_t failed = 0;
+    size_t nseg;
+    size_t ncol;
+    size_t ngroup;
+    SEXP out;
+    SEXP segments;
+    SEXP columns;
+    SEXP table;
+    SEXP groups;
+    mk_status status = mk_minimal_matrix_new(sys, items, (size_t)n, &m, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "minimal_matrix", items, n, failed);
+    }
+    nseg = mk_minimal_matrix_segment_count(m);
+    ncol = mk_minimal_matrix_column_count(m);
+    ngroup = mk_minimal_matrix_group_count(m);
+    out = PROTECT(Rf_allocVector(VECSXP, 5));
+    segments = Rf_allocVector(STRSXP, (R_xlen_t)nseg);
+    SET_VECTOR_ELT(out, 0, segments);
+    for (size_t i = 0; i < nseg; i++) {
+        SET_STRING_ELT(segments, (R_xlen_t)i, mkutf8(mk_minimal_matrix_segment(m, i)));
+    }
+    columns = Rf_allocVector(STRSXP, (R_xlen_t)ncol);
+    SET_VECTOR_ELT(out, 1, columns);
+    for (size_t j = 0; j < ncol; j++) {
+        SET_STRING_ELT(columns, (R_xlen_t)j, mkutf8(mk_minimal_matrix_column(m, j)));
+    }
+    table = Rf_allocMatrix(STRSXP, (int)nseg, (int)ncol);
+    SET_VECTOR_ELT(out, 2, table);
+    for (size_t i = 0; i < nseg; i++) {
+        for (size_t j = 0; j < ncol; j++) {
+            SET_STRING_ELT(table, (R_xlen_t)(i + j * nseg), mkutf8(mk_minimal_matrix_cell(m, i, j)));
+        }
+    }
+    SET_VECTOR_ELT(out, 3, Rf_mkString(mk_minimal_matrix_method(m)));
+    groups = Rf_allocVector(VECSXP, (R_xlen_t)ngroup);
+    SET_VECTOR_ELT(out, 4, groups);
+    for (size_t g = 0; g < ngroup; g++) {
+        mk_string_list *members = NULL;
+        status = mk_minimal_matrix_group(m, g, &members);
+        if (status != MK_OK) {
+            mk_minimal_matrix_free(m);
+            fail_status(status, "minimal_matrix");
+        }
+        SET_VECTOR_ELT(groups, (R_xlen_t)g, take_list(members));
+    }
+    mk_minimal_matrix_free(m);
+    UNPROTECT(1);
+    return out;
 }
 
 SEXP r_mk_default_system(void)
@@ -1106,11 +1370,30 @@ static mk_candidates *r_candidates_new(const mk_system *sys, SEXP x, const char 
     rc = mk_candidates_new(sys, items, (size_t)n, &set, &failed);
     if (rc != MK_OK) {
         if (rc != MK_ERR_OOM && (R_xlen_t)failed < n) {
-            Rf_error("merkmal: %s: candidate '%s': %s", what, items[failed], mk_status_string(rc));
+            char position[64];
+
+            snprintf(position, sizeof(position), "%s[%lld]", what, (long long)failed + 1);
+            fail_grapheme(rc, "candidate_set", items[failed], position);
         }
-        fail_status(rc, what);
+        fail_status(rc, "candidate_set");
     }
     return set;
+}
+
+/* The distinct candidates of a character vector, in order, or an R error
+ * naming the first the system cannot read. */
+SEXP r_mk_candidates(SEXP reg, SEXP system, SEXP x)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_candidates *set = r_candidates_new(sys, x, "graphemes");
+    SEXP out = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)mk_candidates_size(set)));
+
+    for (size_t i = 0; i < mk_candidates_size(set); i++) {
+        SET_STRING_ELT(out, (R_xlen_t)i, mkutf8(mk_candidates_get(set, i)));
+    }
+    mk_candidates_free(set);
+    UNPROTECT(1);
+    return out;
 }
 
 /* list(minimum, maximum, mean, nearest_a, nearest_b, farthest_a, farthest_b,
@@ -1128,16 +1411,15 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
     SEXP cands;
     const char *seg;
 
-    options.node_weights = optional_string(weights, "node_weights");
+    mk_score_options_init(&options);
+    mk_candidate_comparison_init(&c);
+    options.node_weights = checked_preset(weights);
     score_policies(missing, &options);
-    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
-        Rf_error("merkmal: unknown weight preset '%s'", options.node_weights);
-    }
     if (XLENGTH(other) < 1 || STRING_ELT(other, 0) == NA_STRING) {
         Rf_error("merkmal: other must be a segment or candidates");
     }
     seg = Rf_translateCharUTF8(STRING_ELT(other, 0));
-    a = r_candidates_new(sys, x, "candidates");
+    a = r_candidates_new(sys, x, "a");
     if (Rf_asLogical(as_set) == TRUE) {
         size_t failed = 0;
         R_xlen_t n = XLENGTH(other);
@@ -1150,18 +1432,26 @@ SEXP r_mk_candidates_compare(SEXP reg, SEXP system, SEXP x, SEXP other, SEXP as_
         if (rc != MK_OK) {
             mk_candidates_free(a);
             if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
-                Rf_error("merkmal: other: candidate '%s': %s", items[failed], mk_status_string(rc));
+                char position[64];
+
+                snprintf(position, sizeof(position), "b[%lld]", (long long)failed + 1);
+                fail_grapheme(rc, "compare", items[failed], position);
             }
-            fail_status(rc, "other");
+            fail_status(rc, "compare");
         }
         rc = mk_candidates_compare(a, b, &options, &c);
     } else {
         rc = mk_candidates_compare_segment(a, seg, &options, &c);
     }
     if (rc != MK_OK) {
+        bool against_segment = b == NULL;
+
         mk_candidates_free(a);
         mk_candidates_free(b);
-        fail_status(rc, "candidates");
+        if (against_segment) {
+            fail_grapheme(rc, "compare", seg, "b");
+        }
+        fail_status(rc, "compare");
     }
     out = PROTECT(Rf_allocVector(VECSXP, 9));
     SET_VECTOR_ELT(out, 0, Rf_ScalarReal(c.minimum));
@@ -1211,7 +1501,10 @@ SEXP r_mk_natural_classes(SEXP reg, SEXP system, SEXP x)
     rc = mk_natural_classes_new(sys, items, (size_t)n, &nc, &failed);
     if (rc != MK_OK) {
         if (rc != MK_ERR_OOM && (R_xlen_t)failed < n && items[failed] != NULL) {
-            Rf_error("merkmal: natural_classes: segment '%s': %s", items[failed], mk_status_string(rc));
+            char position[64];
+
+            snprintf(position, sizeof(position), "inventory[%lld]", (long long)failed + 1);
+            fail_grapheme(rc, "natural_classes", items[failed], position);
         }
         fail_status(rc, "natural_classes");
     }
@@ -1254,6 +1547,7 @@ SEXP r_mk_natural_classes(SEXP reg, SEXP system, SEXP x)
     for (size_t i = 0; i < count; i++) {
         for (size_t j = 0; j < count; j++) {
             mk_natural_class_similarity c;
+            mk_natural_class_similarity_init(&c);
 
             rc = mk_natural_classes_similarity(nc, mk_natural_classes_segment(nc, i), mk_natural_classes_segment(nc, j), &c);
             if (rc != MK_OK) {

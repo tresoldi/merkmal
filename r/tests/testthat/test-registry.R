@@ -7,8 +7,8 @@ toy <- paste(
 )
 
 test_that("a user model is scored through the same geometry", {
-  reg <- mk_registry()
-  add_model(reg, toy)
+  reg <- registry()
+  add_model_text(reg, toy)
   expect_true("toy" %in% list_systems(registry = reg))
   expect_false("toy" %in% list_systems())
   expect_lt(distance("p", "b", system = "toy", registry = reg),
@@ -25,8 +25,8 @@ test_that("a valued user model can be registered and scored", {
     "grapheme t voice=- labial=-",
     sep = "\n"
   )
-  reg <- mk_registry()
-  add_model(reg, valued)
+  reg <- registry()
+  add_model_text(reg, valued)
   expect_identical(system_kind("toy-val", registry = reg), "valued")
   expect_equal(distance("p", "b", system = "toy-val", registry = reg), 0.6)
   expect_equal(distance("p", "t", system = "toy-val", registry = reg), 0.4)
@@ -34,9 +34,19 @@ test_that("a valued user model can be registered and scored", {
 })
 
 test_that("a refused model says why", {
-  reg <- mk_registry()
-  add_model(reg, toy)
-  expect_error(add_model(reg, toy), "already")
-  expect_error(add_model(reg, "@model bad\n@type categorical\ngrapheme p nonesuch"), "not added")
-  expect_error(add_model(list(), toy), "mk_registry")
+  reg <- registry()
+  add_model_text(reg, toy)
+  expect_error(add_model_text(reg, toy), "already")
+  expect_error(add_model_text(reg, "@model bad\n@type categorical\ngrapheme p nonesuch"), "not added")
+  expect_error(add_model_text(list(), toy), "registry\\(\\)")
+})
+
+test_that("model text may start with a UTF-8 byte order mark", {
+  marked <- registry()
+  plain <- registry()
+  add_model_text(marked, paste0("\ufeff", toy))
+  add_model_text(plain, toy)
+  expect_true("toy" %in% list_systems(registry = marked))
+  expect_identical(system_fingerprint("toy", registry = marked),
+                   system_fingerprint("toy", registry = plain))
 })

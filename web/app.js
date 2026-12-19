@@ -547,16 +547,7 @@ function runQueryMatch() {
   const out = $("q-match-result");
   if (!q) { out.innerHTML = ""; return; }
 
-  let text = q;
-  if ($("q-exact").checked) {
-    const colsRes = call("merkmal_bundle_columns", ["string"], selectedSystem());
-    if (!colsRes.ok) { renderError(out, colsRes); return; }
-    const given = new Set(q.split(";").map(p => p.split("=")[0].trim()).filter(Boolean));
-    const rest = colsRes.columns.map(c => c.name).filter(c => !given.has(c)).map(c => c + "=0");
-    text = [q, ...rest].filter(Boolean).join(";");
-  }
-
-  const res = call("merkmal_bundle_matching", ["string", "string", "string"], selectedSystem(), text, selectedWeights());
+  const res = call("merkmal_matching", ["string", "string", "number"], selectedSystem(), q, $("q-exact").checked ? 1 : 0);
   if (!res.ok) { renderError(out, res); return; }
 
   let html = `<div class="kv-label">${res.graphemes.length} matching segments in <code>${esc(selectedSystem())}</code>:</div>`;
@@ -590,10 +581,11 @@ function runSegmentEdit() {
     }
   }
   const text = Object.entries(merged).map(([k, v]) => `${k}=${v}`).join(";");
-  const mRes = call("merkmal_bundle_matching", ["string", "string", "string"], selectedSystem(), text, selectedWeights());
+  // Anchored on the base segment: its nearest relatives come first.
+  const mRes = call("merkmal_bundle_matching", ["string", "string", "string"], selectedSystem(), text, base);
   if (!mRes.ok) { renderError(out, mRes); return; }
 
-  let html = `<div class="kv-label">Compatible inventory segments (${mRes.graphemes.length}, nearest first):</div>`;
+  let html = `<div class="kv-label">Compatible inventory segments (${mRes.graphemes.length}, nearest /${esc(base)}/ first):</div>`;
   if (mRes.graphemes.length) {
     html += `<div class="chip-list">` +
       mRes.graphemes.slice(0, 60).map(g => `<span class="seg-chip" data-inspect="${esc(g)}">${esc(g)}</span>`).join("") +
@@ -607,104 +599,31 @@ function runSegmentEdit() {
   }
 }
 
-function computeMinimalMatrix(order, columns, rows) {
-  const pairs = [];
-  const parent = order.map((_, i) => i);
-  const find = i => {
-    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
-    return i;
-  };
-  const differs = (x, y) => x !== "?" && x !== "*" && y !== "?" && y !== "*" && x !== y;
-  const colBits = columns.map(() => []);
-  for (let i = 0; i < order.length; i++) {
-    for (let j = i + 1; j < order.length; j++) {
-      let hit = false;
-      const rowDiffs = [];
-      for (let c = 0; c < columns.length; c++) {
-        const d = differs(rows[order[i]][columns[c]], rows[order[j]][columns[c]]);
-        rowDiffs.push(d);
-        if (d) hit = true;
-      }
-      if (hit) {
-        const pIdx = pairs.length;
-        pairs.push([i, j]);
-        for (let c = 0; c < columns.length; c++) {
-          if (rowDiffs[c]) colBits[c].push(pIdx);
-        }
-      } else {
-        parent[find(i)] = find(j);
-      }
-    }
-  }
-  const groups = new Map();
-  order.forEach((g, i) => {
-    const r = find(i);
-    if (!groups.has(r)) groups.set(r, []);
-    groups.get(r).push(g);
-  });
-  const indistinguishable = Array.from(groups.values()).filter(g => g.length > 1);
-  if (pairs.length === 0) return { columns: [], method: "exact", indistinguishable };
-
-  // Greedy set cover (fast & deterministic; exact for small sets via branch-and-bound up to 20 pairs)
-  const covered = new Uint8Array(pairs.length);
-  let remaining = pairs.length;
-  const chosen = [];
-  while (remaining > 0) {
-    let bestC = -1;
-    let bestGain = 0;
-    for (let c = 0; c < columns.length; c++) {
-      let gain = 0;
-      for (const p of colBits[c]) if (!covered[p]) gain++;
-      if (gain > bestGain) { bestGain = gain; bestC = c; }
-    }
-    if (bestC === -1) break;
-    chosen.push(bestC);
-    for (const p of colBits[bestC]) {
-      if (!covered[p]) { covered[p] = 1; remaining--; }
-    }
-  }
-  chosen.sort((a, b) => a - b);
-  return { columns: chosen.map(c => columns[c]), method: "greedy", indistinguishable };
-}
-
 function runQuerySet() {
   const segs = Array.from(new Set(splitTokens($("q-set").value)));
   const out = $("q-set-result");
   if (!segs.length) { out.innerHTML = ""; return; }
 
-  const colsRes = call("merkmal_bundle_columns", ["string"], selectedSystem());
-  if (!colsRes.ok) { renderError(out, colsRes); return; }
-  const cols = colsRes.columns.map(c => c.name);
-  const rows = {};
-  for (const g of segs) {
-    const b = call("merkmal_bundle_from_grapheme", ["string", "string"], selectedSystem(), g);
-    if (!b.ok) { renderError(out, b); return; }
-    rows[g] = b.cells;
-  }
-
-  // Shared single-valued features
-  const shared = [];
-  for (const col of cols) {
-    const first = rows[segs[0]][col];
-    if (!first || first === "0" || first === "?" || first === "*" || /[|&]|\.\./.test(first)) continue;
-    if (segs.every(g => rows[g][col] === first)) shared.push([col, first]);
-  }
-
-  const mm = computeMinimalMatrix(segs, cols, rows);
+  const csv = segs.join(",");
+  const sharedRes = call("merkmal_shared_features", ["string", "string"], selectedSystem(), csv);
+  if (!sharedRes.ok) { renderError(out, sharedRes); return; }
+  const shared = sharedRes.shared;
+  const mm = call("merkmal_minimal_matrix", ["string", "string"], selectedSystem(), csv);
+  if (!mm.ok) { renderError(out, mm); return; }
 
   let html = `<div class="kv-label">Shared features (${shared.length}):</div><div class="feature-list">` +
     (shared.length ? shared.map(([k, v]) => `<span class="feature-pill">${esc(k)}=${esc(v)}</span>`).join("") : `<span class="kv-label">(none)</span>`) +
     `</div>`;
 
-  html += `<div class="kv-label">Minimal distinguishing matrix (${mm.columns.length} columns):</div>`;
+  html += `<div class="kv-label">Minimal distinguishing matrix (${mm.columns.length} columns, ${esc(mm.method)}):</div>`;
   html += `<table class="data-table"><thead><tr><th>Segment</th>` +
     mm.columns.map(c => `<th>${esc(c)}</th>`).join("") +
     `</tr></thead><tbody>`;
-  for (const g of segs) {
+  mm.segments.forEach((g, i) => {
     html += `<tr><th>${esc(g)}</th>` +
-      mm.columns.map(c => `<td>${esc(rows[g][c])}</td>`).join("") +
+      mm.table[i].map(v => `<td>${esc(v)}</td>`).join("") +
       `</tr>`;
-  }
+  });
   html += `</tbody></table>`;
   if (mm.indistinguishable.length) {
     html += `<div class="kv-label tag-warn">Indistinguishable groups in this system: ${esc(mm.indistinguishable.map(g => g.join(" = ")).join("; "))}</div>`;
@@ -760,7 +679,7 @@ function runAbstract() {
     </div>`;
   }
 
-  const m = call("merkmal_bundle_matching", ["string", "string", "string"], selectedSystem(), ba.text, selectedWeights());
+  const m = call("merkmal_bundle_matching", ["string", "string", "string"], selectedSystem(), ba.text, baseA);
   if (m.ok) {
     html += `<div class="kv-label">Compatible graphemes (${m.graphemes.length}):</div><div class="chip-list">` +
       m.graphemes.slice(0, 80).map(g => `<span class="seg-chip" data-inspect="${esc(g)}">${esc(g)}</span>`).join("") +

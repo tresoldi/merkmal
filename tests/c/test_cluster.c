@@ -12,6 +12,7 @@
 
 #include "cluster.h"
 #include "merkmal.h"
+#include "score_helpers.h"
 #include "resolver.h"
 #include "strings.h"
 
@@ -103,7 +104,7 @@ static void check_policy_is_data(void)
 
 static int distance(const mk_system *system, const char *a, const char *b, double *out)
 {
-    if (mk_system_segment_distance(system, a, b, out) != MK_OK) {
+    if (mk_system_segment_distance(system, a, b, NULL, out) != MK_OK) {
         fail(a, "distance failed");
         return 0;
     }
@@ -242,7 +243,7 @@ static void check_cluster_coverage(const mk_system *system)
     for (i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
         double plain = -1.0;
 
-        if (mk_system_segment_distance(system, pairs[i][0], pairs[i][1], &plain) != MK_OK) {
+        if (mk_system_segment_distance(system, pairs[i][0], pairs[i][1], NULL, &plain) != MK_OK) {
             fail(pairs[i][0], "plain distance failed");
             continue;
         }
@@ -251,7 +252,7 @@ static void check_cluster_coverage(const mk_system *system)
             double coverage = seeds[k];
             mk_comparability why = MK_CMP_CROSS_TIER;
 
-            if (mk_system_segment_distance_ex(
+            if (test_distance_ex(
                     system, pairs[i][0], pairs[i][1], NULL, &score, &coverage, &why
                 ) != MK_OK) {
                 fail(pairs[i][0], "distance_ex failed");

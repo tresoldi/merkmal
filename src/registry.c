@@ -176,45 +176,6 @@ mk_status mk_registry_get_system(
 
 mk_status mk_registry_add_model_text(
     mk_registry *registry,
-    const char *model_text
-)
-{
-    return mk_registry_add_model_text_ex(registry, model_text, NULL);
-}
-
-/* The two NUL-terminated forms measure the string and hand off to the one that
- * takes a length, so there is a single install path to keep correct. */
-mk_status mk_registry_add_model_text_ex(
-    mk_registry *registry,
-    const char *model_text,
-    char **diagnostic_out
-)
-{
-    if (diagnostic_out != NULL) {
-        *diagnostic_out = NULL;
-    }
-    if (registry == NULL || model_text == NULL) {
-        return MK_ERR_INVALID_ARGUMENT;
-    }
-    return mk_registry_add_model_text_n(
-        registry, model_text, strlen(model_text), diagnostic_out
-    );
-}
-
-mk_status mk_registry_add_model_text_n(
-    mk_registry *registry,
-    const char *model_text,
-    size_t model_text_length,
-    char **diagnostic_out
-)
-{
-    return mk_registry_add_model_text_named(
-        registry, model_text, model_text_length, NULL, diagnostic_out
-    );
-}
-
-mk_status mk_registry_add_model_text_named(
-    mk_registry *registry,
     const char *model_text,
     size_t model_text_length,
     const char **name_out,

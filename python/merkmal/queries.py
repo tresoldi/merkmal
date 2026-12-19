@@ -1,33 +1,38 @@
 """Feature queries over a system's table: segments matching a set of values,
 the values a set of segments share, and minimal distinguishing matrices.
 
-The first two are thin wrappers over abstract segments (see
-docs/guide/feature-queries.md); the third searches the columns of the
-segments' fully specified bundles.
+Each is one call to the C library (``mk_system_matching``,
+``mk_system_shared_features``, ``mk_minimal_matrix_new``); see
+docs/guide/feature-queries.md.
 """
 
 from __future__ import annotations
 
-from itertools import combinations
 from typing import TYPE_CHECKING, NamedTuple
 
+from . import _native
+
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from . import Registry
 
-#: Above this many segments, minimal_matrix uses the greedy approximation.
-MINIMAL_MATRIX_EXACT_LIMIT = 40
-#: Search nodes the exact minimal_matrix may visit before it falls back.
-MINIMAL_MATRIX_NODE_BUDGET = 500_000
-
-_UNKNOWN = ("?", "*")
+#: Up to this many distinct segments, minimal_matrix searches exactly
+#: (``MK_MINIMAL_MATRIX_EXACT_LIMIT``; fixed by the C library).
+MINIMAL_MATRIX_EXACT_LIMIT: int = _native.MINIMAL_MATRIX_EXACT_LIMIT
+#: Search nodes the exact minimal_matrix may visit before it falls back to
+#: the greedy cover (``MK_MINIMAL_MATRIX_NODE_BUDGET``; fixed by the C library).
+MINIMAL_MATRIX_NODE_BUDGET: int = _native.MINIMAL_MATRIX_NODE_BUDGET
 
 
 def _query_text(query: str | Mapping[str, str]) -> str:
     if isinstance(query, str):
         return query
     return ";".join(f"{column}={cell}" for column, cell in query.items())
+
+
+def _handle(registry: Registry | None) -> object:
+    return None if registry is None else registry._handle
 
 
 def matching(
@@ -39,45 +44,35 @@ def matching(
 ) -> list[str]:
     """The graphemes of the system's table that match a set of feature values.
 
-    ``query`` is bundle text (``"vocoid=-;voice=-;continuant=+"``) or a
-    mapping of columns to cells. Columns left out are ``*`` (unknown, and may
-    not apply), so a grapheme matches when its values agree with every column
-    given; with ``exact=True`` they are ``0`` instead, so a grapheme matches
-    only when no other column applies to it. Graphemes come nearest first;
-    placeholder rows (such as ``Ø``) are left out.
+    ``query`` is bundle text (``"vocoid=-;voice=-;continuant=+"``; blanks
+    around names, cells, ``=`` and ``;`` are ignored) or a mapping of columns
+    to cells. Columns left out are ``*`` (unknown, and may not apply), so a
+    grapheme matches when its values agree with every column given; with
+    ``exact=True`` they are ``0`` instead, so a grapheme matches only when no
+    other column applies to it. Graphemes come in the order of the system's
+    table; placeholder rows (such as ``Ø``) and tones are left out. An unknown
+    column raises ``ValueError``, and a cell that does not parse or a column
+    given twice ``ParseError``, naming it.
 
     >>> import merkmal
     >>> found = merkmal.matching({"vocoid": "-", "voice": "-", "continuant": "+"})
     >>> all(g in found for g in ["f", "s", "x"]), "p" in found
     (True, False)
     """
-    from . import AbstractSegment
-
-    text = _query_text(query)
-    if exact:
-        given = {item.split("=", 1)[0].strip() for item in text.split(";") if "=" in item}
-        rest = [
-            f"{column}=0"
-            for column, _ in AbstractSegment.columns(system=system, registry=registry)
-            if column not in given
-        ]
-        text = ";".join([t for t in [text, *rest] if t])
-    return AbstractSegment(text, system=system, registry=registry).compatible_graphemes()
-
-
-def _single_value(cell: str) -> bool:
-    return cell not in ("", "0", *_UNKNOWN) and not any(m in cell for m in ("|", "..", "&"))
+    return _native.matching(
+        _query_text(query), system=system, exact=exact, registry=_handle(registry)
+    )
 
 
 def shared_features(
-    graphemes: list[str] | tuple[str, ...],
+    graphemes: Sequence[str],
     *,
     system: str | None = None,
     registry: Registry | None = None,
 ) -> dict[str, str]:
     """The feature values every one of ``graphemes`` has, in column order.
 
-    The single-valued columns of ``AbstractSegment.covering(graphemes)``:
+    The single-valued cells of ``AbstractSegment.covering(graphemes)``:
     a column where the segments disagree, where one of them has no value
     (``0``, ``?``, ``*``), or that holds alternatives or a range is left out.
 
@@ -85,10 +80,9 @@ def shared_features(
     >>> sorted(merkmal.shared_features(["t", "d", "s"]).items())[:3]
     [('anterior', '+'), ('coronal_articulator', '+'), ('coronal_place', 'alveolar')]
     """
-    from . import AbstractSegment
-
-    cover = AbstractSegment.covering(list(graphemes), system=system, registry=registry)
-    return {column: cell for column, cell in cover.cells.items() if _single_value(cell)}
+    return dict(
+        _native.shared_features(list(graphemes), system=system, registry=_handle(registry))
+    )
 
 
 class MinimalMatrix(NamedTuple):
@@ -98,8 +92,14 @@ class MinimalMatrix(NamedTuple):
     grapheme to its cells in those columns. ``method`` is ``"exact"`` when
     the set is proven minimal and ``"greedy"`` when it is an approximation
     (the input exceeded the exact search's limits). ``indistinguishable``
-    lists the groups of graphemes that differ in no column at all; they are
-    left out of the requirement rather than reported as an error.
+    lists the groups of graphemes no column tells apart; such pairs are left
+    out of the requirement rather than reported as an error. A group is a
+    largest set whose members are pairwise indistinguishable (a maximal
+    clique): with an unknown cell, "differs in no column" is not transitive
+    (``0``, ``?`` and ``+`` in one column), so a grapheme can be in two
+    groups, and two graphemes in no common group differ in some column of
+    the table. Members are in input order, and groups ordered by their
+    members' positions.
     """
 
     columns: tuple[str, ...]
@@ -108,74 +108,8 @@ class MinimalMatrix(NamedTuple):
     indistinguishable: tuple[tuple[str, ...], ...]
 
 
-def _differs(x: str, y: str) -> bool:
-    """Two cells of a fully specified bundle differ: different values, or a
-    value against "does not apply". Unknown differs from nothing."""
-    if x in _UNKNOWN or y in _UNKNOWN:
-        return False
-    return x != y
-
-
-def _greedy(masks: list[int], full: int) -> list[int]:
-    chosen: list[int] = []
-    covered = 0
-    while covered != full:
-        best = max(range(len(masks)), key=lambda i: (bin(masks[i] & ~covered).count("1"), -i))
-        if masks[best] & ~covered == 0:  # pragma: no cover - full is coverable by construction
-            break
-        chosen.append(best)
-        covered |= masks[best]
-    return sorted(chosen)
-
-
-def _exact(masks: list[int], full: int, upper: int, budget: int) -> list[int] | None:
-    """The lexicographically first smallest cover, by iterative deepening;
-    None if the search exceeds `budget` nodes."""
-    n = len(masks)
-    suffix = [0] * (n + 1)
-    for i in range(n - 1, -1, -1):
-        suffix[i] = suffix[i + 1] | masks[i]
-    widest = max(bin(m).count("1") for m in masks)
-    visited = 0
-
-    def search(k: int, start: int, covered: int, chosen: list[int]) -> list[int] | None:
-        nonlocal visited
-        visited += 1
-        if visited > budget:
-            raise TimeoutError
-        if covered == full:
-            return list(chosen)
-        left = k - len(chosen)
-        missing = full & ~covered
-        if left == 0 or suffix[start] & missing != missing:
-            return None
-        if bin(missing).count("1") > left * widest:
-            return None
-        for i in range(start, n):
-            if suffix[i] & missing != missing:
-                return None
-            if masks[i] & missing == 0:
-                continue
-            chosen.append(i)
-            found = search(k, i + 1, covered | masks[i], chosen)
-            chosen.pop()
-            if found is not None:
-                return found
-        return None
-
-    lower = -(-bin(full).count("1") // widest)
-    try:
-        for k in range(lower, upper + 1):
-            found = search(k, 0, 0, [])
-            if found is not None:
-                return found
-    except TimeoutError:
-        return None
-    return None  # pragma: no cover - the greedy cover bounds the search
-
-
 def minimal_matrix(
-    graphemes: list[str] | tuple[str, ...],
+    graphemes: Sequence[str],
     *,
     system: str | None = None,
     registry: Registry | None = None,
@@ -196,65 +130,7 @@ def minimal_matrix(
     >>> m.method, len(m.columns)
     ('exact', 2)
     """
-    from . import AbstractSegment
-
-    order = list(dict.fromkeys(graphemes))
-    if not order:
-        raise ValueError("minimal_matrix: no graphemes")
-    columns = [c for c, _ in AbstractSegment.columns(system=system, registry=registry)]
-    rows = {
-        g: AbstractSegment.from_grapheme(g, system=system, registry=registry).cells for g in order
-    }
-
-    pairs: list[tuple[int, int]] = []
-    parent = list(range(len(order)))
-
-    def find(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    column_masks = [0] * len(columns)
-    for i, j in combinations(range(len(order)), 2):
-        a, b = rows[order[i]], rows[order[j]]
-        bit = 1 << len(pairs)
-        hit = False
-        for c, column in enumerate(columns):
-            if _differs(a[column], b[column]):
-                column_masks[c] |= bit
-                hit = True
-        if hit:
-            pairs.append((i, j))
-        else:
-            parent[find(i)] = find(j)
-
-    groups: dict[int, list[str]] = {}
-    for i, g in enumerate(order):
-        groups.setdefault(find(i), []).append(g)
-    indistinguishable = tuple(tuple(m) for m in groups.values() if len(m) > 1)
-
-    full = (1 << len(pairs)) - 1
-    # Columns that tell nothing apart, and later duplicates of a column, can
-    # never be in the first smallest set in column order.
-    candidates: list[int] = []
-    seen: set[int] = set()
-    for c, mask in enumerate(column_masks):
-        if mask and mask not in seen:
-            seen.add(mask)
-            candidates.append(c)
-    masks = [column_masks[c] for c in candidates]
-
-    if full == 0:
-        chosen: list[int] = []
-        method = "exact"
-    else:
-        greedy = _greedy(masks, full)
-        found = None
-        if len(order) <= MINIMAL_MATRIX_EXACT_LIMIT:
-            found = _exact(masks, full, len(greedy), MINIMAL_MATRIX_NODE_BUDGET)
-        chosen, method = (found, "exact") if found is not None else (greedy, "greedy")
-
-    names = tuple(columns[candidates[i]] for i in chosen)
-    table = {g: tuple(rows[g][c] for c in names) for g in order}
-    return MinimalMatrix(names, table, method, indistinguishable)
+    segments, columns, rows, method, groups = _native.minimal_matrix(
+        list(graphemes), system=system, registry=_handle(registry)
+    )
+    return MinimalMatrix(columns, dict(zip(segments, rows, strict=True)), method, tuple(groups))

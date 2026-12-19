@@ -17,7 +17,7 @@
  *
  * The bounded form is the only one exposed on purpose. A length taken from the
  * lead byte alone would let a caller copy or skip as many bytes as a truncated
- * sequence claims: mk_segment_ipa("a\xF0") would read four bytes out of a
+ * sequence claims: mk_tokenize_ipa("a\xF0") would read four bytes out of a
  * two-byte allocation. */
 size_t mki_utf8_step(const char *p);
 

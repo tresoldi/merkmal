@@ -22,7 +22,7 @@
 
 .default_registry <- function() {
   if (is.null(.merkmal$registry)) {
-    .merkmal$registry <- mk_registry()
+    .merkmal$registry <- registry()
   }
   .merkmal$registry
 }
@@ -32,7 +32,7 @@
     registry <- .default_registry()
   }
   if (!inherits(registry, "merkmal_registry")) {
-    stop("merkmal: `registry` must come from mk_registry()", call. = FALSE)
+    stop("merkmal: `registry` must come from registry()", call. = FALSE)
   }
   registry$ptr
 }
@@ -47,14 +47,28 @@
   enc2utf8(x)
 }
 
-.warn_refused <- function(x, status) {
+# What is wrong with a grapheme, from its status label, in the words of the C
+# bindings' messages ("unknown grapheme 'xx%'").
+.grapheme_problem <- function(status) {
+  words <- c("parse error" = "malformed grapheme", "source markup, not a sound" =
+               "source markup, not a sound:", "unsupported model" = "unsupported grapheme")
+  ifelse(status %in% names(words), words[status], status)
+}
+
+# Warns once for the graphemes `what` could not read, each named with the
+# reason and, when `arg` is given, the argument it came from:
+# "merkmal: distance: 1 segment not read, returned as NA: 'xx%' in `b`
+# (unknown grapheme); see diagnose()".
+.warn_refused <- function(x, status, what, arg = NULL) {
   bad <- !is.na(status) & status != "ok"
   if (any(bad)) {
-    shown <- unique(x[bad])
+    where <- if (is.null(arg)) "" else paste0(" in `", rep_len(arg, length(x))[bad], "`")
+    shown <- unique(paste0("'", x[bad], "'", where, " (", status[bad], ")"))
     more <- if (length(shown) > 5) sprintf(" and %d more", length(shown) - 5) else ""
     warning(sprintf(
-      "merkmal: %d segment(s) not read, returned as NA: %s%s (see diagnose())",
-      sum(bad), paste(utils::head(shown, 5), collapse = ", "), more
+      "merkmal: %s: %d %s not read, returned as NA: %s%s; see diagnose()",
+      what, sum(bad), if (sum(bad) == 1) "segment" else "segments",
+      paste(utils::head(shown, 5), collapse = ", "), more
     ), call. = FALSE)
   }
 }

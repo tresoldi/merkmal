@@ -353,7 +353,7 @@ static int check_valued_effects_parity(mk_registry *registry)
         }
     }
 
-    if (mk_registry_add_model_text(registry, text) != MK_OK ||
+    if (mk_registry_add_model_text(registry, text, strlen(text), NULL, NULL) != MK_OK ||
         mk_registry_get_system(registry, "parity_pbase_jfh", &runtime_sys) != MK_OK) {
         fprintf(stderr, "valued parity: failed to register runtime copy of pbase-jfh\n");
         free(text);

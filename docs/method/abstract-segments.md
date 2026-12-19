@@ -9,7 +9,9 @@ left open.
 
 The interface is `mk_bundle_*` in `include/merkmal.h`,
 `merkmal.AbstractSegment` in Python, and `abstract_segment()` /
-`compare_abstract()` in R. It is not exposed in the WebAssembly JSON adapter.
+`compare()` in R. The browser demo's Queries & Edits and Uncertain tabs call
+it through the WebAssembly JSON adapter (`merkmal_bundle_*` in
+`web/merkmal_wasm.c`).
 
 ## Design
 
@@ -68,12 +70,19 @@ system.
 | `0` | the dimension does not apply; on a scale with a default level (`duration`), the segment leaves it unmarked, which reads as the default against a marked value and is not compared with another unmarked one |
 | `?` | unknown; the dimension applies |
 | `*` | unknown; the dimension may not apply |
-| `+`, `-` | a binary value |
+| `+`, `-` | a binary value; a privative column (below) has no `-` |
 | a level, or `lo..hi` | an ordinal level, or a range of levels (`vowel_height=close-mid..open`) |
 | a label | a node-group label (`Manner=fricative`) |
 | `a\|b` | alternatives: exactly one of them (`Manner=fricative\|approximant`) |
 | `l1&l2` | a node group holding exactly this set of labels |
 | `…\|0` | adds "may not apply" to any cell |
+
+A privative column of a categorical system, a label with no opposite pole
+(`nasal`, `spread_glottis`, `lateral`), has the values `+` (present) and `0`
+(absent): no segment has `-` there, and the scorer, which charges a privative
+difference in full, would score `+` against `-` as 2. On such a column `-` is
+`MK_ERR_PARSE`, `?` and `*` are both `+|0`, and `mk_bundle_column_values`
+lists only `+`. This keeps every point score and bound in `[0, 1]`.
 
 A bundle is written `column=cell;column=cell;…`; a column left out is `*`.
 `mk_bundle_to_text` writes every column in order. An unknown column is
@@ -97,11 +106,28 @@ and a tone has no segmental dimension.
   enumerated. The Python suite checks the bounds against brute-force
   enumeration on 12 random partial bundles per system.
 - **Compatibility:** a grapheme is compatible when its value lies in the
-  bundle's allowed set on every column; `0` matches only `0`.
+  bundle's allowed set on every column; `0` matches only `0`, except on a
+  scale with a default level, where it also matches that level (`duration=0`
+  is compatible with a short segment, and `duration=long|0` with both long
+  and unmarked segments).
 - **Display:** `mk_bundle_compatible_graphemes` lists the compatible graphemes
-  of the system, nearest first. The ranking is for display and does not
-  decide identity. In Python, `AbstractSegment.covering(graphemes)` returns the
-  smallest bundle compatible with every grapheme given.
+  of the system's table, ranked by their mean dissimilarity (plain segment
+  distance, default weights) to one or more *anchor* segments, ties broken by
+  table order, or in table order with no anchor. Every compatible grapheme
+  matches the bundle on its fixed cells, so its distance to the bundle itself
+  cannot rank them; the anchor says where the bundle came from. The anchor is
+  passed with the call rather than stored in the bundle, whose identity stays
+  its cells: Python's `AbstractSegment` and R's abstract segments remember it,
+  so a bundle made from a grapheme is anchored on it (and keeps that anchor
+  through `with_cells`: /p/ edited to [+voice] lists /b/ first), a covering
+  bundle on its members, and a bundle parsed from text has none; an explicit
+  `anchor` overrides it. The ranking is for display and does not decide
+  identity.
+- **Covering:** `mk_bundle_covering` (Python `AbstractSegment.covering`, R
+  `abstract_segment_covering`) returns the smallest bundle compatible with
+  every grapheme given: per column the union of their values, with "does not
+  apply" when it does not apply to one of them, and `?` where one of them is
+  unknown or carries several labels of a node group at once.
 
 `0` against a value is not compared, as for graphemes in valued systems, so
 reading PHOIBLE's `0` as "does not apply" leaves every point distance between

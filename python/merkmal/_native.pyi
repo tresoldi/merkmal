@@ -1,4 +1,8 @@
-"""Type stubs for the compiled C extension ``merkmal._native``."""
+"""Type stubs for the compiled C extension ``merkmal._native``.
+
+A private module: the public functions in ``merkmal`` wrap these, keep
+options keyword-only and hide the ``registry`` capsule.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,8 @@ DEFAULT_SYSTEM: str
 LIBRARY_VERSION: str
 DATA_PROFILE: str
 UNICODE_VERSION: str
+MINIMAL_MATRIX_EXACT_LIMIT: int
+MINIMAL_MATRIX_NODE_BUDGET: int
 
 class NativeError(Exception): ...
 class ParseError(ValueError, NativeError): ...
@@ -48,13 +54,16 @@ def distance(
     unknown: str | None = None,
     inapplicable: str | None = None,
 ) -> float: ...
-def distance_with_coverage(
-    a: str,
-    b: str,
+def distance_matrix(
+    segments: Sequence[str],
+    other: Sequence[str] | None = None,
     system: str | None = None,
     node_weights: str | None = None,
+    missing: str | None = None,
     registry: Any | None = None,
-) -> tuple[float, float, str]: ...
+    unknown: str | None = None,
+    inapplicable: str | None = None,
+) -> list[list[float]]: ...
 def compare(
     a: str,
     b: str,
@@ -64,6 +73,7 @@ def compare(
     registry: Any | None = None,
     unknown: str | None = None,
     inapplicable: str | None = None,
+    context: str = "compare",
 ) -> tuple[float, float, float, int, int, int, int, float, float, str, bool]: ...
 def feature_vector(
     grapheme: str,
@@ -95,7 +105,7 @@ def system_fingerprint(
     system: str | None = None,
     registry: Any | None = None,
 ) -> tuple[str, str]: ...
-def weight_preset_valid(node_weights: str | None) -> bool: ...
+def weight_presets() -> list[str]: ...
 def bundle_columns(
     system: str | None = None,
     registry: Any | None = None,
@@ -123,8 +133,31 @@ def bundle_compatible_graphemes(
     text: str,
     system: str | None = None,
     registry: Any | None = None,
-    node_weights: str | None = None,
+    anchors: Sequence[str] | None = None,
 ) -> list[str]: ...
+def matching(
+    query: str,
+    system: str | None = None,
+    exact: bool = False,
+    registry: Any | None = None,
+) -> list[str]: ...
+def bundle_covering(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> str: ...
+def shared_features(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> list[tuple[str, str]]: ...
+def minimal_matrix(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> tuple[
+    list[str], tuple[str, ...], list[tuple[str, ...]], str, list[tuple[str, ...]]
+]: ...
 @overload
 def candidates_compare(
     candidates: Sequence[str],

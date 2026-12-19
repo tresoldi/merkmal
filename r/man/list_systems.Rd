@@ -3,7 +3,7 @@
 \name{list_systems}
 \alias{list_systems}
 \alias{system_kind}
-\alias{system_inventory}
+\alias{inventory}
 \alias{weight_presets}
 \title{Feature systems}
 \usage{
@@ -11,15 +11,16 @@ list_systems(registry = NULL)
 
 system_kind(system = "descriptive", registry = NULL)
 
-system_inventory(system = "descriptive", registry = NULL)
+inventory(system = "descriptive", registry = NULL)
 
 weight_presets()
 }
 \arguments{
-\item{registry}{A registry from \code{\link[=mk_registry]{mk_registry()}}, or \code{NULL} for the built-in
+\item{registry}{A registry from \code{\link[=registry]{registry()}}, or \code{NULL} for the built-in
 systems.}
 
-\item{system}{Name of a feature system.}
+\item{system}{Name of a feature system. An unknown name is an error that
+lists the valid ones.}
 }
 \value{
 A character vector, or for \code{system_kind()} a string.
@@ -28,12 +29,14 @@ A character vector, or for \code{system_kind()} a string.
 \code{list_systems()} names the systems of a registry, built-in ones first.
 \code{system_kind()} says whether a system is \code{"categorical"} (segments are sets
 of labels) or \code{"valued"} (segments have \code{+}, \code{-}, \code{0} or unknown values on a
-fixed set of features). \code{system_inventory()} lists the graphemes of the
+fixed set of features). \code{inventory()} lists the graphemes of the
 system's own table; segments derived from them (a base with diacritics, a
-diphthong) are read too but not listed.
+diphthong) are read too but not listed. \code{weight_presets()} names the
+presets \code{node_weights} accepts.
 }
 \examples{
 list_systems()
 system_kind("phoible")
-head(system_inventory("distinctive"))
+head(inventory("distinctive"))
+weight_presets()
 }

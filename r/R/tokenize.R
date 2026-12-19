@@ -11,7 +11,10 @@
 #' segment, so `"tʃa"` gives `tʃ`, `a`; input the system does not read is kept
 #' as its orthographic token. `segment_ipa_merged()` and `merge_tone_digits()`
 #' attach Chao tone digits to the vowel or syllabic consonant that bears them;
-#' `split_tone()` undoes that. `ascii_chao_digits()` rewrites ASCII digits 0-5
+#' `split_tone()` undoes that: the tone is one run of Chao digits at the end of
+#' a segment or at its start (`"˥˩a"` gives `a` and `˥˩`); an empty string, a
+#' tone alone, or digits inside a segment (`"a˥b"`) give `NA` with a warning.
+#' `ascii_chao_digits()` rewrites ASCII digits 0-5
 #' as Chao digits, for text known to write pitch levels in ASCII (not for
 #' romanizations whose digits number tone categories).
 #'
@@ -73,7 +76,7 @@ merge_tone_digits <- function(segments) {
 split_tone <- function(x) {
   x <- .strings(x)
   res <- .Call(r_mk_split_tone, x)
-  .warn_refused(x, res[[3]])
+  .warn_refused(x, res[[3]], "split_tone")
   data.frame(segment = x, base = res[[1]], tone = res[[2]], stringsAsFactors = FALSE)
 }
 

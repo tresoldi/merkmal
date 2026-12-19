@@ -2,7 +2,8 @@
 #'
 #' A registry holds the built-in feature systems and any categorical or valued
 #' models added at run time. Functions that take a `registry` use a shared
-#' built-in registry when it is `NULL`, so most code never creates one.
+#' built-in registry when it is `NULL`, so most code never creates one. These
+#' are the Python package's `Registry()` and `Registry.add_model_text()`.
 #'
 #' A model is given in merkmal's line-oriented text format: a header naming
 #' the model, then one `grapheme` row per segment with its feature labels. A
@@ -10,14 +11,15 @@
 #' labels that the compiled tables carry. Validation is strict unless the
 #' model says `@validation permissive`.
 #'
-#' @param registry A registry from `mk_registry()`.
+#' @param registry A registry from `registry()`.
 #' @param text The model, as one string.
-#' @return `mk_registry()` a new registry; `add_model()` the registry,
-#'   invisibly, after adding the model (an error says why a model was refused).
+#' @return `registry()` a new registry; `add_model_text()` the registry,
+#'   invisibly, after adding the model (an error names the line and token
+#'   that made a model fail).
 #' @export
 #' @examples
-#' reg <- mk_registry()
-#' add_model(reg, paste(
+#' reg <- registry()
+#' add_model_text(reg, paste(
 #'   "@model toy", "@type categorical",
 #'   "grapheme p consonant voiceless bilabial stop",
 #'   "grapheme t consonant voiceless alveolar stop",
@@ -25,15 +27,15 @@
 #'   sep = "\n"
 #' ))
 #' distance(c("b", "t"), "p", system = "toy", registry = reg)
-mk_registry <- function() {
+registry <- function() {
   structure(list(ptr = .Call(r_mk_registry_new)), class = "merkmal_registry")
 }
 
-#' @rdname mk_registry
+#' @rdname registry
 #' @export
-add_model <- function(registry, text) {
+add_model_text <- function(registry, text) {
   if (!inherits(registry, "merkmal_registry")) {
-    stop("merkmal: `registry` must come from mk_registry()", call. = FALSE)
+    stop("merkmal: add_model_text: `registry` must come from registry()", call. = FALSE)
   }
   text <- .strings(text, "text")
   if (length(text) > 1) {
@@ -54,19 +56,22 @@ print.merkmal_registry <- function(x, ...) {
 #' `list_systems()` names the systems of a registry, built-in ones first.
 #' `system_kind()` says whether a system is `"categorical"` (segments are sets
 #' of labels) or `"valued"` (segments have `+`, `-`, `0` or unknown values on a
-#' fixed set of features). `system_inventory()` lists the graphemes of the
+#' fixed set of features). `inventory()` lists the graphemes of the
 #' system's own table; segments derived from them (a base with diacritics, a
-#' diphthong) are read too but not listed.
+#' diphthong) are read too but not listed. `weight_presets()` names the
+#' presets `node_weights` accepts.
 #'
-#' @param system Name of a feature system.
-#' @param registry A registry from [mk_registry()], or `NULL` for the built-in
+#' @param system Name of a feature system. An unknown name is an error that
+#'   lists the valid ones.
+#' @param registry A registry from [registry()], or `NULL` for the built-in
 #'   systems.
 #' @return A character vector, or for `system_kind()` a string.
 #' @export
 #' @examples
 #' list_systems()
 #' system_kind("phoible")
-#' head(system_inventory("distinctive"))
+#' head(inventory("distinctive"))
+#' weight_presets()
 list_systems <- function(registry = NULL) {
   .Call(r_mk_list_systems, .registry_ptr(registry))
 }
@@ -79,7 +84,7 @@ system_kind <- function(system = "descriptive", registry = NULL) {
 
 #' @rdname list_systems
 #' @export
-system_inventory <- function(system = "descriptive", registry = NULL) {
+inventory <- function(system = "descriptive", registry = NULL) {
   .Call(r_mk_inventory, .registry_ptr(registry), system)
 }
 

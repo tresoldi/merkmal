@@ -13,18 +13,19 @@ sound_distance(a, b, node_weights = NULL)
 \item{a, b}{For \code{feature_distance()}, two feature names; for
 \code{sound_distance()}, two character vectors of feature labels.}
 
-\item{node_weights}{\code{NULL} for the default weights, or a preset:
-\code{"ignore-tone"}, \code{"ignore-length"}, \code{"ignore-secondary"},
-\code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"}, \code{"tone-only"},
-\code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
+\item{node_weights}{\code{NULL} for the default weights, or a preset
+(\code{\link[=weight_presets]{weight_presets()}}): \code{"ignore-tone"}, \code{"ignore-length"},
+\code{"ignore-secondary"}, \code{"ignore-prosodic"}, \code{"segmental"}, \code{"tone-heavy"},
+\code{"tone-only"}, \code{"flat"} or \code{"balanced"}; an unknown one is an error that
+lists them. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 }
 \value{
 An integer, or a number in [0, 1].
 }
 \description{
 \code{feature_distance()} counts the edges between two features in the geometry
-tree (\code{NA} for a feature that is not a node, as many returned labels are
-not). \code{sound_distance()} scores two feature sets through the geometry
+tree (\code{NA}, with a warning, for a label that is not a node of the tree,
+as many returned labels are not). \code{sound_distance()} scores two feature sets through the geometry
 without any system or grapheme. Both measure the geometry, not segments;
 compare segments with \code{\link[=distance]{distance()}}.
 }

@@ -7,7 +7,7 @@
  *
  * The truncated-sequence cases guard against trusting the length a lead byte
  * *claims*: copying or skipping that many bytes without checking the string
- * has them makes mk_segment_ipa("a\xF0") read four bytes out of a two-byte
+ * has them makes mk_tokenize_ipa("a\xF0") read four bytes out of a two-byte
  * allocation. */
 
 #include "merkmal.h"
@@ -91,11 +91,11 @@ static int run_case(mk_registry *registry, const malformed_case *test)
     memcpy(text, test->bytes, test->length);
     text[test->length] = '\0';
 
-    if (mk_segment_ipa(text, &list) == MK_OK) {
+    if (mk_tokenize_ipa(text, &list) == MK_OK) {
         mk_string_list_free(list);
         list = NULL;
     }
-    if (mk_segment_ipa_merged(text, &list) == MK_OK) {
+    if (mk_tokenize_ipa_merged(text, &list) == MK_OK) {
         mk_string_list_free(list);
         list = NULL;
     }
@@ -124,8 +124,8 @@ static int run_case(mk_registry *registry, const malformed_case *test)
                 mk_string_list_free(list);
                 list = NULL;
             }
-            mk_system_segment_distance(system, text, "a", &distance);
-            if (mk_system_segment_ipa(system, text, &list) == MK_OK) {
+            mk_system_segment_distance(system, text, "a", NULL, &distance);
+            if (mk_system_tokenize_ipa(system, text, &list) == MK_OK) {
                 mk_string_list_free(list);
                 list = NULL;
             }
@@ -141,7 +141,7 @@ static int run_case(mk_registry *registry, const malformed_case *test)
  *
  * Guards against a duplicate check that compares every row against every
  * earlier one: that is quadratic in text the caller supplies, and
- * mk_registry_add_model_text_n exists for exactly the inputs that makes
+ * mk_registry_add_model_text takes a length for exactly the inputs that make
  * dangerous: a mapped file, a Python bytes, a fuzzer's input. Distinct rows are
  * the worst case, because nothing short-circuits.
  *
@@ -180,7 +180,7 @@ static int check_duplicate_grapheme_is_rejected(void)
         free(model);
         return 1;
     }
-    status = mk_registry_add_model_text_ex(registry, model, &diagnostic);
+    status = mk_registry_add_model_text(registry, model, strlen(model), NULL, &diagnostic);
     if (status != MK_ERR_PARSE) {
         printf("FAIL: a repeated grapheme returned status %d\n", (int)status);
         failed = 1;
@@ -194,7 +194,7 @@ static int check_duplicate_grapheme_is_rejected(void)
         mk_string_free(diagnostic);
         diagnostic = NULL;
         model[used - strlen("grapheme q0 consonant voiceless bilabial stop\n")] = '\0';
-        if (mk_registry_add_model_text(registry, model) != MK_OK) {
+        if (mk_registry_add_model_text(registry, model, strlen(model), NULL, NULL) != MK_OK) {
             printf("FAIL: the same model without the repetition was refused\n");
             failed = 1;
         }
@@ -226,7 +226,7 @@ static int check_long_feature_name_is_rejected(void)
     if (mk_registry_new_builtin(&registry) != MK_OK) {
         return 1;
     }
-    status = mk_registry_add_model_text_ex(registry, model, &diagnostic);
+    status = mk_registry_add_model_text(registry, model, strlen(model), NULL, &diagnostic);
     /* Permissive validation accepts the model; what matters is that nothing
      * downstream silently invents a truncated feature from it. */
     if (status == MK_OK) {
@@ -272,7 +272,7 @@ static int check_wide_row_fingerprint(void)
     snprintf(model + len, sizeof(model) - len, "\n");
 
     if (mk_registry_new_builtin(&registry) != MK_OK ||
-        mk_registry_add_model_text(registry, model) != MK_OK ||
+        mk_registry_add_model_text(registry, model, strlen(model), NULL, NULL) != MK_OK ||
         mk_registry_get_system(registry, "wide", &wide) != MK_OK) {
         fprintf(stderr, "the 200-feature model did not register\n");
         mk_registry_free(registry);
@@ -322,7 +322,7 @@ static int check_format_version(void)
         if (mk_registry_new_builtin(&registry) != MK_OK) {
             return 1;
         }
-        status = mk_registry_add_model_text_ex(registry, model, &diagnostic);
+        status = mk_registry_add_model_text(registry, model, strlen(model), NULL, &diagnostic);
         if (status != versions[i].expected) {
             fprintf(stderr, "format version case %zu: got %s, expected %s\n", i, mk_status_string(status), mk_status_string(versions[i].expected));
             failed = 1;
@@ -337,8 +337,7 @@ static int check_format_version(void)
     return failed;
 }
 
-/* mk_registry_add_model_text_n takes bytes, so it is the one entry point that
- * can be handed a model with no terminator and a model containing a NUL.
+/* mk_registry_add_model_text takes bytes and a length, so it can be handed a model with no terminator and a model containing a NUL.
  *
  * The buffer here is sized exactly to the model and is deliberately not
  * terminated: if the parser ever reaches for a terminator that a caller did not
@@ -368,7 +367,7 @@ static int check_unterminated_and_embedded_nul(void)
     }
     memcpy(bytes, model, length);
 
-    if (mk_registry_add_model_text_n(registry, bytes, length, &diagnostic) != MK_OK) {
+    if (mk_registry_add_model_text(registry, bytes, length, NULL, &diagnostic) != MK_OK) {
         fprintf(stderr, "unterminated model: rejected (%s)\n", diagnostic == NULL ? "no diagnostic" : diagnostic);
         failed = 1;
     }
@@ -378,7 +377,7 @@ static int check_unterminated_and_embedded_nul(void)
     /* The same bytes with a NUL in the middle must be refused rather than
      * quietly registered as whatever preceded it. */
     bytes[length / 2] = '\0';
-    if (mk_registry_add_model_text_n(registry, bytes, length, &diagnostic) != MK_ERR_PARSE) {
+    if (mk_registry_add_model_text(registry, bytes, length, NULL, &diagnostic) != MK_ERR_PARSE) {
         fprintf(stderr, "embedded NUL in a model: expected MK_ERR_PARSE\n");
         failed = 1;
     }
@@ -386,6 +385,63 @@ static int check_unterminated_and_embedded_nul(void)
 
     free(bytes);
     mk_registry_free(registry);
+    return failed;
+}
+
+/* A UTF-8 byte order mark at the start of the text is not part of the first
+ * line: the model registers, with the fingerprint it has without the mark.
+ * One anywhere else is an ordinary character and is refused. */
+static int check_byte_order_mark(void)
+{
+    static const char plain[] =
+        "@model bom\n@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    static const char marked[] =
+        "\xEF\xBB\xBF@model bom\n@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    static const char inner[] =
+        "@model bom\n\xEF\xBB\xBF@type categorical\n@geometry merkmal-default\n"
+        "grapheme p consonant voiceless bilabial stop\n";
+    mk_registry *with_mark = NULL;
+    mk_registry *without = NULL;
+    const mk_system *a = NULL;
+    const mk_system *b = NULL;
+    char *digest_a = NULL;
+    char *digest_b = NULL;
+    const char *name = NULL;
+    int failed = 0;
+
+    if (mk_registry_new_builtin(&with_mark) != MK_OK || mk_registry_new_builtin(&without) != MK_OK) {
+        fprintf(stderr, "could not build the registries\n");
+        mk_registry_free(with_mark);
+        return 1;
+    }
+    if (mk_registry_add_model_text(with_mark, inner, strlen(inner), NULL, NULL) != MK_ERR_PARSE) {
+        fprintf(stderr, "byte order mark inside a model: expected MK_ERR_PARSE\n");
+        failed = 1;
+    }
+    if (mk_registry_add_model_text(with_mark, marked, strlen(marked), &name, NULL) != MK_OK ||
+        name == NULL || strcmp(name, "bom") != 0) {
+        fprintf(stderr, "a model with a byte order mark was refused or misnamed\n");
+        failed = 1;
+    }
+    if (mk_registry_add_model_text(without, plain, strlen(plain), NULL, NULL) != MK_OK) {
+        fprintf(stderr, "the model without a byte order mark was refused\n");
+        failed = 1;
+    }
+    if (failed == 0 &&
+        (mk_registry_get_system(with_mark, "bom", &a) != MK_OK ||
+         mk_registry_get_system(without, "bom", &b) != MK_OK ||
+         mk_system_semantic_fingerprint(a, NULL, &digest_a) != MK_OK ||
+         mk_system_semantic_fingerprint(b, NULL, &digest_b) != MK_OK ||
+         strcmp(digest_a, digest_b) != 0)) {
+        fprintf(stderr, "the byte order mark changed the model's fingerprint\n");
+        failed = 1;
+    }
+    mk_string_free(digest_a);
+    mk_string_free(digest_b);
+    mk_registry_free(with_mark);
+    mk_registry_free(without);
     return failed;
 }
 
@@ -407,6 +463,7 @@ int main(void)
     failed |= check_duplicate_grapheme_is_rejected();
     failed |= check_long_feature_name_is_rejected();
     failed |= check_unterminated_and_embedded_nul();
+    failed |= check_byte_order_mark();
     failed |= check_wide_row_fingerprint();
     failed |= check_format_version();
     {
@@ -432,7 +489,7 @@ int main(void)
             if (mk_registry_new_builtin(&vreg) != MK_OK) {
                 return 1;
             }
-            st = mk_registry_add_model_text_ex(vreg, valued_bad[k].model, &diag);
+            st = mk_registry_add_model_text(vreg, valued_bad[k].model, strlen(valued_bad[k].model), NULL, &diag);
             if (st != valued_bad[k].expected || diag == NULL) {
                 fprintf(stderr, "valued_bad[%zu]: got %s, diag=%s\n", k, mk_status_string(st), diag ? diag : "(null)");
                 failed = 1;

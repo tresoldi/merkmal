@@ -163,7 +163,7 @@ def test_a_placeholder_compares_as_an_abstract_segment(system: str) -> None:
     over what is known, with low coverage, and exact bounds over every
     consonant it could be."""
     near = merkmal.distance_with_coverage("Ø̥", "p", system=system)
-    assert near.score == 0.0 and 0.0 < near.coverage < 0.5
+    assert near.distance == 0.0 and 0.0 < near.coverage < 0.5
     assert merkmal.distance("Ø̥", "b", system=system) > 0.0  # voicing is known
     assert merkmal.distance("Ø̥", "p", system=system) == merkmal.distance("p", "Ø̥", system=system)
     bounds = merkmal.AbstractSegment.from_grapheme("Ø̥", system=system).compare(
@@ -205,4 +205,4 @@ def test_doubled_placeholder_scores_as_long_placeholder(system: str) -> None:
 @pytest.mark.parametrize("system", ["distinctive", "descriptive"])
 def test_stress_only_input_normalizes_empty_without_overread(system: str) -> None:
     assert not merkmal.is_segment("ˈ", system=system)
-    assert merkmal.diagnose("ˈ", system=system)["ok"] is False
+    assert merkmal.diagnose("ˈ", system=system).ok is False
