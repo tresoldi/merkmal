@@ -48,7 +48,7 @@ emcc \
     -sEXPORT_NAME=createMerkmal \
     -sALLOW_MEMORY_GROWTH=1 \
     -sENVIRONMENT=web,node \
-    -sEXPORTED_FUNCTIONS='["_merkmal_list_systems","_merkmal_grapheme_features","_merkmal_segment_distance","_merkmal_tokenize","_merkmal_distance_matrix","_merkmal_normalize","_merkmal_diagnose","_merkmal_register_model","_merkmal_reading","_merkmal_ascii_chao_digits","_merkmal_weight_presets","_merkmal_system_fingerprint","_merkmal_sha256","_merkmal_system_inventory","_merkmal_segment_compare","_merkmal_distance_matrix_ex","_merkmal_bundle_columns","_merkmal_bundle_from_grapheme","_merkmal_bundle_parse","_merkmal_bundle_compare","_merkmal_bundle_matching","_merkmal_candidates_compare","_merkmal_natural_classes","_merkmal_version","_merkmal_free","_malloc","_free"]' \
+    -sEXPORTED_FUNCTIONS='["_merkmal_list_systems","_merkmal_grapheme_features","_merkmal_segment_distance","_merkmal_tokenize","_merkmal_distance_matrix","_merkmal_normalize","_merkmal_diagnose","_merkmal_register_model","_merkmal_reading","_merkmal_ascii_chao_digits","_merkmal_weight_presets","_merkmal_system_fingerprint","_merkmal_sha256","_merkmal_system_inventory","_merkmal_segment_compare","_merkmal_distance_matrix_ex","_merkmal_bundle_columns","_merkmal_bundle_from_grapheme","_merkmal_bundle_parse","_merkmal_bundle_compare","_merkmal_bundle_matching","_merkmal_matching","_merkmal_bundle_covering","_merkmal_shared_features","_merkmal_minimal_matrix","_merkmal_candidates_compare","_merkmal_natural_classes","_merkmal_version","_merkmal_free","_malloc","_free"]' \
     -sEXPORTED_RUNTIME_METHODS='["ccall","cwrap","UTF8ToString","stringToNewUTF8"]' \
     -o "$script_dir/merkmal.js"
 

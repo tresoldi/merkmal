@@ -406,8 +406,10 @@ mk_status mk_bundle_get(const mk_bundle *bundle, const char *column, char **cell
 mk_status mk_bundle_compare(const mk_bundle *a, const mk_bundle *b, const char *node_weights,
                             mk_bundle_comparison *out);
 mk_status mk_bundle_compatible(const mk_bundle *bundle, const char *utf8_grapheme, bool *out);
-mk_status mk_bundle_compatible_graphemes(const mk_bundle *bundle, const char *node_weights,
-                                         mk_string_list **out);
+mk_status mk_bundle_compatible_graphemes(const mk_bundle *bundle, const char *const *utf8_anchors,
+                                         size_t anchor_count, mk_string_list **out);
+mk_status mk_bundle_covering(const mk_system *system, const char *const *utf8_graphemes,
+                             size_t count, mk_bundle **out, size_t *failed_index);
 ```
 
 A bundle is a feature specification without a grapheme: one cell per dimension
@@ -442,6 +444,55 @@ same `mk_system` pointer. Synthesized clusters and bare tones cannot be turned
 into bundles (`MK_ERR_UNSUPPORTED_MODEL`). The cell grammar and semantics are
 described in [docs/method/abstract-segments.md](../method/abstract-segments.md).
 A bundle borrows its system and must be freed before the registry.
+
+`mk_bundle_compatible_graphemes` lists the inventory graphemes that are
+completions of a bundle, without tones and placeholder consonants. They are
+ranked by their mean plain distance (`mk_system_segment_distance`) to the
+anchors passed, ties broken by inventory order; with no anchor they are in
+inventory order. The anchor is an argument, not part of the bundle, so a
+bundle's identity stays its cells and text round trips carry nothing hidden;
+the Python and R bindings remember the anchor of a bundle made from a grapheme
+(that grapheme, kept through edits) or by `mk_bundle_covering` (its members),
+and pass it. `mk_bundle_covering` builds the smallest bundle whose completions
+include every grapheme given.
+
+## Feature queries
+
+```c
+#define MK_MINIMAL_MATRIX_EXACT_LIMIT 40
+#define MK_MINIMAL_MATRIX_NODE_BUDGET 500000
+
+mk_status mk_system_matching(const mk_system *system, const char *query, bool exact,
+                             mk_string_list **out);
+mk_status mk_system_shared_features(const mk_system *system, const char *const *utf8_graphemes,
+                                    size_t count, mk_string_list **out, size_t *failed_index);
+mk_status mk_minimal_matrix_new(const mk_system *system, const char *const *utf8_graphemes,
+                                size_t count, mk_minimal_matrix **out, size_t *failed_index);
+void mk_minimal_matrix_free(mk_minimal_matrix *matrix);
+size_t mk_minimal_matrix_segment_count(const mk_minimal_matrix *matrix);
+const char *mk_minimal_matrix_segment(const mk_minimal_matrix *matrix, size_t index);
+size_t mk_minimal_matrix_column_count(const mk_minimal_matrix *matrix);
+const char *mk_minimal_matrix_column(const mk_minimal_matrix *matrix, size_t index);
+const char *mk_minimal_matrix_cell(const mk_minimal_matrix *matrix, size_t segment, size_t column);
+const char *mk_minimal_matrix_method(const mk_minimal_matrix *matrix);
+size_t mk_minimal_matrix_group_count(const mk_minimal_matrix *matrix);
+mk_status mk_minimal_matrix_group(const mk_minimal_matrix *matrix, size_t index,
+                                  mk_string_list **out);
+```
+
+`mk_system_matching` lists the inventory graphemes whose features agree with a
+query written as bundle text; columns left out are `*`, or `0` with `exact`.
+`mk_system_shared_features` returns the single-valued cells of the covering
+bundle as `column=value`, in column order. `mk_minimal_matrix_new` finds a
+smallest set of columns on which every distinguishable pair of segments
+differs: exactly, and the first such set in column order, for up to 40
+distinct segments; greedily beyond that or past the node budget, which
+`mk_minimal_matrix_method` reports. Pairs that differ in no column are grouped
+as maximal cliques (`mk_minimal_matrix_group`). The functions taking a list of
+graphemes report the index of the first one that fails in `failed_index`, as
+`mk_candidates_new` does. The Python and R functions `matching`,
+`shared_features` and `minimal_matrix`, and the browser demonstration's
+queries, are these calls; see [feature-queries.md](feature-queries.md).
 
 ## Candidate sets
 

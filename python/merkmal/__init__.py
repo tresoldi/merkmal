@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path  # noqa: TC003
 from typing import Any, NamedTuple
 
@@ -592,9 +592,15 @@ class AbstractSegment:
     ``lo..hi`` on an ordered scale; a label, ``l1|l2`` (one of them) or
     ``l1&l2`` (one exact set) for a node group; ``|0`` adds "may not apply".
     See docs/method/abstract-segments.md.
+
+    A bundle also remembers the segments it was made from, its anchor, which
+    orders ``compatible_graphemes`` and is not part of its identity: a
+    ``from_grapheme`` bundle is anchored on that grapheme, a ``covering``
+    bundle on its members, and ``with_cells`` keeps the anchor it is called
+    on. A bundle parsed from text has none.
     """
 
-    __slots__ = ("_registry", "system", "text")
+    __slots__ = ("_anchor", "_registry", "system", "text")
 
     def __init__(
         self,
@@ -604,6 +610,7 @@ class AbstractSegment:
         registry: Registry | None = None,
     ) -> None:
         self._registry = registry
+        self._anchor: tuple[str, ...] = ()
         self.system = system or DEFAULT_SYSTEM
         handle = None if registry is None else registry._handle
         try:
@@ -629,6 +636,7 @@ class AbstractSegment:
         """
         segment = cls.__new__(cls)
         segment._registry = registry
+        segment._anchor = (grapheme,)
         segment.system = system or DEFAULT_SYSTEM
         segment.text = _native.bundle_parse(
             grapheme,
@@ -651,45 +659,19 @@ class AbstractSegment:
         Per column, the union of the graphemes' values. A node group whose
         members carry several labels at once cannot be written as alternatives
         of single labels, so it becomes `?`. Graphemes the system cannot make a
-        bundle of (unknown, clusters, tones) raise.
+        bundle of (unknown, clusters, tones) raise. The bundle is anchored on
+        its distinct members.
         """
-        if not graphemes:
-            raise ValueError("covering: no graphemes")
-        system = system or DEFAULT_SYSTEM
-        values = dict(cls.columns(system=system, registry=registry))
-        members = [cls.from_grapheme(g, system=system, registry=registry).cells for g in graphemes]
-        cells: dict[str, str] = {}
-        for column, domain in values.items():
-            applies: set[str] = set()
-            na = unknown = multi = False
-            for member in members:
-                for part in member[column].split("|"):
-                    if part == "0":
-                        na = True
-                    elif part in ("?", "*"):
-                        unknown = True
-                        na = na or part == "*"
-                    elif ".." in part:
-                        lo, hi = part.split("..")
-                        applies.update(domain[domain.index(lo) : domain.index(hi) + 1])
-                    elif "&" in part:
-                        multi = True
-                    else:
-                        applies.add(part)
-            if unknown or multi:
-                cell = "?"
-            elif applies:
-                cell = "|".join(v for v in domain if v in applies)
-            else:
-                cell = ""
-            if na:
-                cell = f"{cell}|0" if cell else "0"
-            cells[column] = cell
-        return cls(
-            ";".join(f"{k}={v}" for k, v in cells.items()),
-            system=system,
-            registry=registry,
+        segment = cls.__new__(cls)
+        segment._registry = registry
+        segment._anchor = tuple(dict.fromkeys(graphemes))
+        segment.system = system or DEFAULT_SYSTEM
+        segment.text = _native.bundle_covering(
+            list(graphemes),
+            system=segment.system,
+            registry=None if registry is None else registry._handle,
         )
+        return segment
 
     @staticmethod
     def columns(
@@ -710,7 +692,9 @@ class AbstractSegment:
         """A copy with some cells replaced (keyword names are column names)."""
         merged = self.cells | cells
         text = ";".join(f"{k}={v}" for k, v in merged.items())
-        return AbstractSegment(text, system=self.system, registry=self._registry)
+        segment = AbstractSegment(text, system=self.system, registry=self._registry)
+        segment._anchor = self._anchor
+        return segment
 
     def compare(
         self,
@@ -750,18 +734,32 @@ class AbstractSegment:
             )
         )
 
-    def compatible_graphemes(
-        self, *, node_weights: str | None = None
-    ) -> list[str]:
-        """Compatible graphemes, nearest first. For display, never identity.
+    def compatible_graphemes(self, *, anchor: str | Sequence[str] | None = None) -> list[str]:
+        """The graphemes of the system's table that are completions of this
+        bundle. For display, never identity.
 
-        ``node_weights`` names a weight preset, as in ``distance``.
+        Ordered by dissimilarity (``distance``, default weights) to the
+        anchor, ties broken by table order: ``anchor`` is a grapheme, or a
+        list of graphemes for the mean dissimilarity to them, and defaults to
+        the bundle's own anchor (see the class). With no anchor at all, table
+        order. Placeholder rows (such as ``Ø``) and tones are left out.
+
+        >>> import merkmal
+        >>> p = merkmal.AbstractSegment.from_grapheme("p")
+        >>> p.with_cells(voice="+").compatible_graphemes()[0]
+        'b'
         """
+        if anchor is None:
+            anchors: Sequence[str] = self._anchor
+        elif isinstance(anchor, str):
+            anchors = (anchor,)
+        else:
+            anchors = tuple(anchor)
         return _native.bundle_compatible_graphemes(
             self.text,
             system=self.system,
             registry=self._registry_handle(),
-            node_weights=node_weights,
+            anchors=list(anchors),
         )
 
     def __eq__(self, other: object) -> bool:

@@ -192,7 +192,7 @@ int main(void)
     check(mk_bundle_compatible(h, "ʕ", &ok) == MK_OK && ok, "ʕ compatible");
     check(mk_bundle_compatible(h, "h", &ok) == MK_OK && ok, "h compatible");
     check(mk_bundle_compatible(h, "k", &ok) == MK_OK && !ok, "k not compatible");
-    check(mk_bundle_compatible_graphemes(h, NULL, &compatible) == MK_OK && mk_string_list_size(compatible) > 0, "compatible list");
+    check(mk_bundle_compatible_graphemes(h, NULL, 0, &compatible) == MK_OK && mk_string_list_size(compatible) > 0, "compatible list");
     mk_string_list_free(compatible);
 
     {

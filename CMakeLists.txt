@@ -69,6 +69,7 @@ set(MERKMAL_SOURCES
     src/fingerprint.c
     src/geometry.c
     src/inventory.c
+    src/minimal_matrix.c
     src/natural.c
     src/ipa.c
     src/model_text.c
@@ -287,6 +288,12 @@ if(MERKMAL_BUILD_TESTS)
     target_link_libraries(test_cluster PRIVATE merkmal_internal)
     add_test(NAME cluster COMMAND test_cluster)
 
+    # The feature queries through the public API, and the exact search's
+    # fallbacks through its internal seam (mki_minimal_matrix_new_limited).
+    add_executable(test_queries tests/c/test_queries.c)
+    target_link_libraries(test_queries PRIVATE merkmal_internal)
+    add_test(NAME queries COMMAND test_queries)
+
     # The checked growth helper, on its own: its overflow paths cannot be
     # reached through the public API with any input that fits in memory.
     add_executable(test_array tests/c/test_array.c)
@@ -345,6 +352,7 @@ if(MERKMAL_BUILD_TESTS)
         test_resolution
         test_scoring
         test_cluster
+        test_queries
         test_array
         test_unicode
     )

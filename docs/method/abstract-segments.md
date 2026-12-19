@@ -109,9 +109,23 @@ and a tone has no segmental dimension.
   is compatible with a short segment, and `duration=long|0` with both long
   and unmarked segments).
 - **Display:** `mk_bundle_compatible_graphemes` lists the compatible graphemes
-  of the system, nearest first. The ranking is for display and does not
-  decide identity. In Python, `AbstractSegment.covering(graphemes)` returns the
-  smallest bundle compatible with every grapheme given.
+  of the system's table, ranked by their mean dissimilarity (plain segment
+  distance, default weights) to one or more *anchor* segments, ties broken by
+  table order, or in table order with no anchor. Every compatible grapheme
+  matches the bundle on its fixed cells, so its distance to the bundle itself
+  cannot rank them; the anchor says where the bundle came from. The anchor is
+  passed with the call rather than stored in the bundle, whose identity stays
+  its cells: Python's `AbstractSegment` and R's abstract segments remember it,
+  so a bundle made from a grapheme is anchored on it (and keeps that anchor
+  through `with_cells`: /p/ edited to [+voice] lists /b/ first), a covering
+  bundle on its members, and a bundle parsed from text has none; an explicit
+  `anchor` overrides it. The ranking is for display and does not decide
+  identity.
+- **Covering:** `mk_bundle_covering` (Python `AbstractSegment.covering`, R
+  `abstract_segment_covering`) returns the smallest bundle compatible with
+  every grapheme given: per column the union of their values, with "does not
+  apply" when it does not apply to one of them, and `?` where one of them is
+  unknown or carries several labels of a node group at once.
 
 `0` against a value is not compared, as for graphemes in valued systems, so
 reading PHOIBLE's `0` as "does not apply" leaves every point distance between

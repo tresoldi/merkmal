@@ -45,7 +45,7 @@ checking, has the full table with the build options.
 | --- | --- |
 | C sources | the build above with GCC and with Clang, and with `-DMERKMAL_ENABLE_SANITIZER=address` and `=undefined`; `tools/check_format.sh`; `tools/run_static_analysis.sh` |
 | `data/`, `tools/` or `src/generated/builtin_data.h` | `python tools/check_generated_data.py` |
-| anything that can move a result | `python tools/regenerate_golden.py --check`, `python tools/validate_models.py`, `python tools/contrast_baseline.py --check`, `python bench/record_provenance.py --check` |
+| anything that can move a result | `python tools/regenerate_golden.py --check`, `python tools/record_queries.py --check`, `python tools/validate_models.py`, `python tools/contrast_baseline.py --check`, `python bench/record_provenance.py --check` |
 | `src/`, `include/`, `NOTICE` or `tests/golden/` | `python tools/sync_r_sources.py --check`, `python tools/generate_notice.py --check` |
 | `src/`, `include/`, `web/` or `CMakeLists.txt` | `python tools/wasm_inputs.py --check`; if it fails, rebuild with `web/build-wasm.sh` (needs Emscripten) |
 | Python | `python -m ruff check python/merkmal python/tests python/typology tools bench setup.py` and `python -m mypy python/merkmal` |
@@ -82,6 +82,7 @@ and never edited by hand:
 | --- | --- |
 | `src/generated/*.c` | `python tools/generate_c_data.py` (and with `--profile cc-by`), `python tools/generate_unicode_data.py` |
 | `tests/golden/*.tsv` | `python tools/regenerate_golden.py`; if the fixtures change, bump `MKI_BEHAVIOR_VERSION` in `src/fingerprint.h` first, or the script refuses to record them |
+| `tests/golden/queries.tsv` (results only; the inputs are kept) | `python tools/record_queries.py` |
 | `NOTICE` | `python tools/generate_notice.py` |
 | `web/merkmal.js`, `web/merkmal.wasm`, `web/BUILD_INFO` | `web/build-wasm.sh` |
 | `r/src/merkmal/`, `r/src/Makevars`, `r/inst/NOTICE`, `r/tests/testthat/golden/` | `python tools/sync_r_sources.py` |

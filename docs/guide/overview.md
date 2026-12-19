@@ -272,7 +272,7 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | Tone merge / split | `mk_merge_tone_digits`, `mk_split_tone` | `merge_tone_digits`, `split_tone` | — | `merge_tone_digits`, `split_tone` | Tokenizer (Merge tones) |
 | ASCII Chao rewrite | `mk_ascii_chao_digits` | `ascii_chao_digits(s)` | — | `ascii_chao_digits(x)` | Tokenizer |
 | Normalize grapheme | `mk_normalize_grapheme` | `normalize(g)` | `merkmal normalize` | `normalize(x)` | Refusal hint |
-| Feature queries | `mk_bundle_*` + `mk_system_inventory` | `matching`, `shared_features`, `minimal_matrix` | — | `matching`, `shared_features`, `minimal_matrix` | Queries & Edits tab |
+| Feature queries | `mk_system_matching`, `mk_system_shared_features`, `mk_minimal_matrix_*` | `matching`, `shared_features`, `minimal_matrix` | — | `matching`, `shared_features`, `minimal_matrix` | Queries & Edits tab |
 | Abstract segments | `mk_bundle_*` | `AbstractSegment` | — | `abstract_segment`, `compare_abstract` | Uncertain tab |
 | Candidate sets | `mk_candidates_*` | `CandidateSet` | — | `compare_candidates` | Uncertain tab |
 | Natural classes | `mk_natural_classes_*` | `NaturalClasses` | — | `natural_classes` | Natural Classes tab |

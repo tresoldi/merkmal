@@ -2017,16 +2017,19 @@ done:
     return result;
 }
 
+/* bundle_compatible_graphemes(text, system=None, registry=None, anchors=None):
+ * the compatible inventory graphemes, ranked by mean dissimilarity to the
+ * anchors (a sequence of str), or in inventory order with none. */
 static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-    static char *keywords[] = {"text", "system", "registry", "node_weights", NULL};
+    static char *keywords[] = {"text", "system", "registry", "anchors", NULL};
     PyObject *text_obj;
     PyObject *system_obj = Py_None;
     PyObject *registry_obj = Py_None;
-    PyObject *weights_obj = Py_None;
+    PyObject *anchors_obj = Py_None;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array anchors = {NULL, NULL, NULL, 0};
     const char *text = NULL;
-    const char *weights = NULL;
     const mk_system *system;
     mk_bundle *bundle = NULL;
     mk_string_list *graphemes = NULL;
@@ -2034,11 +2037,13 @@ static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, 
     mk_status status;
 
     (void)self;
-    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOO:bundle_compatible_graphemes", keywords, &text_obj, &system_obj, &registry_obj, &weights_obj)) {
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOO:bundle_compatible_graphemes", keywords, &text_obj, &system_obj, &registry_obj, &anchors_obj)) {
         return NULL;
     }
-    if (py_utf8_take(&bag, text_obj, "text", &text) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &weights) < 0) {
+    if (py_utf8_take(&bag, text_obj, "text", &text) < 0) {
+        goto done;
+    }
+    if (anchors_obj != Py_None && py_str_array_init(&anchors, anchors_obj, "anchor") < 0) {
         goto done;
     }
     system = py_bundle_system(system_obj, registry_obj, &bag, "bundle_compatible_graphemes");
@@ -2047,16 +2052,267 @@ static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, 
     }
     status = mk_bundle_from_text(system, text, &bundle);
     if (status == MK_OK) {
-        status = mk_bundle_compatible_graphemes(bundle, weights, &graphemes);
+        status = mk_bundle_compatible_graphemes(bundle, anchors.items, (size_t)anchors.count, &graphemes);
     }
     if (status != MK_OK) {
-        status_error(status, "bundle_compatible_graphemes");
+        status_error(status, "compatible_graphemes");
         goto done;
     }
     result = py_string_list_to_list(graphemes);
 done:
     mk_string_list_free(graphemes);
     mk_bundle_free(bundle);
+    py_str_array_clear(&anchors);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
+/* Raises for a failed call over a list of graphemes, naming the first one
+ * that failed when the library says which. */
+static void py_graphemes_error(mk_status status, const char *context, const py_str_array *arr, size_t failed)
+{
+    char message[160];
+
+    if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr->count) {
+        status_error(status, context);
+        return;
+    }
+    snprintf(message, sizeof(message), "%s: segment '%.80s'", context, arr->items[failed]);
+    status_error(status, message);
+}
+
+/* Parses (graphemes, system=None, registry=None) for the set queries. The
+ * caller clears `arr` and `bag`. */
+static const mk_system *py_set_query_args(
+    PyObject *args,
+    PyObject *kwargs,
+    const char *format,
+    const char *context,
+    py_str_array *arr,
+    py_utf8_args *bag
+)
+{
+    static char *keywords[] = {"graphemes", "system", "registry", NULL};
+    PyObject *graphemes_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, format, keywords, &graphemes_obj, &system_obj, &registry_obj)) {
+        return NULL;
+    }
+    if (py_str_array_init(arr, graphemes_obj, "graphemes") < 0) {
+        return NULL;
+    }
+    if (arr->count == 0) {
+        PyErr_Format(PyExc_ValueError, "%s: no graphemes", context);
+        return NULL;
+    }
+    return py_bundle_system(system_obj, registry_obj, bag, context);
+}
+
+/* matching(query, system=None, exact=False, registry=None) -> list[str] */
+static PyObject *py_matching(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    static char *keywords[] = {"query", "system", "exact", "registry", NULL};
+    PyObject *query_obj;
+    PyObject *system_obj = Py_None;
+    PyObject *registry_obj = Py_None;
+    int exact = 0;
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    const char *query = NULL;
+    const mk_system *system;
+    mk_string_list *graphemes = NULL;
+    PyObject *result = NULL;
+    mk_status status;
+
+    (void)self;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OpO:matching", keywords, &query_obj, &system_obj, &exact, &registry_obj)) {
+        return NULL;
+    }
+    if (py_utf8_take(&bag, query_obj, "query", &query) < 0) {
+        goto done;
+    }
+    system = py_bundle_system(system_obj, registry_obj, &bag, "matching");
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_matching(system, query, exact != 0, &graphemes);
+    if (status != MK_OK) {
+        status_error(status, "matching");
+        goto done;
+    }
+    result = py_string_list_to_list(graphemes);
+done:
+    mk_string_list_free(graphemes);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
+/* bundle_covering(graphemes, system=None, registry=None) -> canonical text */
+static PyObject *py_bundle_covering(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array arr = {NULL, NULL, NULL, 0};
+    const mk_system *system;
+    mk_bundle *bundle = NULL;
+    PyObject *result = NULL;
+    size_t failed = 0;
+    mk_status status;
+
+    (void)self;
+    system = py_set_query_args(args, kwargs, "O|OO:covering", "covering", &arr, &bag);
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_bundle_covering(system, arr.items, (size_t)arr.count, &bundle, &failed);
+    if (status != MK_OK) {
+        py_graphemes_error(status, "covering", &arr, failed);
+        goto done;
+    }
+    result = py_bundle_text_result(bundle, "covering");
+done:
+    mk_bundle_free(bundle);
+    py_str_array_clear(&arr);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
+/* shared_features(graphemes, system=None, registry=None) -> list[(column, value)] */
+static PyObject *py_shared_features(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array arr = {NULL, NULL, NULL, 0};
+    const mk_system *system;
+    mk_string_list *shared = NULL;
+    PyObject *result = NULL;
+    size_t failed = 0;
+    size_t i;
+    mk_status status;
+
+    (void)self;
+    system = py_set_query_args(args, kwargs, "O|OO:shared_features", "shared_features", &arr, &bag);
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_system_shared_features(system, arr.items, (size_t)arr.count, &shared, &failed);
+    if (status != MK_OK) {
+        py_graphemes_error(status, "shared_features", &arr, failed);
+        goto done;
+    }
+    result = PyList_New((Py_ssize_t)mk_string_list_size(shared));
+    for (i = 0; result != NULL && i < mk_string_list_size(shared); i++) {
+        const char *item = mk_string_list_get(shared, i);
+        const char *eq = strchr(item, '=');
+        PyObject *pair = eq == NULL ? NULL : Py_BuildValue("(s#s)", item, (Py_ssize_t)(eq - item), eq + 1);
+
+        if (pair == NULL || py_list_set_steal(result, (Py_ssize_t)i, pair) < 0) {
+            if (pair == NULL && !PyErr_Occurred()) {
+                status_error(MK_ERR_PARSE, "shared_features");
+            }
+            Py_CLEAR(result);
+        }
+    }
+done:
+    mk_string_list_free(shared);
+    py_str_array_clear(&arr);
+    py_utf8_args_clear(&bag);
+    return result;
+}
+
+/* minimal_matrix(graphemes, system=None, registry=None) ->
+ * (segments, columns, rows, method, groups): rows a list of cell tuples, one
+ * per segment; groups a list of tuples of segments. */
+static PyObject *py_minimal_matrix(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+    py_utf8_args bag = {{{NULL, NULL}}, 0};
+    py_str_array arr = {NULL, NULL, NULL, 0};
+    const mk_system *system;
+    mk_minimal_matrix *m = NULL;
+    PyObject *segments = NULL;
+    PyObject *columns = NULL;
+    PyObject *rows = NULL;
+    PyObject *groups = NULL;
+    PyObject *result = NULL;
+    size_t failed = 0;
+    size_t nseg;
+    size_t ncol;
+    size_t i;
+    size_t j;
+    mk_status status;
+
+    (void)self;
+    system = py_set_query_args(args, kwargs, "O|OO:minimal_matrix", "minimal_matrix", &arr, &bag);
+    if (system == NULL) {
+        goto done;
+    }
+    status = mk_minimal_matrix_new(system, arr.items, (size_t)arr.count, &m, &failed);
+    if (status != MK_OK) {
+        py_graphemes_error(status, "minimal_matrix", &arr, failed);
+        goto done;
+    }
+    nseg = mk_minimal_matrix_segment_count(m);
+    ncol = mk_minimal_matrix_column_count(m);
+    segments = PyList_New((Py_ssize_t)nseg);
+    columns = PyTuple_New((Py_ssize_t)ncol);
+    rows = PyList_New((Py_ssize_t)nseg);
+    groups = PyList_New((Py_ssize_t)mk_minimal_matrix_group_count(m));
+    if (segments == NULL || columns == NULL || rows == NULL || groups == NULL) {
+        goto done;
+    }
+    for (j = 0; j < ncol; j++) {
+        PyObject *name = PyUnicode_FromString(mk_minimal_matrix_column(m, j));
+        if (name == NULL || PyTuple_SetItem(columns, (Py_ssize_t)j, name) < 0) {
+            goto done;
+        }
+    }
+    for (i = 0; i < nseg; i++) {
+        PyObject *segment = PyUnicode_FromString(mk_minimal_matrix_segment(m, i));
+        PyObject *row;
+
+        if (segment == NULL || py_list_set_steal(segments, (Py_ssize_t)i, segment) < 0) {
+            goto done;
+        }
+        row = PyTuple_New((Py_ssize_t)ncol);
+        if (row == NULL) {
+            goto done;
+        }
+        for (j = 0; j < ncol; j++) {
+            PyObject *cell = PyUnicode_FromString(mk_minimal_matrix_cell(m, i, j));
+            if (cell == NULL || PyTuple_SetItem(row, (Py_ssize_t)j, cell) < 0) {
+                Py_DECREF(row);
+                goto done;
+            }
+        }
+        if (py_list_set_steal(rows, (Py_ssize_t)i, row) < 0) {
+            goto done;
+        }
+    }
+    for (i = 0; i < mk_minimal_matrix_group_count(m); i++) {
+        mk_string_list *members = NULL;
+        PyObject *list;
+        PyObject *group;
+
+        status = mk_minimal_matrix_group(m, i, &members);
+        if (status != MK_OK) {
+            status_error(status, "minimal_matrix");
+            goto done;
+        }
+        list = py_string_list_to_list(members);
+        mk_string_list_free(members);
+        group = list == NULL ? NULL : PyList_AsTuple(list);
+        Py_XDECREF(list);
+        if (group == NULL || py_list_set_steal(groups, (Py_ssize_t)i, group) < 0) {
+            goto done;
+        }
+    }
+    result = Py_BuildValue("(OOOsO)", segments, columns, rows, mk_minimal_matrix_method(m), groups);
+done:
+    Py_XDECREF(segments);
+    Py_XDECREF(columns);
+    Py_XDECREF(rows);
+    Py_XDECREF(groups);
+    mk_minimal_matrix_free(m);
+    py_str_array_clear(&arr);
     py_utf8_args_clear(&bag);
     return result;
 }
@@ -2071,7 +2327,16 @@ static PyMethodDef methods[] = {
     {"bundle_compatible", (PyCFunction)py_bundle_compatible, METH_VARARGS | METH_KEYWORDS,
      "bundle_compatible(text, grapheme, system=None, registry=None) -> bool"},
     {"bundle_compatible_graphemes", (PyCFunction)py_bundle_compatible_graphemes, METH_VARARGS | METH_KEYWORDS,
-     "bundle_compatible_graphemes(text, system=None, registry=None, node_weights=None) -> list[str]"},
+     "bundle_compatible_graphemes(text, system=None, registry=None, anchors=None) -> list[str]"},
+    {"matching", (PyCFunction)py_matching, METH_VARARGS | METH_KEYWORDS,
+     "matching(query, system=None, exact=False, registry=None) -> list[str]"},
+    {"bundle_covering", (PyCFunction)py_bundle_covering, METH_VARARGS | METH_KEYWORDS,
+     "bundle_covering(graphemes, system=None, registry=None) -> str"},
+    {"shared_features", (PyCFunction)py_shared_features, METH_VARARGS | METH_KEYWORDS,
+     "shared_features(graphemes, system=None, registry=None) -> list[tuple[str, str]]"},
+    {"minimal_matrix", (PyCFunction)py_minimal_matrix, METH_VARARGS | METH_KEYWORDS,
+     "minimal_matrix(graphemes, system=None, registry=None)"
+     " -> (segments, columns, rows, method, groups)"},
     {"list_systems", (PyCFunction)py_list_systems, METH_VARARGS | METH_KEYWORDS,
      "List the systems in a registry."},
     {"inventory", (PyCFunction)py_inventory, METH_VARARGS | METH_KEYWORDS,
@@ -2222,6 +2487,11 @@ PyMODINIT_FUNC PyInit__native(void)
     /* The linked C library's version. __version__ is the package's; the test
      * suite holds the two equal, so a release cannot bump one alone. */
     if (PyModule_AddStringConstant(module, "LIBRARY_VERSION", mk_version_string()) < 0) {
+        Py_DECREF(module);
+        return NULL;
+    }
+    if (PyModule_AddIntConstant(module, "MINIMAL_MATRIX_EXACT_LIMIT", MK_MINIMAL_MATRIX_EXACT_LIMIT) < 0 ||
+        PyModule_AddIntConstant(module, "MINIMAL_MATRIX_NODE_BUDGET", MK_MINIMAL_MATRIX_NODE_BUDGET) < 0) {
         Py_DECREF(module);
         return NULL;
     }

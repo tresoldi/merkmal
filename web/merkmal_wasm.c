@@ -65,8 +65,12 @@ EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_compare(
 EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_matching(
     const char *system_name,
     const char *text,
-    const char *node_weights
+    const char *anchors_csv
 );
+EMSCRIPTEN_KEEPALIVE char *merkmal_matching(const char *system_name, const char *query, int exact);
+EMSCRIPTEN_KEEPALIVE char *merkmal_bundle_covering(const char *system_name, const char *segments_csv);
+EMSCRIPTEN_KEEPALIVE char *merkmal_shared_features(const char *system_name, const char *segments_csv);
+EMSCRIPTEN_KEEPALIVE char *merkmal_minimal_matrix(const char *system_name, const char *segments_csv);
 EMSCRIPTEN_KEEPALIVE char *merkmal_candidates_compare(
     const char *system_name,
     const char *candidates_csv,
@@ -1269,51 +1273,246 @@ char *merkmal_bundle_compare(
     return jb_finish(&b);
 }
 
+static char *graphemes_json(const char *text, mk_string_list *list)
+{
+    jbuf b;
+
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,");
+    if (text != NULL) {
+        jb_cat(&b, "\"text\":");
+        jb_str(&b, text);
+        jb_cat(&b, ",");
+    }
+    jb_cat(&b, "\"graphemes\":[");
+    for (size_t i = 0; i < mk_string_list_size(list); i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_string_list_get(list, i));
+    }
+    jb_cat(&b, "]}");
+    return jb_finish(&b);
+}
+
+/* The compatible graphemes of a bundle, ranked by mean dissimilarity to the
+ * anchors in `anchors_csv` (empty: inventory order). */
 EMSCRIPTEN_KEEPALIVE
 char *merkmal_bundle_matching(
     const char *system_name,
     const char *text,
-    const char *node_weights
+    const char *anchors_csv
 )
 {
     const mk_system *sys = NULL;
     mk_bundle *bundle = NULL;
     mk_string_list *matches = NULL;
+    char **anchors = NULL;
+    size_t anchor_count = 0;
     char *canon = NULL;
+    char *out;
     mk_status st;
-    jbuf b;
-    const char *nw = (node_weights && *node_weights) ? node_weights : NULL;
 
     st = get_system(system_name, &sys);
     if (st != MK_OK)
         return error_json(st, system_name);
-    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
-    if (st != MK_OK)
-        return error_json(st, text);
-    st = mk_bundle_to_text(bundle, &canon);
-    if (st != MK_OK) {
-        mk_bundle_free(bundle);
-        return error_json(st, NULL);
+    if (anchors_csv && *anchors_csv) {
+        st = split_csv(anchors_csv, MK_MATRIX_MAX, &anchors, &anchor_count);
+        if (st != MK_OK)
+            return error_json(st, "provide at most 100 anchors");
     }
-    st = mk_bundle_compatible_graphemes(bundle, nw, &matches);
+    st = (text && *text) ? mk_bundle_from_text(sys, text, &bundle) : mk_bundle_new(sys, &bundle);
+    if (st != MK_OK) {
+        free_csv(anchors, anchor_count);
+        return error_json(st, text);
+    }
+    st = mk_bundle_to_text(bundle, &canon);
+    if (st == MK_OK)
+        st = mk_bundle_compatible_graphemes(bundle, (const char *const *)anchors, anchor_count, &matches);
     mk_bundle_free(bundle);
+    free_csv(anchors, anchor_count);
     if (st != MK_OK) {
         mk_string_free(canon);
         return error_json(st, NULL);
     }
-
-    jb_init(&b);
-    jb_cat(&b, "{\"ok\":true,\"text\":");
-    jb_str(&b, canon);
+    out = graphemes_json(canon, matches);
     mk_string_free(canon);
-    jb_cat(&b, ",\"graphemes\":[");
-    for (size_t i = 0; i < mk_string_list_size(matches); i++) {
+    mk_string_list_free(matches);
+    return out;
+}
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_matching(const char *system_name, const char *query, int exact)
+{
+    const mk_system *sys = NULL;
+    mk_string_list *matches = NULL;
+    char *out;
+    mk_status st;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = mk_system_matching(sys, query ? query : "", exact != 0, &matches);
+    if (st != MK_OK)
+        return error_json(st, query);
+    out = graphemes_json(NULL, matches);
+    mk_string_list_free(matches);
+    return out;
+}
+
+/* At most this many segments for the set queries. */
+#define MK_SET_MAX 500
+
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_bundle_covering(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_bundle *bundle = NULL;
+    char *out;
+    mk_status st;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_bundle_covering(sys, (const char *const *)items, count, &bundle, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    out = bundle_to_json(bundle);
+    mk_bundle_free(bundle);
+    return out;
+}
+
+/* {"ok":true,"shared":[["column","value"],...]} in column order. */
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_shared_features(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_string_list *shared = NULL;
+    char *out;
+    mk_status st;
+    jbuf b;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_system_shared_features(sys, (const char *const *)items, count, &shared, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"shared\":[");
+    for (size_t i = 0; i < mk_string_list_size(shared); i++) {
+        const char *item = mk_string_list_get(shared, i);
+        const char *eq = strchr(item, '=');
+        size_t len = eq ? (size_t)(eq - item) : strlen(item);
+
         if (i > 0)
             jb_cat(&b, ",");
-        jb_str(&b, mk_string_list_get(matches, i));
+        jb_cat(&b, "[");
+        jb_strn(&b, item, len);
+        jb_cat(&b, ",");
+        jb_str(&b, eq ? eq + 1 : "");
+        jb_cat(&b, "]");
     }
     jb_cat(&b, "]}");
-    mk_string_list_free(matches);
+    mk_string_list_free(shared);
+    return jb_finish(&b);
+}
+
+/* {"ok":true,"segments":[...],"columns":[...],"table":[[cell,...],...],
+ *  "method":"exact"|"greedy","indistinguishable":[[...],...]} */
+EMSCRIPTEN_KEEPALIVE
+char *merkmal_minimal_matrix(const char *system_name, const char *segments_csv)
+{
+    const mk_system *sys = NULL;
+    char **items = NULL;
+    size_t count = 0;
+    size_t failed_idx = 0;
+    mk_minimal_matrix *m = NULL;
+    char *out;
+    mk_status st;
+    jbuf b;
+    size_t nseg;
+    size_t ncol;
+
+    st = get_system(system_name, &sys);
+    if (st != MK_OK)
+        return error_json(st, system_name);
+    st = split_csv(segments_csv, MK_SET_MAX, &items, &count);
+    if (st != MK_OK)
+        return error_json(st, "provide 1 to 500 segments");
+    st = mk_minimal_matrix_new(sys, (const char *const *)items, count, &m, &failed_idx);
+    if (st != MK_OK) {
+        out = error_json(st, failed_idx < count ? items[failed_idx] : NULL);
+        free_csv(items, count);
+        return out;
+    }
+    free_csv(items, count);
+    nseg = mk_minimal_matrix_segment_count(m);
+    ncol = mk_minimal_matrix_column_count(m);
+    jb_init(&b);
+    jb_cat(&b, "{\"ok\":true,\"segments\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        if (i > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_minimal_matrix_segment(m, i));
+    }
+    jb_cat(&b, "],\"columns\":[");
+    for (size_t j = 0; j < ncol; j++) {
+        if (j > 0)
+            jb_cat(&b, ",");
+        jb_str(&b, mk_minimal_matrix_column(m, j));
+    }
+    jb_cat(&b, "],\"table\":[");
+    for (size_t i = 0; i < nseg; i++) {
+        jb_cat(&b, i > 0 ? ",[" : "[");
+        for (size_t j = 0; j < ncol; j++) {
+            if (j > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_minimal_matrix_cell(m, i, j));
+        }
+        jb_cat(&b, "]");
+    }
+    jb_cat(&b, "],\"method\":");
+    jb_str(&b, mk_minimal_matrix_method(m));
+    jb_cat(&b, ",\"indistinguishable\":[");
+    for (size_t g = 0; g < mk_minimal_matrix_group_count(m); g++) {
+        mk_string_list *group = NULL;
+
+        if (mk_minimal_matrix_group(m, g, &group) != MK_OK) {
+            mk_minimal_matrix_free(m);
+            free(b.data);
+            return error_json(MK_ERR_OOM, NULL);
+        }
+        jb_cat(&b, g > 0 ? ",[" : "[");
+        for (size_t i = 0; i < mk_string_list_size(group); i++) {
+            if (i > 0)
+                jb_cat(&b, ",");
+            jb_str(&b, mk_string_list_get(group, i));
+        }
+        jb_cat(&b, "]");
+        mk_string_list_free(group);
+    }
+    jb_cat(&b, "]}");
+    mk_minimal_matrix_free(m);
     return jb_finish(&b);
 }
 

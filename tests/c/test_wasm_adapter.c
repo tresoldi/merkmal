@@ -46,8 +46,12 @@ char *merkmal_bundle_compare(
 char *merkmal_bundle_matching(
     const char *system_name,
     const char *text,
-    const char *node_weights
+    const char *anchors_csv
 );
+char *merkmal_matching(const char *system_name, const char *query, int exact);
+char *merkmal_bundle_covering(const char *system_name, const char *segments_csv);
+char *merkmal_shared_features(const char *system_name, const char *segments_csv);
+char *merkmal_minimal_matrix(const char *system_name, const char *segments_csv);
 char *merkmal_candidates_compare(
     const char *system_name,
     const char *candidates_csv,
@@ -218,6 +222,49 @@ int main(void)
         j = merkmal_bundle_matching("descriptive", "vocoid=-;voice=-;continuant=+", "");
         if (!j || !strstr(j, "\"s\"")) {
             fprintf(stderr, "merkmal_bundle_matching failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        /* /p/ with voice=+ lists /b/ first: the anchor is p. */
+        j = merkmal_bundle_matching("descriptive", "voice=+;labial_place=bilabial;Manner=stop", "p");
+        if (!j || !strstr(j, "\"graphemes\":[\"b\"")) {
+            fprintf(stderr, "merkmal_bundle_matching with an anchor failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_matching("descriptive", "", "not-a-segment");
+        if (!j || !strstr(j, "\"ok\":false")) {
+            fprintf(stderr, "merkmal_bundle_matching accepted an unknown anchor: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_matching("descriptive", "vocoid=-;voice=-;continuant=+", 0);
+        if (!j || !strstr(j, "\"s\"") || strstr(j, "\"p\"")) {
+            fprintf(stderr, "merkmal_matching failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_bundle_covering("descriptive", "t, d, s");
+        if (!j || !strstr(j, "\"coronal_place\":\"alveolar\"")) {
+            fprintf(stderr, "merkmal_bundle_covering failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_shared_features("descriptive", "t, d, s");
+        if (!j || !strstr(j, "[\"coronal_place\",\"alveolar\"]") || strstr(j, "\"voice\"")) {
+            fprintf(stderr, "merkmal_shared_features failed: %s\n", j ? j : "(null)");
+            failed = 1;
+        }
+        merkmal_free(j);
+
+        j = merkmal_minimal_matrix("descriptive", "p, b, m, f");
+        if (!j || !strstr(j, "\"columns\":[\"voice\",\"Manner\"]") || !strstr(j, "\"method\":\"exact\"")) {
+            fprintf(stderr, "merkmal_minimal_matrix failed: %s\n", j ? j : "(null)");
             failed = 1;
         }
         merkmal_free(j);

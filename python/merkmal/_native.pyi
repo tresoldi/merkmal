@@ -9,6 +9,8 @@ DEFAULT_SYSTEM: str
 LIBRARY_VERSION: str
 DATA_PROFILE: str
 UNICODE_VERSION: str
+MINIMAL_MATRIX_EXACT_LIMIT: int
+MINIMAL_MATRIX_NODE_BUDGET: int
 
 class NativeError(Exception): ...
 class ParseError(ValueError, NativeError): ...
@@ -123,8 +125,31 @@ def bundle_compatible_graphemes(
     text: str,
     system: str | None = None,
     registry: Any | None = None,
-    node_weights: str | None = None,
+    anchors: Sequence[str] | None = None,
 ) -> list[str]: ...
+def matching(
+    query: str,
+    system: str | None = None,
+    exact: bool = False,
+    registry: Any | None = None,
+) -> list[str]: ...
+def bundle_covering(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> str: ...
+def shared_features(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> list[tuple[str, str]]: ...
+def minimal_matrix(
+    graphemes: Sequence[str],
+    system: str | None = None,
+    registry: Any | None = None,
+) -> tuple[
+    list[str], tuple[str, ...], list[tuple[str, ...]], str, list[tuple[str, ...]]
+]: ...
 @overload
 def candidates_compare(
     candidates: Sequence[str],

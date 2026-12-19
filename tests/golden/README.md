@@ -13,6 +13,7 @@ output.
 | `geometry_weighted_distances.tsv` | `tests/c/test_geometry.c` | The same, under each weight preset |
 | `geometry_cases.tsv` | `tests/c/test_geometry.c` (input) | The named feature sets the two files above refer to |
 | `contrast_baseline.tsv` | `tools/contrast_baseline.py --check` | Declared pairs of distinct graphemes at distance zero |
+| `queries.tsv` | `python/tests/test_queries.py`, R's `test-queries.R`, `tests/wasm/queries_test.cjs` | Results of the feature queries (matching, covering, shared features, minimal matrices, anchor ranking) |
 
 `{system}` is each built-in system: `descriptive`, `distinctive`, `phoible`,
 `pbase-hc`, `pbase-jfh`, `pbase-spe` and `pbase-uftc`.
@@ -34,6 +35,11 @@ against, and the check needs no CMake build. The script takes the list of
 graphemes and pairs from the existing files and rewrites only the values, so
 coverage does not change silently. A row that no longer resolves is reported and
 dropped; that is a change of contract and is recorded in CHANGELOG.md.
+
+`queries.tsv` is recorded separately, by `python tools/record_queries.py`
+(`--check` to compare), which likewise keeps the inputs and rewrites the
+results. It pins the feature queries rather than distances, so it is not part
+of the fixtures hash in `behavior.tsv`.
 
 `src/generated/builtin_data.c` is generated separately, by
 `python tools/generate_c_data.py`, which does not touch these fixtures.

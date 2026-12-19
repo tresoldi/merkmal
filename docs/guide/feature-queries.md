@@ -2,12 +2,15 @@
 
 Three common tasks: finding the segments of a system that match a set of
 feature values, finding the feature values that a set of segments share, and
-finding the fewest features that tell a set of segments apart. Both Python and
-R provide an entry point for each (`matching`, `shared_features`,
-`minimal_matrix`). The first two are thin wrappers over abstract segments
+finding the fewest features that tell a set of segments apart. Each is one
+function of the C library (`mk_system_matching`, `mk_system_shared_features`,
+`mk_minimal_matrix_new`; see [c-api.md](c-api.md), Feature queries), and
+Python and R call it under one name (`matching`, `shared_features`,
+`minimal_matrix`), as the browser demonstration does, so all three give the
+same answers. The first two are defined through abstract segments
 (`AbstractSegment` in Python, `abstract_segment()` in R; see
 [../method/abstract-segments.md](../method/abstract-segments.md) for the cell
-syntax), and this guide shows both the wrapper and what it does underneath. All
+syntax), and this guide shows both the query and the bundle it amounts to. All
 three work in the same way for categorical and valued systems.
 
 ## Segments matching a set of feature values
@@ -42,11 +45,27 @@ The same query syntax works for a valued system, with its own feature names:
 True
 ```
 
-`compatible_graphemes()` lists the matches nearest first and leaves out
-placeholder rows (such as `Ø`), which are not segments to be displayed; to
-test a single grapheme, use `query.compatible("f")`. Partial queries match
-in the sense of bundles: a column given as `+` matches only `+`, so a query
-for `round=+` does not return segments for which rounding does not apply.
+`matching` and `compatible_graphemes()` leave out placeholder rows (such as
+`Ø`) and tones, which are not segments to be displayed; to test a single
+grapheme, use `query.compatible("f")`. Partial queries match in the sense of
+bundles: a column given as `+` matches only `+`, so a query for `round=+`
+does not return segments for which rounding does not apply.
+
+The matches of `matching`, and of a bundle written as text, come in the order
+of the system's table. A bundle made from a segment remembers it as its
+*anchor*, and lists the matches by their dissimilarity to it (ties in table
+order), so that a segment edited into a class shows its nearest relatives
+first; `anchor=` names other segments, and a list of them ranks by the mean
+dissimilarity:
+
+```python
+>>> voiced = merkmal.AbstractSegment("voice=+;vocoid=-")
+>>> voiced.compatible_graphemes(anchor="p")[:3]
+['b', 'b̪', 'g']
+>>> p = merkmal.AbstractSegment.from_grapheme("p")
+>>> p.with_cells(voice="+", labial_place="*").compatible_graphemes()
+['b', 'b̪']
+```
 
 ## Feature values shared by a set of segments
 
@@ -71,11 +90,12 @@ True
 ```
 
 Querying the covering bundle gives the class back, including segments of the
-table that share the same values but were not in the list:
+table that share the same values but were not in the list; it is anchored on
+its members, so the segments nearest them on average come first:
 
 ```python
 >>> cover.compatible_graphemes()
-['d', 's', 't', 'z']
+['t', 'd', 's', 'z']
 ```
 
 As the columns of a bundle are independent, the covering bundle of segments

@@ -79,7 +79,7 @@ static const char toy_valued_model[] =
     "grapheme tʰ voice=- spreadGlottis=+ labial=-\n"
     "grapheme kʰ voice=- spreadGlottis=+ labial=0\n";
 
-enum { OP_COUNT = 12 };
+enum { OP_COUNT = 15 };
 
 static const char *const op_names[OP_COUNT] = {
     "mk_segment_ipa",
@@ -93,7 +93,10 @@ static const char *const op_names[OP_COUNT] = {
     "mk_system_segment_distance_ex (marked clusters)",
     "mk_system_feature_vector (cluster)",
     "mk_system_diagnose and mk_ascii_chao_digits",
-    "mk_registry_add_model_text_n (valued)"
+    "mk_registry_add_model_text_n (valued)",
+    "mk_minimal_matrix_new and its groups",
+    "mk_bundle_covering and mk_system_shared_features",
+    "mk_system_matching and anchored mk_bundle_compatible_graphemes"
 };
 
 static mk_status run(int op)
@@ -168,6 +171,52 @@ static mk_status run(int op)
             status = mk_ascii_chao_digits("ma55", &converted);
             mk_string_free(converted);
         }
+        break;
+    }
+    case 12: {
+        /* The placeholder is indistinguishable from p and from b, which
+         * differ: two groups, and an exact search. */
+        const char *segments[] = {"\xc3\x98", "p", "b", "p"};
+        mk_minimal_matrix *m = NULL;
+        size_t g;
+
+        status = mk_minimal_matrix_new(descriptive, segments, 4, &m, NULL);
+        for (g = 0; status == MK_OK && g < mk_minimal_matrix_group_count(m); g++) {
+            status = mk_minimal_matrix_group(m, g, &list);
+            mk_string_list_free(list);
+            list = NULL;
+        }
+        if (status == MK_OK && (mk_minimal_matrix_group_count(m) != 2 || strcmp(mk_minimal_matrix_method(m), "exact") != 0)) {
+            status = MK_ERR_PARSE;
+        }
+        mk_minimal_matrix_free(m);
+        break;
+    }
+    case 13: {
+        const char *segments[] = {"t", "d", "s"};
+        mk_bundle *cover = NULL;
+
+        status = mk_bundle_covering(descriptive, segments, 3, &cover, NULL);
+        mk_bundle_free(cover);
+        if (status == MK_OK) {
+            status = mk_system_shared_features(descriptive, segments, 3, &list, NULL);
+        }
+        break;
+    }
+    case 14: {
+        const char *anchors[] = {"p", "t"};
+        mk_bundle *query = NULL;
+
+        status = mk_system_matching(descriptive, "voice=+;labial_place=bilabial;Manner=stop", true, &list);
+        mk_string_list_free(list);
+        list = NULL;
+        if (status == MK_OK) {
+            status = mk_bundle_from_text(descriptive, "voice=+;labial_place=bilabial;Manner=stop", &query);
+        }
+        if (status == MK_OK) {
+            status = mk_bundle_compatible_graphemes(query, anchors, 2, &list);
+        }
+        mk_bundle_free(query);
         break;
     }
     case 11: {

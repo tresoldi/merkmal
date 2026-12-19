@@ -221,6 +221,49 @@ def test_abstract_segment_covering() -> None:
         )
 
 
+def test_compatible_graphemes_are_ranked_by_the_anchor() -> None:
+    """A bundle edited from a segment lists the segments nearest that segment
+    first; a covering bundle, those nearest its members on average; one parsed
+    from text, the table's order. An explicit anchor overrides all three."""
+    table = {g: i for i, g in enumerate(merkmal.inventory())}
+
+    def ranked(found: list[str], anchors: list[str]) -> bool:
+        keys = [
+            (
+                math.floor(
+                    math.fsum(merkmal.distance(a, g) for a in anchors) / len(anchors) * 1e12 + 0.5
+                ),
+                table[g],
+            )
+            for g in found
+        ]
+        return keys == sorted(keys)
+
+    voiced = merkmal.AbstractSegment("voice=+;vocoid=-")
+    unranked = voiced.compatible_graphemes()
+    assert unranked == sorted(unranked, key=table.__getitem__)
+    by_p = voiced.compatible_graphemes(anchor="p")
+    assert by_p[0] == "b" and sorted(by_p) == sorted(unranked) and ranked(by_p, ["p"])
+    by_pt = voiced.compatible_graphemes(anchor=["p", "t"])
+    assert ranked(by_pt, ["p", "t"])
+    assert voiced.compatible_graphemes(anchor=[]) == unranked
+
+    p = merkmal.AbstractSegment.from_grapheme("p")
+    edited = p.with_cells(voice="+", labial_place="*", Manner="*")
+    assert edited.compatible_graphemes() == edited.compatible_graphemes(anchor="p")
+    assert edited.compatible_graphemes()[0] == "b"
+    assert edited == merkmal.AbstractSegment(edited.text)  # the anchor is not identity
+
+    cover = merkmal.AbstractSegment.covering(["t", "d", "s", "t"])
+    assert cover.compatible_graphemes() == cover.compatible_graphemes(anchor=["t", "d", "s"])
+    assert ranked(cover.compatible_graphemes(), ["t", "d", "s"])
+
+    with pytest.raises(ValueError):
+        voiced.compatible_graphemes(anchor="not-a-segment")
+    with pytest.raises(TypeError):
+        voiced.compatible_graphemes(node_weights="ignore-length")  # type: ignore[call-arg]
+
+
 def test_abstract_segment_errors() -> None:
     blank = merkmal.AbstractSegment(system="distinctive")
     assert set(blank.cells.values()) == {"*"}
@@ -236,7 +279,6 @@ def test_abstract_segments_take_node_weights_like_distance() -> None:
     a = merkmal.AbstractSegment.from_grapheme("a")
     preset = a.compare("aː", node_weights="ignore-length")
     assert preset.distance == merkmal.distance("a", "aː", node_weights="ignore-length")
-    assert a.compatible_graphemes(node_weights="ignore-length")
     with pytest.raises(TypeError):
         a.compare("aː", weights="ignore-length")  # type: ignore[call-arg]
 

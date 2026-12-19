@@ -62,5 +62,8 @@ size_t mki_bundle_column_levels(const mk_bundle *bundle, size_t column);
 /* "column=value" for the values in `mask` (a range for an ordinal column);
  * free with free(). */
 mk_status mki_bundle_atom_text(const mk_bundle *bundle, size_t column, uint64_t mask, char **out);
+/* The canonical text of cell `column`, as mk_bundle_get writes it, by index;
+ * free with free(). */
+mk_status mki_bundle_cell_text(const mk_bundle *bundle, size_t column, char **out);
 
 #endif

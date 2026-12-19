@@ -45,7 +45,7 @@ there are no include cycles:
 | Orthography | `normalize`, `ipa`, `tone` |
 | Data | `inventory` (row access), `geometry` (geometry and the three scorers), `generated/builtin_data` |
 | Resolution | `resolver`: a grapheme to its feature set, by lookup or synthesis |
-| Built on resolution | `basis`, `cluster`, `vector`, `bundle`, `candidates`, `classes`, `natural`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
+| Built on resolution | `basis`, `cluster`, `vector`, `bundle`, `minimal_matrix`, `candidates`, `classes`, `natural`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
 | Entry points | `system`, `registry`, `tokenize`, `string_list`, `status`, `version` |
 
 A helper used by one module is `static` in that module. Before adding a
