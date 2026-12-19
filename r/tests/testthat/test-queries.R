@@ -49,11 +49,6 @@ test_that("minimal_matrix groups are pairwise indistinguishable", {
     mm$indistinguishable,
     list(c("N", "\u0279\u032a\u0339\u0329"), c("\u0279\u032a\u0339\u0329", "R"))
   )
-  expect_identical(merkmal:::.maximal_cliques(3L, list(2L, c(1L, 3L), 2L)), list(1:2, 2:3))
-  expect_identical(
-    merkmal:::.maximal_cliques(4L, list(c(2L, 3L), c(1L, 3L), c(1L, 2L), integer(0))),
-    list(1:3)
-  )
 })
 
 test_that("matching an empty query returns every segment but placeholders", {
@@ -61,4 +56,72 @@ test_that("matching an empty query returns every segment but placeholders", {
   inventory <- system_inventory("descriptive")
   expected <- inventory[!startsWith(inventory, "\u00d8")]
   expect_setequal(found, expected)
+})
+
+test_that("minimal_matrix is greedy past 40 segments", {
+  inventory <- system_inventory("descriptive")
+  inventory <- inventory[!startsWith(inventory, "\u00d8")]
+  expect_identical(minimal_matrix(inventory[1:41])$method, "greedy")
+  expect_identical(minimal_matrix(c(inventory[1:40], inventory[1:3]))$method, "exact")
+  expect_error(minimal_matrix(character(0)), "non-empty")
+  expect_error(shared_features(c("p", "not-a-segment")), "not-a-segment")
+  expect_error(matching("nasal=-"), "privative")
+})
+
+test_that("compatible_graphemes are ranked by the segment's anchor", {
+  voiced <- abstract_segment("voice=+;vocoid=-")
+  table <- system_inventory("descriptive")
+  unranked <- compatible_graphemes(voiced)
+  expect_identical(unranked, table[table %in% unranked])
+  expect_identical(compatible_graphemes(voiced, anchor = "p")[1:3], c("b", "b\u032a", "g"))
+  p <- abstract_segment_from_grapheme("p")
+  edited <- with_cells(p, voice = "+", labial_place = "*")
+  expect_identical(compatible_graphemes(edited), c("b", "b\u032a"))
+  cover <- abstract_segment_covering(c("t", "d", "s", "t"))
+  expect_identical(compatible_graphemes(cover), c("t", "d", "s", "z"))
+  expect_identical(compatible_graphemes(cover), compatible_graphemes(cover, anchor = c("t", "d", "s")))
+  expect_error(compatible_graphemes(voiced, anchor = "not-a-segment"), "unknown grapheme")
+})
+
+# tests/golden/queries.tsv, recorded from the Python implementation the C
+# functions replaced (tools/record_queries.py); R reads the same record.
+test_that("feature queries reproduce the recorded results", {
+  path <- test_path("golden", "queries.tsv")
+  rows <- utils::read.delim(
+    path, quote = "", colClasses = "character", na.strings = character(0),
+    encoding = "UTF-8", stringsAsFactors = FALSE
+  )
+  split1 <- function(x, sep) if (nzchar(x)) strsplit(x, sep, fixed = TRUE)[[1L]] else character(0)
+  systems <- list_systems()
+  replayed <- 0L
+  for (i in seq_len(nrow(rows))) {
+    r <- rows[i, ]
+    if (!(r$system %in% systems)) next
+    if (r$kind == "matching") {
+      got <- c(paste(matching(r$input, system = r$system, exact = r$argument == "exact"), collapse = " "), "", "", "")
+    } else if (r$kind == "ranked") {
+      seg <- abstract_segment(r$input, system = r$system)
+      got <- c(paste(compatible_graphemes(seg, anchor = split1(r$argument, " ")), collapse = " "), "", "", "")
+    } else if (r$kind == "covering") {
+      got <- c(as.character(abstract_segment_covering(split1(r$input, " "), system = r$system)), "", "", "")
+    } else if (r$kind == "shared") {
+      shared <- shared_features(split1(r$input, " "), system = r$system)
+      items <- if (length(shared) == 0L) character(0) else paste0(names(shared), "=", unname(shared))
+      got <- c(paste(items, collapse = ";"), "", "", "")
+    } else {
+      m <- minimal_matrix(split1(r$input, " "), system = r$system)
+      rows_text <- if (length(m$columns) == 0L) {
+        rep("", nrow(m$table))
+      } else {
+        apply(m$table, 1L, paste, collapse = ",")
+      }
+      got <- c(
+        paste(m$columns, collapse = " "), m$method, paste(rows_text, collapse = " "),
+        paste(vapply(m$indistinguishable, paste, "", collapse = " "), collapse = ";")
+      )
+    }
+    expect_identical(got, c(r$expected, r$method, r$table, r$groups), label = paste(r$kind, r$system, r$input))
+    replayed <- replayed + 1L
+  }
+  expect_gte(replayed, 70L)
 })

@@ -12,16 +12,19 @@
  * - Objects returned through `T **out` parameters are owned by the caller and
  *   released with their matching destructor: mk_registry_free(),
  *   mk_bundle_free(), mk_candidates_free(), mk_natural_classes_free(),
- *   mk_string_list_free(), mk_reading_clear(), or mk_string_free() for `char *`.
+ *   mk_minimal_matrix_free(), mk_string_list_free(), mk_reading_clear(), or
+ *   mk_string_free() for `char *`.
  * - Every destructor and clear function tolerates `NULL`.
  * - On any non-::MK_OK return, the library leaves nothing for the caller to
  *   free.
  * - Handles returned through `const T **` (such as `const mk_system *`) and
  *   borrowed `const char *` strings remain valid until their owning object
- *   (registry, list, candidate set, or natural-classes object) is freed.
+ *   (registry, list, candidate set, natural-classes object, or minimal
+ *   matrix) is freed.
  *   Adding a runtime model to a registry does not invalidate existing
  *   `const mk_system *` pointers.
- * - Every ::mk_bundle, ::mk_candidates, and ::mk_natural_classes borrows its
+ * - Every ::mk_bundle, ::mk_candidates, ::mk_natural_classes, and
+ *   ::mk_minimal_matrix borrows its
  *   `const mk_system *` and must be freed before the ::mk_registry that owns
  *   that system.
  *
@@ -29,8 +32,8 @@
  * - Once populated, a ::mk_registry and every `const mk_system *` obtained
  *   from it are immutable and safe for concurrent read-only calls from
  *   multiple threads without external locking.
- * - ::mk_candidates and ::mk_natural_classes are immutable after creation and
- *   safe for concurrent read-only calls.
+ * - ::mk_candidates, ::mk_natural_classes and ::mk_minimal_matrix are
+ *   immutable after creation and safe for concurrent read-only calls.
  * - Mutating calls (mk_registry_add_model_text(), mk_registry_add_model_text_ex(),
  *   mk_registry_add_model_text_n(), mk_registry_add_model_text_named(), and
  *   mk_bundle_set()) require external synchronization against any concurrent
@@ -1324,24 +1327,292 @@ MK_API mk_status mk_bundle_compatible(
 
 /**
  * @brief List the system's inventory graphemes compatible with a bundle,
- *        nearest first (ties broken by grapheme).
+ *        ranked by dissimilarity to anchor segments.
  *
- * Intended for display; the ranking never defines bundle identity.
+ * A grapheme is listed when its fully specified bundle is one of `bundle`'s
+ * completions (mk_bundle_compatible()). Tones and CLTS's placeholder
+ * consonants (`Ø`, `Ø̥`, ...) are never listed: a tone is not a segment, and
+ * a placeholder is many completions, not one.
+ *
+ * With `anchor_count > 0`, graphemes are ordered by their mean plain
+ * dissimilarity (mk_system_segment_distance(), default weights) to the
+ * anchors, ties broken by inventory order. With no anchor they are in
+ * inventory order (mk_system_inventory()). The anchor is an argument rather
+ * than part of the bundle, so a bundle's identity stays its cells: a binding
+ * that remembers where a bundle came from (the segment it was edited from, or
+ * the members it covers) passes that here. The order is for display and never
+ * defines bundle identity.
  *
  * @param[in]  bundle       Bundle handle.
- * @param[in]  node_weights Weight preset name, or `NULL` for default.
- * @param[out] out          Receives an owned string list (free with mk_string_list_free()).
- * @retval MK_OK                   List created.
- * @retval MK_ERR_INVALID_ARGUMENT `bundle` or `out` is `NULL`, or unknown preset.
- * @retval MK_ERR_OOM              Allocation failed.
+ * @param[in]  utf8_anchors Array of `anchor_count` NUL-terminated UTF-8
+ *                          graphemes (`NULL` allowed when `anchor_count` is 0).
+ * @param[in]  anchor_count Number of anchors; 0 for inventory order.
+ * @param[out] out          Receives an owned string list (free with
+ *                          mk_string_list_free()); `NULL` on failure.
+ * @retval MK_OK                    List created.
+ * @retval MK_ERR_INVALID_ARGUMENT  `bundle` or `out` is `NULL`, or an anchor is
+ *                                  `NULL`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  An anchor is not recognized; also the other
+ *                                  statuses of mk_system_segment_distance().
+ * @retval MK_ERR_OOM               Allocation failed.
  */
 MK_API mk_status mk_bundle_compatible_graphemes(
     const mk_bundle *bundle,
-    const char *node_weights,
+    const char *const *utf8_anchors,
+    size_t anchor_count,
     mk_string_list **out
 );
 
+/**
+ * @brief Build the covering bundle of `count` (at least one) graphemes: the
+ *        smallest bundle whose completions include every one of them.
+ *
+ * Each cell is the union of the graphemes' values in that column, with "does
+ * not apply" when it does not apply to one of them. A column that is unknown
+ * for one of them, or where one carries several labels of a node group at
+ * once (which alternatives of single labels cannot write), is `?` (with `|0`
+ * when it may not apply). The columns are independent, so the covering bundle
+ * of segments that differ in several columns also admits combinations none of
+ * them has. See `docs/method/abstract-segments.md`.
+ *
+ * @param[in]  system         System handle (must outlive the bundle).
+ * @param[in]  utf8_graphemes Array of `count` NUL-terminated UTF-8 graphemes.
+ * @param[in]  count          Number of graphemes (`>= 1`); repeats are allowed.
+ * @param[out] out            Receives an owned bundle (free with mk_bundle_free()).
+ * @param[out] failed_index   Optional (`NULL` allowed). On a grapheme error,
+ *                            receives the index of the first failing entry.
+ * @retval MK_OK                    Bundle created.
+ * @retval MK_ERR_INVALID_ARGUMENT  `system`, `utf8_graphemes` or `out` is `NULL`,
+ *                                  a grapheme is `NULL`, or `count == 0`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  A grapheme is not recognized (and the other
+ *                                  statuses of mk_bundle_from_grapheme()).
+ * @retval MK_ERR_UNSUPPORTED_MODEL A grapheme is a synthesized cluster or a tone.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
+MK_API mk_status mk_bundle_covering(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_bundle **out,
+    size_t *failed_index
+);
+
 /** @} */ /* end of mk_bundles */
+
+/**
+ * @defgroup mk_queries Feature queries
+ * @brief Segments matching a set of feature values, the values a set of
+ *        segments share, and minimal distinguishing matrices.
+ *
+ * See `docs/guide/feature-queries.md`.
+ * @{
+ */
+
+/**
+ * @brief List the inventory graphemes whose features agree with a query.
+ *
+ * `query` is bundle text (`column=cell;...`, see mk_bundle_from_text()). A
+ * column the query leaves out is `*` (unknown, and may not apply), or with
+ * `exact` `0` (does not apply), so that a grapheme matches only when no other
+ * column applies to it. The graphemes are those of
+ * mk_bundle_compatible_graphemes() with no anchor: in inventory order, with no
+ * tone and no placeholder consonant.
+ *
+ * @param[in]  system System handle.
+ * @param[in]  query  NUL-terminated bundle text; `""` leaves every column out.
+ * @param[in]  exact  Whether a column left out does not apply.
+ * @param[out] out    Receives an owned string list (free with
+ *                    mk_string_list_free()); `NULL` on failure.
+ * @retval MK_OK                   List created (possibly empty).
+ * @retval MK_ERR_INVALID_ARGUMENT `system`, `query` or `out` is `NULL`.
+ * @retval MK_ERR_UNKNOWN_FEATURE  The query names a column the system lacks.
+ * @retval MK_ERR_PARSE            Malformed query or cell.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_system_matching(
+    const mk_system *system,
+    const char *query,
+    bool exact,
+    mk_string_list **out
+);
+
+/**
+ * @brief List the feature values `count` (at least one) graphemes all have.
+ *
+ * The single-valued cells of mk_bundle_covering(), as `column=value` in column
+ * order: a column where the graphemes disagree, where one of them has no
+ * value (`0`, `?`, `*`), or that holds alternatives, a range or a set of
+ * labels is left out. For one grapheme, every cell that applies to it.
+ *
+ * @param[in]  system         System handle.
+ * @param[in]  utf8_graphemes Array of `count` NUL-terminated UTF-8 graphemes.
+ * @param[in]  count          Number of graphemes (`>= 1`).
+ * @param[out] out            Receives an owned string list (free with
+ *                            mk_string_list_free()); `NULL` on failure.
+ * @param[out] failed_index   Optional (`NULL` allowed). On a grapheme error,
+ *                            receives the index of the first failing entry.
+ * @return The statuses of mk_bundle_covering().
+ */
+MK_API mk_status mk_system_shared_features(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_string_list **out,
+    size_t *failed_index
+);
+
+/** @brief Up to this many distinct segments, mk_minimal_matrix_new() searches exactly. */
+#define MK_MINIMAL_MATRIX_EXACT_LIMIT 40
+/** @brief Search nodes the exact search may visit before it falls back to greedy. */
+#define MK_MINIMAL_MATRIX_NODE_BUDGET 500000
+
+/**
+ * @brief Opaque minimal distinguishing matrix of a set of segments.
+ *
+ * Immutable after creation and safe for concurrent read-only calls. Its
+ * column names are borrowed from the system: free it before the
+ * ::mk_registry that owns the system.
+ */
+typedef struct mk_minimal_matrix mk_minimal_matrix;
+
+/**
+ * @brief Find a smallest set of columns on which every distinguishable pair
+ *        of `count` (at least one) graphemes differs.
+ *
+ * Each grapheme is read as its fully specified bundle (mk_bundle_from_grapheme()).
+ * Two segments differ in a column when neither cell is unknown (`?`, `*`) and
+ * the cells differ: two values (a binary pole, an ordinal level, a node-group
+ * label set), or a value against "does not apply". Repeated graphemes (equal
+ * strings) count once, at their first position.
+ *
+ * For up to ::MK_MINIMAL_MATRIX_EXACT_LIMIT distinct segments the search is
+ * exact and returns, among the smallest sets, the first in the system's column
+ * order (mk_minimal_matrix_method() is `"exact"`). Beyond it, or once the
+ * search has visited ::MK_MINIMAL_MATRIX_NODE_BUDGET nodes, the set is the
+ * greedy cover (repeatedly the column separating the most pairs not yet
+ * separated, the first on a tie), and the method is `"greedy"`.
+ *
+ * Pairs that differ in no column are left out of the requirement and reported
+ * as groups (mk_minimal_matrix_group()): the largest sets of segments that are
+ * pairwise indistinguishable (maximal cliques). With an unknown cell,
+ * "differs in no column" is not transitive, so a segment can be in two
+ * groups, and two segments in no common group differ in some column of the
+ * matrix. Members are in input order, and groups are ordered by their
+ * members' positions.
+ *
+ * @param[in]  system         System handle (must outlive the matrix).
+ * @param[in]  utf8_graphemes Array of `count` NUL-terminated UTF-8 graphemes.
+ * @param[in]  count          Number of graphemes (`>= 1`).
+ * @param[out] out            Receives an owned matrix (free with
+ *                            mk_minimal_matrix_free()); `NULL` on failure.
+ * @param[out] failed_index   Optional (`NULL` allowed). On a grapheme error,
+ *                            receives the index of the first failing entry.
+ * @retval MK_OK                    Matrix built.
+ * @retval MK_ERR_INVALID_ARGUMENT  `system`, `utf8_graphemes` or `out` is `NULL`,
+ *                                  a grapheme is `NULL`, or `count == 0`.
+ * @retval MK_ERR_UNKNOWN_GRAPHEME  A grapheme is not recognized (and the other
+ *                                  statuses of mk_bundle_from_grapheme()).
+ * @retval MK_ERR_UNSUPPORTED_MODEL A grapheme is a synthesized cluster or a tone.
+ * @retval MK_ERR_OOM               Allocation failed.
+ */
+MK_API mk_status mk_minimal_matrix_new(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_minimal_matrix **out,
+    size_t *failed_index
+);
+
+/**
+ * @brief Free a minimal matrix. Tolerates `NULL`.
+ *
+ * @param[in] matrix Matrix to free, or `NULL` (no-op).
+ */
+MK_API void mk_minimal_matrix_free(mk_minimal_matrix *matrix);
+
+/**
+ * @brief Return the number of distinct segments (rows), or `0` for `NULL`.
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @return Segment count.
+ */
+MK_API size_t mk_minimal_matrix_segment_count(const mk_minimal_matrix *matrix);
+
+/**
+ * @brief Return segment (row) `index`, in input order, or `NULL` if out of range.
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @param[in] index  Zero-based segment index.
+ * @return Borrowed string valid until mk_minimal_matrix_free(), or `NULL`.
+ */
+MK_API const char *mk_minimal_matrix_segment(const mk_minimal_matrix *matrix, size_t index);
+
+/**
+ * @brief Return the number of chosen columns, or `0` for `NULL`.
+ *
+ * `0` when no two segments differ (one segment, or only indistinguishable ones).
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @return Column count.
+ */
+MK_API size_t mk_minimal_matrix_column_count(const mk_minimal_matrix *matrix);
+
+/**
+ * @brief Return chosen column `index`, in the system's column order, or `NULL`
+ *        if out of range.
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @param[in] index  Zero-based column index.
+ * @return Borrowed column name valid as long as the registry, or `NULL`.
+ */
+MK_API const char *mk_minimal_matrix_column(const mk_minimal_matrix *matrix, size_t index);
+
+/**
+ * @brief Return a segment's cell in a chosen column, as mk_bundle_get() writes
+ *        it, or `NULL` if either index is out of range.
+ *
+ * @param[in] matrix  Matrix handle, or `NULL`.
+ * @param[in] segment Zero-based segment index.
+ * @param[in] column  Zero-based chosen-column index.
+ * @return Borrowed string valid until mk_minimal_matrix_free(), or `NULL`.
+ */
+MK_API const char *mk_minimal_matrix_cell(const mk_minimal_matrix *matrix, size_t segment, size_t column);
+
+/**
+ * @brief Return how the columns were found: `"exact"` (proven smallest) or
+ *        `"greedy"` (an approximation), or `NULL` for `NULL`.
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @return Static string (never freed), or `NULL`.
+ */
+MK_API const char *mk_minimal_matrix_method(const mk_minimal_matrix *matrix);
+
+/**
+ * @brief Return the number of indistinguishable groups, or `0` for `NULL`.
+ *
+ * @param[in] matrix Matrix handle, or `NULL`.
+ * @return Group count.
+ */
+MK_API size_t mk_minimal_matrix_group_count(const mk_minimal_matrix *matrix);
+
+/**
+ * @brief Return the members of indistinguishable group `index`, in input order.
+ *
+ * @param[in]  matrix Matrix handle.
+ * @param[in]  index  Zero-based group index (`< mk_minimal_matrix_group_count()`).
+ * @param[out] out    Receives an owned string list (free with mk_string_list_free()).
+ * @retval MK_OK                   List created.
+ * @retval MK_ERR_INVALID_ARGUMENT `matrix` or `out` is `NULL`, or index out of range.
+ * @retval MK_ERR_OOM              Allocation failed.
+ */
+MK_API mk_status mk_minimal_matrix_group(
+    const mk_minimal_matrix *matrix,
+    size_t index,
+    mk_string_list **out
+);
+
+/** @} */ /* end of mk_queries */
+
 
 /**
  * @defgroup mk_candidates Candidate sets

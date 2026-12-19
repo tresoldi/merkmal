@@ -16,6 +16,7 @@ OBJECTS = \
 	merkmal/geometry.o \
 	merkmal/inventory.o \
 	merkmal/ipa.o \
+	merkmal/minimal_matrix.o \
 	merkmal/model_text.o \
 	merkmal/natural.o \
 	merkmal/normalize.o \

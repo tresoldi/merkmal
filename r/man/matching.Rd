@@ -29,7 +29,8 @@ systems.}
 }
 \value{
 \itemize{
-\item \code{matching()}: a character vector of compatible graphemes, nearest first.
+\item \code{matching()}: a character vector of the matching graphemes, in the order of
+the system's table (placeholder rows and tones left out).
 \item \code{shared_features()}: a named character vector of shared single-valued
 columns, in column order.
 \item \code{minimal_matrix()}: an object of class \code{"merkmal_minimal_matrix"} (a list
@@ -48,6 +49,14 @@ feature specification. \code{shared_features()} returns the single-valued featur
 specifications common to every segment in a set. \code{minimal_matrix()} finds a
 smallest set of columns that distinguishes every distinguishable pair of
 segments.
+}
+\details{
+Each function is one call to the C library (\code{mk_system_matching},
+\code{mk_system_shared_features}, \code{mk_minimal_matrix_new}), as in Python.
+\code{minimal_matrix()} searches exactly for up to 40 distinct segments and
+returns, among the smallest sets of columns, the first in the system's
+column order; beyond that, or past 500,000 search nodes, the set is
+greedy.
 }
 \examples{
 found <- matching(c(vocoid = "-", voice = "-", continuant = "+"))

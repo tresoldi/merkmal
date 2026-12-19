@@ -43,6 +43,10 @@ SEXP r_mk_bundle_with_cells(SEXP, SEXP, SEXP);
 SEXP r_mk_bundle_compare(SEXP, SEXP, SEXP);
 SEXP r_mk_bundle_compatible(SEXP, SEXP);
 SEXP r_mk_bundle_compatible_graphemes(SEXP, SEXP);
+SEXP r_mk_matching(SEXP, SEXP, SEXP, SEXP);
+SEXP r_mk_bundle_covering(SEXP, SEXP, SEXP);
+SEXP r_mk_shared_features(SEXP, SEXP, SEXP);
+SEXP r_mk_minimal_matrix(SEXP, SEXP, SEXP);
 SEXP r_mk_default_system(void);
 SEXP r_mk_sha256(SEXP);
 SEXP r_mk_weight_presets(void);
@@ -85,6 +89,10 @@ static const R_CallMethodDef call_methods[] = {
     {"r_mk_bundle_compare", (DL_FUNC)&r_mk_bundle_compare, 3},
     {"r_mk_bundle_compatible", (DL_FUNC)&r_mk_bundle_compatible, 2},
     {"r_mk_bundle_compatible_graphemes", (DL_FUNC)&r_mk_bundle_compatible_graphemes, 2},
+    {"r_mk_matching", (DL_FUNC)&r_mk_matching, 4},
+    {"r_mk_bundle_covering", (DL_FUNC)&r_mk_bundle_covering, 3},
+    {"r_mk_shared_features", (DL_FUNC)&r_mk_shared_features, 3},
+    {"r_mk_minimal_matrix", (DL_FUNC)&r_mk_minimal_matrix, 3},
     {"r_mk_default_system", (DL_FUNC)&r_mk_default_system, 0},
     {"r_mk_sha256", (DL_FUNC)&r_mk_sha256, 1},
     {"r_mk_weight_presets", (DL_FUNC)&r_mk_weight_presets, 0},

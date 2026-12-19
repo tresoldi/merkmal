@@ -1048,14 +1048,158 @@ SEXP r_mk_bundle_compatible(SEXP ptr, SEXP x)
     return out;
 }
 
-SEXP r_mk_bundle_compatible_graphemes(SEXP ptr, SEXP weights)
+/* A character vector as an array of UTF-8 strings, allocated with R_alloc;
+ * NA is an error naming `what`. */
+static const char **r_strings(SEXP x, const char *what)
+{
+    R_xlen_t n = XLENGTH(x);
+    const char **items = (const char **)R_alloc((size_t)n + 1, sizeof(*items));
+
+    for (R_xlen_t i = 0; i < n; i++) {
+        if (STRING_ELT(x, i) == NA_STRING) {
+            Rf_error("merkmal: %s: NA", what);
+        }
+        items[i] = Rf_translateCharUTF8(STRING_ELT(x, i));
+    }
+    return items;
+}
+
+/* Raises for a failed call over graphemes, naming the first that failed. */
+static void fail_graphemes(mk_status status, const char *what, const char **items, R_xlen_t n, size_t failed)
+{
+    if (status != MK_OK && status != MK_ERR_OOM && (R_xlen_t)failed < n) {
+        Rf_error("merkmal: %s: segment '%s': %s", what, items[failed], mk_status_string(status));
+    }
+    fail_status(status, what);
+}
+
+/* The compatible graphemes, ranked by mean dissimilarity to `anchors` (a
+ * character vector, possibly empty) or in inventory order. */
+SEXP r_mk_bundle_compatible_graphemes(SEXP ptr, SEXP anchors)
 {
     mk_string_list *list = NULL;
-    mk_status status = mk_bundle_compatible_graphemes(get_bundle(ptr)->bundle, optional_string(weights, "node_weights"), &list);
+    R_xlen_t n = Rf_isNull(anchors) ? 0 : XLENGTH(anchors);
+    const char **items = n > 0 ? r_strings(anchors, "anchor") : NULL;
+    mk_status status = mk_bundle_compatible_graphemes(get_bundle(ptr)->bundle, items, (size_t)n, &list);
     if (status != MK_OK) {
         fail_status(status, "compatible graphemes");
     }
     return take_list(list);
+}
+
+SEXP r_mk_matching(SEXP reg, SEXP system, SEXP query, SEXP exact)
+{
+    const mk_system *sys = get_system(reg, system);
+    mk_string_list *list = NULL;
+    mk_status status = mk_system_matching(sys, one_string(query, "query"), Rf_asLogical(exact) == TRUE, &list);
+    if (status != MK_OK) {
+        fail_status(status, "matching");
+    }
+    return take_list(list);
+}
+
+SEXP r_mk_bundle_covering(SEXP reg, SEXP system, SEXP graphemes)
+{
+    r_registry *box = get_box(reg);
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_bundle *bundle = NULL;
+    size_t failed = 0;
+    mk_status status = mk_bundle_covering(sys, items, (size_t)n, &bundle, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "abstract_segment_covering", items, n, failed);
+    }
+    return wrap_bundle(bundle, box, reg);
+}
+
+/* A named character vector: values named by column, in column order. */
+SEXP r_mk_shared_features(SEXP reg, SEXP system, SEXP graphemes)
+{
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_string_list *list = NULL;
+    size_t failed = 0;
+    size_t count;
+    SEXP out;
+    SEXP names;
+    mk_status status = mk_system_shared_features(sys, items, (size_t)n, &list, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "shared_features", items, n, failed);
+    }
+    count = mk_string_list_size(list);
+    out = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)count));
+    names = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)count));
+    for (size_t i = 0; i < count; i++) {
+        const char *item = mk_string_list_get(list, i);
+        const char *eq = strchr(item, '=');
+        size_t len = eq != NULL ? (size_t)(eq - item) : strlen(item);
+        SET_STRING_ELT(names, (R_xlen_t)i, Rf_mkCharLenCE(item, (int)len, CE_UTF8));
+        SET_STRING_ELT(out, (R_xlen_t)i, mkutf8(eq != NULL ? eq + 1 : ""));
+    }
+    mk_string_list_free(list);
+    Rf_setAttrib(out, R_NamesSymbol, names);
+    UNPROTECT(2);
+    return out;
+}
+
+/* list(segments, columns, table [character matrix], method, groups). */
+SEXP r_mk_minimal_matrix(SEXP reg, SEXP system, SEXP graphemes)
+{
+    const mk_system *sys = get_system(reg, system);
+    R_xlen_t n = XLENGTH(graphemes);
+    const char **items = r_strings(graphemes, "graphemes");
+    mk_minimal_matrix *m = NULL;
+    size_t failed = 0;
+    size_t nseg;
+    size_t ncol;
+    size_t ngroup;
+    SEXP out;
+    SEXP segments;
+    SEXP columns;
+    SEXP table;
+    SEXP groups;
+    mk_status status = mk_minimal_matrix_new(sys, items, (size_t)n, &m, &failed);
+    if (status != MK_OK) {
+        fail_graphemes(status, "minimal_matrix", items, n, failed);
+    }
+    nseg = mk_minimal_matrix_segment_count(m);
+    ncol = mk_minimal_matrix_column_count(m);
+    ngroup = mk_minimal_matrix_group_count(m);
+    out = PROTECT(Rf_allocVector(VECSXP, 5));
+    segments = Rf_allocVector(STRSXP, (R_xlen_t)nseg);
+    SET_VECTOR_ELT(out, 0, segments);
+    for (size_t i = 0; i < nseg; i++) {
+        SET_STRING_ELT(segments, (R_xlen_t)i, mkutf8(mk_minimal_matrix_segment(m, i)));
+    }
+    columns = Rf_allocVector(STRSXP, (R_xlen_t)ncol);
+    SET_VECTOR_ELT(out, 1, columns);
+    for (size_t j = 0; j < ncol; j++) {
+        SET_STRING_ELT(columns, (R_xlen_t)j, mkutf8(mk_minimal_matrix_column(m, j)));
+    }
+    table = Rf_allocMatrix(STRSXP, (int)nseg, (int)ncol);
+    SET_VECTOR_ELT(out, 2, table);
+    for (size_t i = 0; i < nseg; i++) {
+        for (size_t j = 0; j < ncol; j++) {
+            SET_STRING_ELT(table, (R_xlen_t)(i + j * nseg), mkutf8(mk_minimal_matrix_cell(m, i, j)));
+        }
+    }
+    SET_VECTOR_ELT(out, 3, Rf_mkString(mk_minimal_matrix_method(m)));
+    groups = Rf_allocVector(VECSXP, (R_xlen_t)ngroup);
+    SET_VECTOR_ELT(out, 4, groups);
+    for (size_t g = 0; g < ngroup; g++) {
+        mk_string_list *members = NULL;
+        status = mk_minimal_matrix_group(m, g, &members);
+        if (status != MK_OK) {
+            mk_minimal_matrix_free(m);
+            fail_status(status, "minimal_matrix");
+        }
+        SET_VECTOR_ELT(groups, (R_xlen_t)g, take_list(members));
+    }
+    mk_minimal_matrix_free(m);
+    UNPROTECT(1);
+    return out;
 }
 
 SEXP r_mk_default_system(void)

@@ -39,7 +39,7 @@ compare_abstract(a, b, node_weights = NULL)
 
 is_compatible(segment, x)
 
-compatible_graphemes(segment, node_weights = NULL)
+compatible_graphemes(segment, anchor = NULL)
 }
 \arguments{
 \item{text}{A bundle in text form; \code{""} leaves every cell \code{*}.}
@@ -66,6 +66,15 @@ syntactic, such as \code{`vowel_height` = "2..3"}.}
 \code{"flat"} or \code{"balanced"}. Record a preset with the result (\code{\link[=operation_fingerprint]{operation_fingerprint()}}).}
 
 \item{x}{A character vector of graphemes.}
+
+\item{anchor}{\code{NULL}, or a character vector of graphemes that orders
+\code{compatible_graphemes()}: by dissimilarity to the grapheme, or the mean
+dissimilarity to several, ties in the order of the system's table.
+\code{NULL} uses the segment's own anchor: the grapheme of
+\code{abstract_segment_from_grapheme()} (kept by \code{with_cells()}), or the
+members of \code{abstract_segment_covering()}; a segment from text has none,
+and its compatible graphemes come in table order. The anchor is not part
+of the segment's identity.}
 }
 \value{
 \code{abstract_segment()}, \code{abstract_segment_from_grapheme()},
@@ -74,7 +83,7 @@ syntactic, such as \code{`vowel_height` = "2..3"}.}
 \code{compare_abstract()} a list with \code{distance}, \code{coverage}, \code{minimum},
 \code{maximum} and \code{comparability}; \code{is_compatible()} a logical vector;
 \code{compatible_graphemes()} the system's graphemes compatible with the
-segment, nearest first (for display; the order never decides identity).
+segment, ranked by \code{anchor} (for display; the order never decides identity).
 }
 \description{
 An abstract segment is a feature bundle with no grapheme as its identity:

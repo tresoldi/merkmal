@@ -21,6 +21,7 @@
 #include "geometry.h"
 #include "inventory.h"
 #include "resolver.h"
+#include "string_list.h"
 #include "strings.h"
 #include "system.h"
 
@@ -854,21 +855,14 @@ mk_status mk_bundle_to_text(const mk_bundle *bundle, char **out)
     return MK_OK;
 }
 
-mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out)
+/* Parses `column=cell;...` into `b`, over whatever cells it already has: a
+ * column the text leaves out keeps its cell. On failure `b` is partly
+ * written; callers free it. */
+static mk_status mk_bundle_parse_into(mk_bundle *b, const char *text)
 {
+    const char *p = text;
     mk_status status;
-    const char *p;
-    mk_bundle *b = NULL;
 
-    if (text == NULL || out == NULL) {
-        return MK_ERR_INVALID_ARGUMENT;
-    }
-    *out = NULL;
-    status = mk_bundle_new(system, &b);
-    if (status != MK_OK) {
-        return status;
-    }
-    p = text;
     while (*p != '\0') {
         const char *end = strchr(p, ';');
         const char *eq;
@@ -882,17 +876,14 @@ mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bund
         len = (size_t)(end - p);
         eq = memchr(p, '=', len);
         if (eq == NULL || eq == p) {
-            mk_bundle_free(b);
             return MK_ERR_PARSE;
         }
         index = mk_column_index(b, p, (size_t)(eq - p));
         if (index < 0) {
-            mk_bundle_free(b);
             return MK_ERR_UNKNOWN_FEATURE;
         }
         state = (char *)malloc((size_t)(end - eq));
         if (state == NULL) {
-            mk_bundle_free(b);
             return MK_ERR_OOM;
         }
         memcpy(state, eq + 1, (size_t)(end - eq - 1));
@@ -900,10 +891,29 @@ mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bund
         status = mk_parse_cell(b, &b->columns[index], state, &b->cells[index]);
         free(state);
         if (status != MK_OK) {
-            mk_bundle_free(b);
             return status;
         }
         p = *end == ';' ? end + 1 : end;
+    }
+    return MK_OK;
+}
+
+mk_status mk_bundle_from_text(const mk_system *system, const char *text, mk_bundle **out)
+{
+    mk_status status;
+    mk_bundle *b = NULL;
+
+    if (text == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    *out = NULL;
+    status = mk_bundle_new(system, &b);
+    if (status == MK_OK) {
+        status = mk_bundle_parse_into(b, text);
+    }
+    if (status != MK_OK) {
+        mk_bundle_free(b);
+        return status;
     }
     *out = b;
     return MK_OK;
@@ -1384,9 +1394,13 @@ mk_status mk_bundle_compatible(const mk_bundle *bundle, const char *utf8_graphem
     return MK_OK;
 }
 
+/* Ranking compatible rows. `distance` is the mean dissimilarity to the
+ * anchors, in units of 1e-12; `index` is the row's position in the inventory, which breaks ties
+ * and is the whole order when there is no anchor. */
 typedef struct mk_ranked {
     const char *grapheme;
     double distance;
+    size_t index;
 } mk_ranked;
 
 static int mk_ranked_cmp(const void *x, const void *y)
@@ -1399,42 +1413,66 @@ static int mk_ranked_cmp(const void *x, const void *y)
     if (a->distance > b->distance) {
         return 1;
     }
-    return strcmp(a->grapheme, b->grapheme);
+    return a->index < b->index ? -1 : (a->index > b->index ? 1 : 0);
 }
 
-mk_status mk_bundle_compatible_graphemes(
+/* Every anchor must be a segment the system can score: checked once, so an
+ * unknown anchor fails even when no row is compatible. */
+static mk_status mk_check_anchors(const mk_system *system, const char *const *anchors, size_t count)
+{
+    size_t i;
+    double d;
+    mk_status status;
+
+    if (count > 0 && anchors == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    for (i = 0; i < count; i++) {
+        if (anchors[i] == NULL) {
+            return MK_ERR_INVALID_ARGUMENT;
+        }
+        status = mk_system_segment_distance(system, anchors[i], anchors[i], &d);
+        if (status != MK_OK) {
+            return status;
+        }
+    }
+    return MK_OK;
+}
+
+/* The inventory rows compatible with `bundle`, ranked by mean dissimilarity
+ * to `anchors` (plain segment distance, default weights) and then by
+ * inventory order. */
+static mk_status mk_compatible_rows(
     const mk_bundle *bundle,
-    const char *node_weights,
+    const char *const *anchors,
+    size_t anchor_count,
     mk_string_list **out
 )
 {
-    const mki_builtin_system *builtin;
+    const mki_builtin_system *builtin = bundle->system->builtin;
     const char *scratch[MKI_MAX_ENTRY_FEATURES];
-    mk_ranked *ranked;
-    const char **names;
+    mk_ranked *ranked = NULL;
+    const char **names = NULL;
+    mk_bundle *row = NULL;
     size_t n = 0;
     size_t i;
-    mk_bundle *row = NULL;
+    size_t k;
     mk_status status;
 
-    if (bundle == NULL || out == NULL) {
-        return MK_ERR_INVALID_ARGUMENT;
+    status = mk_check_anchors(bundle->system, anchors, anchor_count);
+    if (status != MK_OK) {
+        return status;
     }
-    *out = NULL;
-    builtin = bundle->system->builtin;
     ranked = (mk_ranked *)malloc((builtin->entry_count + 1) * sizeof(*ranked));
     names = (const char **)malloc((builtin->entry_count + 1) * sizeof(*names));
     status = mk_bundle_alloc(bundle->system, &row);
-    if (ranked == NULL || names == NULL || status != MK_OK) {
-        free(ranked);
-        free(names);
-        mk_bundle_free(row);
-        return status != MK_OK ? status : MK_ERR_OOM;
+    if (status == MK_OK && (ranked == NULL || names == NULL)) {
+        status = MK_ERR_OOM;
     }
-    for (i = 0; i < builtin->entry_count; i++) {
+    for (i = 0; status == MK_OK && i < builtin->entry_count; i++) {
         mki_entry_view entry;
         mk_feature_view view;
-        mk_bundle_comparison cmp;
+        double sum = 0.0;
 
         mki_inventory_row(builtin, i, scratch, &entry);
         view.features = entry.features;
@@ -1448,22 +1486,288 @@ mk_status mk_bundle_compatible_graphemes(
         if (!mk_bundles_intersect(bundle, row)) {
             continue;
         }
-        status = mk_bundle_compare(bundle, row, node_weights, &cmp);
-        if (status != MK_OK) {
-            break;
+        for (k = 0; status == MK_OK && k < anchor_count; k++) {
+            double d = 0.0;
+
+            status = mk_system_segment_distance(bundle->system, anchors[k], entry.grapheme, &d);
+            sum += d;
         }
         ranked[n].grapheme = entry.grapheme;
-        ranked[n++].distance = cmp.distance;
+        /* Rounded to 12 decimals, so that means equal but for the order of
+         * their sums' rounding tie, and inventory order decides. */
+        ranked[n].distance = anchor_count > 0 ? floor(sum / (double)anchor_count * 1e12 + 0.5) : 0.0;
+        ranked[n].index = i;
+        n++;
     }
-    mk_bundle_free(row);
     if (status == MK_OK) {
-        qsort(ranked, n, sizeof(*ranked), mk_ranked_cmp);
+        if (anchor_count > 0) {
+            qsort(ranked, n, sizeof(*ranked), mk_ranked_cmp);
+        }
         for (i = 0; i < n; i++) {
             names[i] = ranked[i].grapheme;
         }
-        status = mk_string_list_new(names, n, out);
+        status = mki_string_list_from_borrowed(names, n, out);
     }
+    mk_bundle_free(row);
     free(ranked);
     free(names);
     return status;
+}
+
+mk_status mk_bundle_compatible_graphemes(
+    const mk_bundle *bundle,
+    const char *const *utf8_anchors,
+    size_t anchor_count,
+    mk_string_list **out
+)
+{
+    if (out != NULL) {
+        *out = NULL;
+    }
+    if (bundle == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    return mk_compatible_rows(bundle, utf8_anchors, anchor_count, out);
+}
+
+/* Feature queries */
+
+mk_status mk_system_matching(const mk_system *system, const char *query, bool exact, mk_string_list **out)
+{
+    mk_bundle *b = NULL;
+    mk_status status;
+    size_t i;
+
+    if (out != NULL) {
+        *out = NULL;
+    }
+    if (system == NULL || query == NULL || out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    status = mk_bundle_new(system, &b);
+    if (status != MK_OK) {
+        return status;
+    }
+    /* Exact: a column the query leaves out does not apply. */
+    if (exact) {
+        for (i = 0; i < b->column_count; i++) {
+            b->cells[i] = mk_cell_na();
+        }
+    }
+    status = mk_bundle_parse_into(b, query);
+    if (status == MK_OK) {
+        status = mk_compatible_rows(b, NULL, 0, out);
+    }
+    mk_bundle_free(b);
+    return status;
+}
+
+/* One member's cell, read as its text form would be: unknown (`?`, `*`),
+ * one exact set of several group labels, or the values it lists. */
+typedef struct mk_cover_column {
+    bool na;
+    bool unknown;
+    bool multi;
+    uint64_t applies;
+} mk_cover_column;
+
+static void mk_cover_add(const mk_bundle *b, const mk_column *col, const mk_cell *c, mk_cover_column *acc)
+{
+    bool open_all = c->na && (c->any || c->mask == mk_full_mask(b, col)) && (col->kind != MKI_DIM_GROUP || c->any);
+
+    if (open_all) {
+        acc->unknown = true;
+        acc->na = true;
+        return;
+    }
+    if (c->na) {
+        acc->na = true;
+    }
+    if (c->na && !c->any && c->mask == 0) {
+        return;
+    }
+    if ((col->kind == MKI_DIM_GROUP && c->any) ||
+        (col->kind != MKI_DIM_GROUP && c->mask == mk_full_mask(b, col) && !mk_column_privative(b, col))) {
+        acc->unknown = true;
+    } else if (col->kind == MKI_DIM_GROUP && !c->oneof && mk_popcount(c->mask) > 1) {
+        acc->multi = true;
+    } else {
+        acc->applies |= c->mask;
+    }
+}
+
+/* The values a column can name: its binary poles (with P-base's third value
+ * in a valued system), its levels, or its labels. A value outside them never
+ * reaches the covering cell. */
+static uint64_t mk_domain_mask(const mk_bundle *b, const mk_column *col)
+{
+    if (col->kind == MKI_DIM_ORDINAL) {
+        return mk_full_mask(b, col);
+    }
+    if (col->kind == MKI_DIM_GROUP) {
+        return col->label_count >= 64 ? ~(uint64_t)0 : (((uint64_t)1 << col->label_count) - 1);
+    }
+    if (mk_column_privative(b, col)) {
+        return MK_BIN_PLUS;
+    }
+    return b->scorer == MKI_SCORER_VALUED ? (MK_BIN_PLUS | MK_BIN_MINUS | MK_BIN_NEUTRAL)
+                                          : (MK_BIN_PLUS | MK_BIN_MINUS);
+}
+
+static mk_cell mk_cover_cell(const mk_bundle *b, const mk_column *col, const mk_cover_column *acc)
+{
+    mk_cell c;
+
+    if (acc->unknown || acc->multi) {
+        c = mk_cell_unknown(b, col, 0);
+    } else {
+        memset(&c, 0, sizeof(c));
+        c.mask = acc->applies & mk_domain_mask(b, col);
+        if (col->kind == MKI_DIM_GROUP) {
+            c.oneof = (unsigned char)(mk_popcount(c.mask) > 1);
+        }
+    }
+    if (acc->na) {
+        c.na = 1;
+    }
+    return c;
+}
+
+mk_status mk_bundle_covering(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_bundle **out,
+    size_t *failed_index
+)
+{
+    mk_cover_column *acc = NULL;
+    mk_bundle *cover = NULL;
+    mk_bundle *member = NULL;
+    mk_status status;
+    size_t i;
+    size_t j;
+
+    if (out != NULL) {
+        *out = NULL;
+    }
+    if (system == NULL || utf8_graphemes == NULL || out == NULL || count == 0) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    status = mk_bundle_alloc(system, &cover);
+    if (status != MK_OK) {
+        return status;
+    }
+    acc = (mk_cover_column *)calloc(cover->column_count + 1, sizeof(*acc));
+    if (acc == NULL) {
+        status = MK_ERR_OOM;
+    }
+    for (i = 0; status == MK_OK && i < count; i++) {
+        status = utf8_graphemes[i] == NULL ? MK_ERR_INVALID_ARGUMENT
+                                           : mk_bundle_from_grapheme(system, utf8_graphemes[i], &member);
+        if (status != MK_OK) {
+            if (failed_index != NULL) {
+                *failed_index = i;
+            }
+            break;
+        }
+        for (j = 0; j < cover->column_count; j++) {
+            mk_cover_add(member, &member->columns[j], &member->cells[j], &acc[j]);
+        }
+        mk_bundle_free(member);
+        member = NULL;
+    }
+    if (status == MK_OK) {
+        for (j = 0; j < cover->column_count; j++) {
+            cover->cells[j] = mk_cover_cell(cover, &cover->columns[j], &acc[j]);
+        }
+        *out = cover;
+        cover = NULL;
+    }
+    free(acc);
+    mk_bundle_free(cover);
+    return status;
+}
+
+/* A cell that names one value: not "does not apply", not unknown, and no
+ * alternatives, range or set. Read from the text form, which is what the
+ * caller sees. */
+static bool mk_single_value_text(const char *text)
+{
+    return text[0] != '\0' && strcmp(text, "0") != 0 && strcmp(text, "?") != 0 && strcmp(text, "*") != 0 &&
+        strchr(text, '|') == NULL && strstr(text, "..") == NULL && strchr(text, '&') == NULL;
+}
+
+mk_status mk_system_shared_features(
+    const mk_system *system,
+    const char *const *utf8_graphemes,
+    size_t count,
+    mk_string_list **out,
+    size_t *failed_index
+)
+{
+    mk_bundle *cover = NULL;
+    char **items = NULL;
+    size_t n = 0;
+    size_t i;
+    mk_status status;
+
+    if (out != NULL) {
+        *out = NULL;
+    }
+    if (out == NULL) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    status = mk_bundle_covering(system, utf8_graphemes, count, &cover, failed_index);
+    if (status != MK_OK) {
+        return status;
+    }
+    items = (char **)calloc(cover->column_count + 1, sizeof(*items));
+    if (items == NULL) {
+        status = MK_ERR_OOM;
+    }
+    for (i = 0; status == MK_OK && i < cover->column_count; i++) {
+        mk_text cell = {NULL, 0, 0};
+        mk_text item = {NULL, 0, 0};
+
+        if (!mk_cell_text(cover, &cover->columns[i], &cover->cells[i], &cell)) {
+            status = MK_ERR_OOM;
+        } else if (mk_single_value_text(cell.data)) {
+            if (!mk_text_add(&item, cover->columns[i].name) || !mk_text_add(&item, "=") ||
+                !mk_text_add(&item, cell.data)) {
+                free(item.data);
+                status = MK_ERR_OOM;
+            } else {
+                items[n++] = item.data;
+            }
+        }
+        free(cell.data);
+    }
+    if (status == MK_OK) {
+        status = mki_string_list_adopt(items, n, out);
+    }
+    if (status != MK_OK) {
+        for (i = 0; i < n; i++) {
+            free(items[i]);
+        }
+        free(items);
+    }
+    mk_bundle_free(cover);
+    return status;
+}
+
+mk_status mki_bundle_cell_text(const mk_bundle *bundle, size_t column, char **out)
+{
+    mk_text t = {NULL, 0, 0};
+
+    *out = NULL;
+    if (bundle == NULL || column >= bundle->column_count) {
+        return MK_ERR_INVALID_ARGUMENT;
+    }
+    if (!mk_text_add(&t, "") || !mk_cell_text(bundle, &bundle->columns[column], &bundle->cells[column], &t)) {
+        free(t.data);
+        return MK_ERR_OOM;
+    }
+    *out = t.data;
+    return MK_OK;
 }
