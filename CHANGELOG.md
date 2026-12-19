@@ -76,6 +76,84 @@ Behavior version 10: abstract-segment bounds and compatibility change
   to 40 segments, and its shared features no longer count a column where every
   segment has `0` or `?`, as in Python and R.
 
+### C API consolidated before 1.0
+
+No result changes: every distance, coverage, bound and fingerprint is the same
+(the full inventory matrices of `descriptive`, `distinctive` and `phoible` are
+bit for bit those of the former per-pair calls). The behavior version stays 10.
+
+- **Breaking** (C): one comparison entry point. Removed, with their
+  replacements:
+
+  | removed | replacement |
+  | --- | --- |
+  | `mk_system_segment_distance(system, a, b, out)` | `mk_system_segment_distance(system, a, b, options, out)` (`options` may be `NULL`) |
+  | `mk_system_segment_distance_with_weights(system, a, b, node_weights, out)` | `mk_system_segment_distance` with `options.node_weights` |
+  | `mk_system_segment_distance_ex(system, a, b, node_weights, out, coverage, why)` | `mk_system_segment_compare`, fields `distance`, `coverage`, `why` |
+  | `mk_comparison_detail` | `mk_segment_comparison` (same fields, after `struct_size`) |
+  | `mk_bundle_compare(a, b, node_weights, out)` | `mk_bundle_compare(a, b, options, out)`; only `options.node_weights` applies, another policy is `MK_ERR_INVALID_ARGUMENT` |
+  | `mk_sound_distance(a, b, node_weights, out)` | `mk_sound_distance(a, b, options, out)` |
+
+- **Breaking** (C): one model-loading function.
+  `mk_registry_add_model_text(registry, text, length, name_out,
+  diagnostic_out)` takes the text's length (`strlen` for a C string) and two
+  optional outputs; it replaces the former `mk_registry_add_model_text(registry,
+  text)`, `mk_registry_add_model_text_ex`, `mk_registry_add_model_text_n` and
+  `mk_registry_add_model_text_named`.
+- **Breaking** (C): one vocabulary for the missing-value policies. The enum
+  `mk_cell_policy` and its values `MK_CELL_DEFAULT`, `MK_CELL_SKIP`,
+  `MK_CELL_HALF`, `MK_CELL_FULL` are removed, with `mk_cell_policy_string` and
+  `mk_cell_policy_from_string`: `mk_score_options.unknown` and `.inapplicable`
+  take an `mk_missing_policy` (`MK_MISSING_DEFAULT`, `MK_MISSING_JOINT`,
+  `MK_MISSING_HALF`, `MK_MISSING_FULL`), as `.missing` does.
+  `MK_MISSING_SYSTEM` is renamed `MK_MISSING_DEFAULT`, whose label is now
+  `"default"`; `mk_missing_policy_from_string` also accepts `"system"` and
+  `"skip"`, the spellings of the Python and R arguments, which are unchanged
+  (`missing="system"`, `unknown="skip"`).
+- **Breaking** (C): every struct the caller allocates and the library reads or
+  fills begins with `size_t struct_size` and is prepared by an `_init`
+  function defined in the header: `mk_score_options_init`,
+  `mk_segment_comparison_init`, `mk_bundle_comparison_init`,
+  `mk_candidate_comparison_init`, `mk_diagnosis_init`, `mk_reading_init`,
+  `mk_natural_class_similarity_init`. A struct whose `struct_size` is zero or
+  too small (one zeroed with `memset`, as before) returns
+  `MK_ERR_INVALID_ARGUMENT`. Fields are only ever appended, so these structs
+  can grow after 1.0 without breaking a compiled caller
+  (`docs/guide/c-api.md`, Structs the caller allocates). `mk_reading_clear`
+  keeps `struct_size`.
+- **Breaking** (C): the tokenizers are renamed, freeing the `mk_segment_`
+  prefix for the new handle: `mk_segment_ipa` is `mk_tokenize_ipa`,
+  `mk_segment_ipa_merged` is `mk_tokenize_ipa_merged`, and
+  `mk_system_segment_ipa` is `mk_system_tokenize_ipa`. Python's
+  `segment_ipa`, `segment_ipa_merged` and `system_segment_ipa` and the R
+  functions keep their names.
+- Added (C): resolved segments. `mk_segment_new(system, grapheme, &segment)`
+  normalizes, looks up or synthesizes a grapheme once, and
+  `mk_segment_compare` and `mk_segment_distance` score two of them exactly as
+  the string functions score their graphemes, without resolving them again;
+  `mk_segment_free`, `mk_segment_system`, `mk_segment_grapheme`,
+  `mk_segment_normalized` and `mk_segment_features` complete it. 1,000
+  comparisons of `p` and `b` take 9 ms instead of 13 ms.
+- Added (C): distance matrices. `mk_segment_distance_matrix(rows, row_count,
+  columns, column_count, options, distances, coverage)` scores every row
+  against every column into a row-major array (with `columns == NULL`, the
+  rows against themselves, each unordered pair scored once), and
+  `mk_system_distance_matrix(system, graphemes, count, options, distances,
+  coverage, failed_index)` resolves the graphemes and builds the square
+  matrix. A pair the system refuses to score (two different tones of a valued
+  system) is NaN. The 790-segment inventory of `descriptive` takes 4.6 s
+  instead of 16 s.
+- Added (Python): `merkmal.distance_matrix(segments, other=None, *, system,
+  node_weights, missing, unknown, inapplicable)` and
+  `Registry.distance_matrix`, returning a list of rows; the scoring runs
+  without the GIL, as do `compare` and `CandidateSet.compare`.
+- Changed (R, browser demo): `distance_matrix()` and the Matrix tab call the C
+  matrix instead of scoring every pair, with the same results.
+- Changed (all bindings): a candidate set resolves each candidate once, and a
+  set compared with an identical set is scored as a symmetric matrix:
+  `CandidateSet(inventory).compare(inventory)` over `descriptive` takes 6.4 s
+  instead of 28 s. Anchored `compatible_graphemes` resolves each anchor once.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

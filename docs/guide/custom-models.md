@@ -77,12 +77,12 @@ unscored annotations are intentional.
 
 ## Registering a model in each interface
 
-In **C**, pass the text to `mk_registry_add_model_text_ex` to obtain a line-level
-diagnostic on failure:
+In **C**, pass the text and its length to `mk_registry_add_model_text`, with a
+place for a line-level diagnostic on failure:
 
 ```c
 char *diag = NULL;
-mk_status st = mk_registry_add_model_text_ex(registry, model_text, &diag);
+mk_status st = mk_registry_add_model_text(registry, model_text, strlen(model_text), NULL, &diag);
 if (st != MK_OK) {
     fprintf(stderr, "%s: %s\n", mk_status_string(st), diag ? diag : "");
     mk_string_free(diag);

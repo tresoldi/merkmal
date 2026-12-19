@@ -202,7 +202,7 @@ int main(void)
         return 1;
     }
     if (mk_registry_get_system(registry, "distinctive", &system) == MK_OK &&
-        mk_system_segment_distance(system, "p", "b", &distance) == MK_OK) {
+        mk_system_segment_distance(system, "p", "b", NULL, &distance) == MK_OK) {
         printf("%.4f\n", distance);
     }
     mk_registry_free(registry);

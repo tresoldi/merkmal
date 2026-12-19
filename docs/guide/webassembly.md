@@ -28,7 +28,7 @@ that populate each tab.
   tab.
 - **Register a custom model:** accepts both `@type categorical` and `@type
   valued` models in the [runtime model format](runtime-model-format.md). Strict
-  validation runs in C (`mk_registry_add_model_text_ex`), reporting the
+  validation runs in C (`mk_registry_add_model_text`), reporting the
   offending line and token if a label or `@feature` node is unknown. Models live
   in browser memory until the page is reloaded.
 - **IPA keyboard:** inserts base symbols, combining marks, spacing modifiers,
@@ -41,17 +41,18 @@ that populate each tab.
   see [overview.md](overview.md#4-numeric-feature-vectors)). On a refused
   grapheme, it displays the status, longest valid prefix, offending character,
   and — when a canonical IPA rewrite resolves — the normalized form.
-- **Distance:** computes `mk_system_segment_distance_ex` on two graphemes,
+- **Distance:** computes `mk_system_segment_compare` on two graphemes,
   showing the four-decimal distance alongside its percentage coverage bar and a
   warning badge when comparability is `cross-tier` or `no-shared-dimension`.
 - **Tokenizer:** splits an IPA transcription and highlights in red any token
   the selected system refuses, making coverage gaps visible before an alignment
-  or clustering run. **System-aware** switches between `mk_system_segment_ipa`
-  (longest match in the active system) and `mk_segment_ipa` (orthographic base
+  or clustering run. **System-aware** switches between `mk_system_tokenize_ipa`
+  (longest match in the active system) and `mk_tokenize_ipa` (orthographic base
   characters); **Merge tones** runs `mk_merge_tone_digits` on superscript Chao
   digits and IPA tone letters.
 - **Matrix:** parses up to 100 whitespace- or comma-separated segments and
-  computes their symmetric pairwise distance matrix. Unrecognized segments are
+  computes their symmetric pairwise distance matrix in one call
+  (`mk_segment_distance_matrix`, each segment resolved once). Unrecognized segments are
   highlighted in the headers and produce `—` cells; lists longer than 100
   segments return an explicit error rather than silently truncating.
 

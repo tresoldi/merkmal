@@ -264,11 +264,11 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | Lookup features | `mk_system_grapheme_features` | `get_features(g)` | `merkmal features` | `get_features(x)` | Features tab |
 | Numeric vector | `mk_system_feature_vector` | `feature_vector(g)` | — | `feature_vectors(x)` | Features tab |
 | Pairwise distance | `mk_system_segment_distance` | `distance(a, b)` | `merkmal distance` | `distance(a, b)` | Distance tab |
-| Distance + coverage | `mk_system_segment_distance_ex` | `distance_with_coverage(a, b)` | `merkmal distance` | `distance_with_coverage(a, b)` | Distance tab |
+| Distance + coverage | `mk_system_segment_compare` | `distance_with_coverage(a, b)` | `merkmal distance` | `distance_with_coverage(a, b)` | Distance tab |
 | Detailed compare | `mk_system_segment_compare` | `compare(a, b)` | — | `compare(a, b)` | Distance tab |
-| Distance matrix | loop over `segment_distance` | comprehension / NumPy | — | `distance_matrix(x)` | Matrix tab |
-| Orthographic split | `mk_segment_ipa` | `segment_ipa(s)` | `merkmal segment` | `segment_ipa(x)` | Tokenizer |
-| System-aware split | `mk_system_segment_ipa` | `system_segment_ipa(s)` | `merkmal -s SYS segment` | `system_segment_ipa(x)` | Tokenizer (System-aware) |
+| Distance matrix | `mk_system_distance_matrix`, `mk_segment_distance_matrix` | `distance_matrix(segments)` | — | `distance_matrix(x)` | Matrix tab |
+| Orthographic split | `mk_tokenize_ipa` | `segment_ipa(s)` | `merkmal segment` | `segment_ipa(x)` | Tokenizer |
+| System-aware split | `mk_system_tokenize_ipa` | `system_segment_ipa(s)` | `merkmal -s SYS segment` | `system_segment_ipa(x)` | Tokenizer (System-aware) |
 | Tone merge / split | `mk_merge_tone_digits`, `mk_split_tone` | `merge_tone_digits`, `split_tone` | — | `merge_tone_digits`, `split_tone` | Tokenizer (Merge tones) |
 | ASCII Chao rewrite | `mk_ascii_chao_digits` | `ascii_chao_digits(s)` | — | `ascii_chao_digits(x)` | Tokenizer |
 | Normalize grapheme | `mk_normalize_grapheme` | `normalize(g)` | `merkmal normalize` | `normalize(x)` | Refusal hint |
@@ -276,7 +276,7 @@ vectors, distances, diagnoses, and SHA-256 fingerprints:
 | Abstract segments | `mk_bundle_*` | `AbstractSegment` | — | `abstract_segment`, `compare_abstract` | Uncertain tab |
 | Candidate sets | `mk_candidates_*` | `CandidateSet` | — | `compare_candidates` | Uncertain tab |
 | Natural classes | `mk_natural_classes_*` | `NaturalClasses` | — | `natural_classes` | Natural Classes tab |
-| Custom runtime model | `mk_registry_add_model_text_ex` | `Registry.add_model_text` | — | `mk_registry()`, `add_model()` | Register a custom model |
+| Custom runtime model | `mk_registry_add_model_text` | `Registry.add_model_text` | — | `mk_registry()`, `add_model()` | Register a custom model |
 | Fingerprint | `mk_system_semantic_fingerprint` | `system_fingerprint`, `operation_fingerprint` | `merkmal fingerprint` | `system_fingerprint`, `operation_fingerprint` | Global fingerprint bar |
 
  Notice one deliberate difference in error handling across languages:

@@ -8,7 +8,8 @@ Each rule here is already true of the tree; where a script or a test enforces
 it, that is named.
 
 The language is C99 in strict ISO mode (`CMAKE_C_EXTENSIONS OFF`), with no
-compiler extensions outside the `MK_API` visibility macro in `merkmal.h`.
+compiler extensions outside the `MK_API` visibility macro in `merkmal.h` (and
+`MK_INLINE`, which spells C99 `inline` as `__inline` for MSVC's C compiler).
 
 ## Where things live
 
@@ -41,11 +42,11 @@ there are no include cycles:
 
 | Layer | Modules |
 | --- | --- |
-| Mechanics | `array` (checked growth), `strings`, `utf8`, `unicode_norm` |
+| Mechanics | `abi` (sizes of the structs callers allocate), `array` (checked growth), `strings`, `utf8`, `unicode_norm` |
 | Orthography | `normalize`, `ipa`, `tone` |
 | Data | `inventory` (row access), `geometry` (geometry and the three scorers), `generated/builtin_data` |
 | Resolution | `resolver`: a grapheme to its feature set, by lookup or synthesis |
-| Built on resolution | `basis`, `cluster`, `vector`, `bundle`, `minimal_matrix`, `candidates`, `classes`, `natural`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
+| Built on resolution | `segment` (scoring resolved segments, the `mk_segment` handle, the distance matrices), `basis`, `cluster`, `vector`, `bundle`, `minimal_matrix`, `candidates`, `classes`, `natural`, `diagnose`, `fingerprint`; `model_text` (the runtime-model parser) |
 | Entry points | `system`, `registry`, `tokenize`, `string_list`, `status`, `version` |
 
 A helper used by one module is `static` in that module. Before adding a
@@ -77,6 +78,13 @@ for what it does, never `utils.c`.
 - Stateful public objects are opaque (`mk_registry`, `mk_system`,
   `mk_string_list`, `mk_bundle`). A public struct is a value type with nothing
   to hide (`mk_feature_view`, `mk_diagnosis`, `mk_bundle_comparison`).
+- A public struct the caller allocates and the library reads or fills begins
+  with `size_t struct_size` and has a `static MK_INLINE` `_init` function in
+  `merkmal.h` that zeroes it and sets the size. The library checks the size
+  with `MKI_STRUCT_OK` and clears an output with `MKI_STRUCT_CLEAR`, which
+  keeps it (`src/abi.h`). A field is only ever appended; once one is, the
+  check for that struct takes the size of its first released layout.
+  `mk_feature_view`, passed by value, is the exception.
 - Every internal header includes what its own declarations use.
 
 ## Ownership
@@ -107,9 +115,10 @@ The rule is in the signature:
   persist the numbers. Give each a label in `src/status.c`.
 - A predicate is total. `mk_system_is_segment` answers `false` for input it
   rejects, and the reason comes from the function that resolves it.
-- Where the detail matters, an `_ex` variant returns an owned diagnostic, as
-  `mk_registry_add_model_text_ex` does. Diagnostics are text for people;
-  callers branch on the status.
+- Where the detail matters, an optional output returns an owned diagnostic,
+  as `mk_registry_add_model_text` does. Diagnostics are text for people;
+  callers branch on the status. An operation has one entry point: variants
+  are options or optional outputs, not `_ex` siblings.
 - No `assert`, `abort` or `exit` in the library. A failed allocation is
   `MK_ERR_OOM`, never a crash.
 - A function holding more than one resource cleans up through a single
@@ -121,9 +130,9 @@ The rule is in the signature:
 
 ## Strings, buffers and allocation
 
-- Public text is UTF-8 and NUL-terminated, except where an `_n` variant takes
-  a length (`mk_registry_add_model_text_n`). An `_n` variant refuses an
-  embedded NUL rather than truncating at it, and so does every Python binding.
+- Public text is UTF-8 and NUL-terminated, except where a function takes a
+  length (`mk_registry_add_model_text`). Such a function refuses an embedded
+  NUL rather than truncating at it, and so does every Python binding.
 - Step through UTF-8 with `mki_utf8_step`, which never steps past the
   terminator, even on a truncated sequence.
 - Grow arrays with `mki_grow_array`, which checks `count + extra` and the
