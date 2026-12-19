@@ -267,6 +267,12 @@ same. The behavior version stays 10.
 - Added (Python): `merkmal --version` prints the package and C library
   versions, the data profile and the Unicode version.
 
+- Docs: the method note on abstract segments no longer says they are missing
+  from the WebAssembly adapter (the Queries & Edits and Uncertain tabs use
+  them); the WebAssembly guide lists every export and tab; the PHOIBLE
+  provenance (and so `NOTICE`) names `mk_system_segment_compare` instead of
+  the removed `mk_system_segment_distance_ex`.
+
 ## 0.23.0 (2026-12-19)
 
 Behavior version 9, unchanged: no distance or fingerprint changes.

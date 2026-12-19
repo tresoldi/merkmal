@@ -9,7 +9,9 @@ left open.
 
 The interface is `mk_bundle_*` in `include/merkmal.h`,
 `merkmal.AbstractSegment` in Python, and `abstract_segment()` /
-`compare()` in R. It is not exposed in the WebAssembly JSON adapter.
+`compare()` in R. The browser demo's Queries & Edits and Uncertain tabs call
+it through the WebAssembly JSON adapter (`merkmal_bundle_*` in
+`web/merkmal_wasm.c`).
 
 ## Design
 

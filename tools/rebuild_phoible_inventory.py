@@ -20,8 +20,8 @@ distance; they differ for abstract segments
 cannot.
 
 A contour becomes `?` rather than one of its phases, because choosing a phase
-of `+,-` makes a claim the source does not make. `mk_system_segment_distance_ex`
-reports the resulting loss of coverage.
+of `+,-` makes a claim the source does not make. The coverage of
+`mk_system_segment_compare` reports the resulting loss.
 
 The row sets of this inventory and of v2.0.1 differ; which release's segment
 list to carry is a separate question, and rows without an upstream match keep

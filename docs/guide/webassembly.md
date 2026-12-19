@@ -55,6 +55,16 @@ that populate each tab.
   (`mk_segment_distance_matrix`, each segment resolved once). Unrecognized segments are
   highlighted in the headers and produce `—` cells; lists longer than 100
   segments return an explicit error rather than silently truncating.
+- **Queries & Edits:** the feature queries (`mk_system_matching`,
+  `mk_system_shared_features`, `mk_minimal_matrix_new`) and abstract-segment
+  edits: a grapheme's bundle with some cells changed, its compatible graphemes
+  ranked by distance to an anchor, and the covering bundle of a set
+  (`mk_bundle_*`).
+- **Uncertain:** abstract segments and candidate sets compared with a segment
+  or with each other, with exact bounds (`mk_bundle_compare`,
+  `mk_candidates_compare`).
+- **Natural Classes:** the natural classes of an inventory and the similarity
+  of each pair of its segments (`mk_natural_classes_new`).
 
 Inputs containing an embedded `U+0000` byte are rejected in `web/app.js` before
 crossing Emscripten's `ccall` string boundary (`tests/wasm/app_nul_test.cjs`).
@@ -83,9 +93,10 @@ skips looking for the native test oracle.
 
 ### 2. Calling the JSON adapter (`web/merkmal_wasm.c`)
 
-[`web/merkmal_wasm.c`](../../web/merkmal_wasm.c) wraps `merkmal.h` in ten
-exported functions (`createMerkmal()` in `web/merkmal.js`), intended for
-browser tools that prefer JSON over manual pointer marshalling:
+[`web/merkmal_wasm.c`](../../web/merkmal_wasm.c) wraps `merkmal.h` in
+exported functions that return JSON (`createMerkmal()` in `web/merkmal.js`),
+intended for browser tools that prefer JSON over manual pointer marshalling.
+The basic ones:
 
 | Export | Arguments | JSON response (`ok: true`) |
 | --- | --- | --- |
@@ -98,7 +109,22 @@ browser tools that prefer JSON over manual pointer marshalling:
 | `merkmal_normalize(g)` | `string` | `{"ok":true,"input":...,"normalized":...,"changed":true\|false}` |
 | `merkmal_diagnose(sys, g)` | `string, string` | `{"ok":true,"status":...,"valid_prefix":...,"offending":...}` |
 | `merkmal_register_model(text)` | `string` | `{"ok":true,"name":...}` |
-| `merkmal_free(ptr)` | `number` | Releases any `char *` returned by the eight JSON functions above |
+| `merkmal_free(ptr)` | `number` | Releases any `char *` returned by a JSON function |
+
+The others serve the remaining tabs and take the same kinds of arguments (a
+system name, graphemes as a comma- or whitespace-separated list, a weight
+preset and the missing-value policies as strings, `""` for the default):
+`merkmal_reading`, `merkmal_segment_compare` (the full comparison detail),
+`merkmal_distance_matrix_ex` (with weights and policies),
+`merkmal_ascii_chao_digits`, `merkmal_weight_presets`,
+`merkmal_system_fingerprint`, `merkmal_sha256`, `merkmal_system_inventory`;
+abstract segments, `merkmal_bundle_columns`, `merkmal_bundle_from_grapheme`,
+`merkmal_bundle_parse`, `merkmal_bundle_compare`, `merkmal_bundle_matching`
+(compatible graphemes ranked by anchors), `merkmal_bundle_covering`; the
+feature queries, `merkmal_matching`, `merkmal_shared_features`,
+`merkmal_minimal_matrix`; and `merkmal_candidates_compare` and
+`merkmal_natural_classes`. Their responses are read by `web/app.js`, and
+`tests/wasm/` checks them against the committed build.
 
 On error, each JSON-returning function returns `{"ok":false,"error":...}` with
 optional `"detail"`, `"diagnosis"` (`{"valid_prefix":...,"offending":...}`) and
