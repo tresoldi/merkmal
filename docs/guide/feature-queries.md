@@ -113,8 +113,12 @@ differs from nothing. These are the atoms of `NaturalClasses`. For up to
 `merkmal.queries.MINIMAL_MATRIX_EXACT_LIMIT` segments (40) the search is exact,
 and among the smallest sets it returns the first in the system's column
 order; beyond that, or when the search exceeds its node budget, the set is a
-greedy approximation and `method` is `"greedy"`. Segments that differ in no
-column at all are listed in `indistinguishable` and left out of the
-requirement. The result is a set of features sufficient for the given
+greedy approximation and `method` is `"greedy"`. Pairs that differ in no
+column are left out of the requirement, and `indistinguishable` lists the
+largest groups whose members are pairwise such pairs (maximal cliques, in
+input order). With an unknown cell, "differs in no column" is not
+transitive: in PHOIBLE, `N`, `ɹ̪̹̩` and `R` have `anterior` `0`, `?` and `+`,
+so the groups are `(N, ɹ̪̹̩)` and `(ɹ̪̹̩, R)`, and the table separates `N` from
+`R`. The result is a set of features sufficient for the given
 segments, not a contrastive hierarchy, in which the order of the features
 matters.

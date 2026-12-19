@@ -98,8 +98,14 @@ class MinimalMatrix(NamedTuple):
     grapheme to its cells in those columns. ``method`` is ``"exact"`` when
     the set is proven minimal and ``"greedy"`` when it is an approximation
     (the input exceeded the exact search's limits). ``indistinguishable``
-    lists the groups of graphemes that differ in no column at all; they are
-    left out of the requirement rather than reported as an error.
+    lists the groups of graphemes no column tells apart; such pairs are left
+    out of the requirement rather than reported as an error. A group is a
+    largest set whose members are pairwise indistinguishable (a maximal
+    clique): with an unknown cell, "differs in no column" is not transitive
+    (``0``, ``?`` and ``+`` in one column), so a grapheme can be in two
+    groups, and two graphemes in no common group differ in some column of
+    the table. Members are in input order, and groups ordered by their
+    members' positions.
     """
 
     columns: tuple[str, ...]
@@ -114,6 +120,25 @@ def _differs(x: str, y: str) -> bool:
     if x in _UNKNOWN or y in _UNKNOWN:
         return False
     return x != y
+
+
+def _maximal_cliques(n: int, same: list[set[int]]) -> list[tuple[int, ...]]:
+    """The maximal cliques of two or more vertices of the graph whose edges
+    are `same`, as sorted index tuples in sorted order (Bron-Kerbosch)."""
+    out: list[tuple[int, ...]] = []
+
+    def extend(clique: list[int], candidates: set[int], excluded: set[int]) -> None:
+        if not candidates and not excluded:
+            if len(clique) > 1:
+                out.append(tuple(sorted(clique)))
+            return
+        for v in sorted(candidates):
+            extend([*clique, v], candidates & same[v], excluded & same[v])
+            candidates = candidates - {v}
+            excluded = excluded | {v}
+
+    extend([], set(range(n)), set())
+    return sorted(out)
 
 
 def _greedy(masks: list[int], full: int) -> list[int]:
@@ -207,13 +232,7 @@ def minimal_matrix(
     }
 
     pairs: list[tuple[int, int]] = []
-    parent = list(range(len(order)))
-
-    def find(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
+    same: list[set[int]] = [set() for _ in order]
 
     column_masks = [0] * len(columns)
     for i, j in combinations(range(len(order)), 2):
@@ -227,12 +246,12 @@ def minimal_matrix(
         if hit:
             pairs.append((i, j))
         else:
-            parent[find(i)] = find(j)
+            same[i].add(j)
+            same[j].add(i)
 
-    groups: dict[int, list[str]] = {}
-    for i, g in enumerate(order):
-        groups.setdefault(find(i), []).append(g)
-    indistinguishable = tuple(tuple(m) for m in groups.values() if len(m) > 1)
+    indistinguishable = tuple(
+        tuple(order[i] for i in clique) for clique in _maximal_cliques(len(order), same)
+    )
 
     full = (1 << len(pairs)) - 1
     # Columns that tell nothing apart, and later duplicates of a column, can

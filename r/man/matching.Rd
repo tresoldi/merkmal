@@ -35,6 +35,11 @@ columns, in column order.
 \item \code{minimal_matrix()}: an object of class \code{"merkmal_minimal_matrix"} (a list
 with \code{columns}, \code{table} [character matrix], \code{method} [\code{"exact"} or
 \code{"greedy"}], and \code{indistinguishable} [list of character vectors]).
+A group in \code{indistinguishable} is a largest set of segments that no column
+tells apart pairwise (a maximal clique): with an unknown cell, "differs in
+no column" is not transitive, so a segment can be in two groups, and two
+segments in no common group differ in some column. Members are in input
+order; groups are ordered by their members' positions.
 }
 }
 \description{

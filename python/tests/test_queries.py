@@ -97,10 +97,12 @@ def test_minimal_matrix_is_minimal_and_first_in_column_order(system: str) -> Non
 @pytest.mark.parametrize("system", ["descriptive", "phoible"])
 def test_minimal_matrix_tells_every_pair_apart(system: str) -> None:
     result = merkmal.minimal_matrix(CONSONANTS + VOWELS, system=system)
-    grouped = {g for group in result.indistinguishable for g in group}
+    together = {
+        frozenset(pair) for group in result.indistinguishable for pair in combinations(group, 2)
+    }
     rows = list(result.table.items())
     for (ga, a), (gb, b) in combinations(rows, 2):
-        if ga in grouped and gb in grouped:
+        if frozenset((ga, gb)) in together:
             continue
         assert any(
             x not in ("?", "*") and y not in ("?", "*") and x != y
@@ -132,3 +134,44 @@ def test_minimal_matrix_groups_identical_rows() -> None:
     result = merkmal.minimal_matrix(["a", "ɑ", "i"], system="pbase-jfh")
     assert ("a", "ɑ") in result.indistinguishable
     assert len(result.columns) >= 1
+
+
+@requires_full_data
+def test_minimal_matrix_groups_are_pairwise_indistinguishable() -> None:
+    """With an unknown cell, "differs in no column" is not transitive: N and
+    R differ in anterior (0 against +), and each is indistinguishable from
+    ɹ̪̹̩ (?). The groups are maximal cliques, not connected components."""
+    result = merkmal.minimal_matrix(["N", "ɹ̪̹̩", "R"], system="phoible")
+    assert result.columns == ("anterior",)
+    assert result.table == {"N": ("0",), "ɹ̪̹̩": ("?",), "R": ("+",)}
+    assert result.indistinguishable == (("N", "ɹ̪̹̩"), ("ɹ̪̹̩", "R"))
+
+
+def test_minimal_matrix_group_members_never_differ() -> None:
+    """Every pair inside a reported group differs in no column, and every
+    pair the table does not separate shares a group."""
+    rng = random.Random(5)
+    for system in ("descriptive", "distinctive"):
+        inventory = [g for g in merkmal.inventory(system=system) if not g.startswith("Ø")]
+        for _ in range(20):
+            graphemes = rng.sample(inventory, 8)
+            result = merkmal.minimal_matrix(graphemes, system=system)
+            cells = {
+                g: merkmal.AbstractSegment.from_grapheme(g, system=system).cells
+                for g in result.table
+            }
+            together = {
+                frozenset(p) for group in result.indistinguishable for p in combinations(group, 2)
+            }
+            for a, b in combinations(result.table, 2):
+                same = not any(queries._differs(cells[a][c], cells[b][c]) for c in cells[a])
+                assert same == (frozenset((a, b)) in together), (system, a, b)
+
+
+def test_maximal_cliques() -> None:
+    path = [{1}, {0, 2}, {1}]
+    assert queries._maximal_cliques(3, path) == [(0, 1), (1, 2)]
+    triangle = [{1, 2}, {0, 2}, {0, 1}, set()]
+    assert queries._maximal_cliques(4, triangle) == [(0, 1, 2)]
+    assert queries._maximal_cliques(2, [set(), set()]) == []
+

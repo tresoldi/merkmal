@@ -38,3 +38,20 @@ test_that("fixed_space_distance computes vector mean absolute difference", {
   expect_gt(d_pb, 0)
   expect_equal(length(fixed_space_distance("p", c("b", "t"))), 2L)
 })
+
+test_that("minimal_matrix groups are pairwise indistinguishable", {
+  # With an unknown cell, "differs in no column" is not transitive: N (0) and
+  # R (+) differ in anterior, and each matches the unknown of the middle one.
+  mm <- minimal_matrix(c("N", "\u0279\u032a\u0339\u0329", "R"), system = "phoible")
+  expect_identical(mm$columns, "anterior")
+  expect_identical(unname(mm$table[, "anterior"]), c("0", "?", "+"))
+  expect_identical(
+    mm$indistinguishable,
+    list(c("N", "\u0279\u032a\u0339\u0329"), c("\u0279\u032a\u0339\u0329", "R"))
+  )
+  expect_identical(merkmal:::.maximal_cliques(3L, list(2L, c(1L, 3L), 2L)), list(1:2, 2:3))
+  expect_identical(
+    merkmal:::.maximal_cliques(4L, list(c(2L, 3L), c(1L, 3L), c(1L, 2L), integer(0))),
+    list(1:3)
+  )
+})

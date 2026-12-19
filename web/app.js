@@ -607,13 +607,34 @@ function runSegmentEdit() {
   }
 }
 
+// The maximal cliques of two or more vertices of the graph whose adjacency
+// sets are `same`, as sorted index arrays in lexicographic order
+// (Bron-Kerbosch), as in Python's _maximal_cliques. "Differs in no column" is
+// not transitive when a cell is unknown, so groups are cliques, not components.
+function maximalCliques(n, same) {
+  const out = [];
+  const extend = (clique, candidates, excluded) => {
+    if (candidates.length === 0 && excluded.length === 0) {
+      if (clique.length > 1) out.push([...clique].sort((a, b) => a - b));
+      return;
+    }
+    for (const v of [...candidates].sort((a, b) => a - b)) {
+      extend([...clique, v], candidates.filter(u => same[v].has(u)), excluded.filter(u => same[v].has(u)));
+      candidates = candidates.filter(u => u !== v);
+      excluded = [...excluded, v];
+    }
+  };
+  extend([], Array.from({ length: n }, (_, i) => i), []);
+  out.sort((a, b) => {
+    for (let k = 0; k < Math.min(a.length, b.length); k++) if (a[k] !== b[k]) return a[k] - b[k];
+    return a.length - b.length;
+  });
+  return out;
+}
+
 function computeMinimalMatrix(order, columns, rows) {
   const pairs = [];
-  const parent = order.map((_, i) => i);
-  const find = i => {
-    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
-    return i;
-  };
+  const same = order.map(() => new Set());
   const differs = (x, y) => x !== "?" && x !== "*" && y !== "?" && y !== "*" && x !== y;
   const colBits = columns.map(() => []);
   for (let i = 0; i < order.length; i++) {
@@ -632,17 +653,12 @@ function computeMinimalMatrix(order, columns, rows) {
           if (rowDiffs[c]) colBits[c].push(pIdx);
         }
       } else {
-        parent[find(i)] = find(j);
+        same[i].add(j);
+        same[j].add(i);
       }
     }
   }
-  const groups = new Map();
-  order.forEach((g, i) => {
-    const r = find(i);
-    if (!groups.has(r)) groups.set(r, []);
-    groups.get(r).push(g);
-  });
-  const indistinguishable = Array.from(groups.values()).filter(g => g.length > 1);
+  const indistinguishable = maximalCliques(order.length, same).map(k => k.map(i => order[i]));
   if (pairs.length === 0) return { columns: [], method: "exact", indistinguishable };
 
   // Greedy set cover (fast & deterministic; exact for small sets via branch-and-bound up to 20 pairs)

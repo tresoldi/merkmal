@@ -20,6 +20,11 @@
 #' - `minimal_matrix()`: an object of class `"merkmal_minimal_matrix"` (a list
 #'   with `columns`, `table` [character matrix], `method` [`"exact"` or
 #'   `"greedy"`], and `indistinguishable` [list of character vectors]).
+#'   A group in `indistinguishable` is a largest set of segments that no column
+#'   tells apart pairwise (a maximal clique): with an unknown cell, "differs in
+#'   no column" is not transitive, so a segment can be in two groups, and two
+#'   segments in no common group differ in some column. Members are in input
+#'   order; groups are ordered by their members' positions.
 #' @export
 #' @examples
 #' found <- matching(c(vocoid = "-", voice = "-", continuant = "+"))
@@ -154,6 +159,33 @@ shared_features <- function(graphemes, system = "descriptive", registry = NULL) 
   NULL
 }
 
+# The maximal cliques of two or more vertices of the graph whose adjacency
+# lists are `same`, as sorted index vectors in lexicographic order
+# (Bron-Kerbosch), as in Python's _maximal_cliques.
+.maximal_cliques <- function(n, same) {
+  out <- list()
+  extend <- function(clique, candidates, excluded) {
+    if (length(candidates) == 0L && length(excluded) == 0L) {
+      if (length(clique) > 1L) {
+        out[[length(out) + 1L]] <<- sort(clique)
+      }
+      return(invisible(NULL))
+    }
+    for (v in sort(candidates)) {
+      extend(c(clique, v), intersect(candidates, same[[v]]), intersect(excluded, same[[v]]))
+      candidates <- setdiff(candidates, v)
+      excluded <- union(excluded, v)
+    }
+    invisible(NULL)
+  }
+  extend(integer(0), seq_len(n), integer(0))
+  if (length(out) > 1L) {
+    keys <- vapply(out, function(k) paste(sprintf("%06d", k), collapse = " "), "")
+    out <- out[order(keys, method = "radix")]
+  }
+  out
+}
+
 #' @rdname matching
 #' @export
 minimal_matrix <- function(graphemes, system = "descriptive", registry = NULL) {
@@ -172,14 +204,7 @@ minimal_matrix <- function(graphemes, system = "descriptive", registry = NULL) {
     row_mat[i, ] <- cells(seg)
   }
 
-  parent <- seq_len(n_seg)
-  find_root <- function(i) {
-    while (parent[i] != i) {
-      parent[i] <<- parent[parent[i]]
-      i <- parent[i]
-    }
-    i
-  }
+  same <- replicate(n_seg, integer(0), simplify = FALSE)
 
   pair_rows <- list()
   if (n_seg >= 2L) {
@@ -193,15 +218,14 @@ minimal_matrix <- function(graphemes, system = "descriptive", registry = NULL) {
         if (any(diff_vec)) {
           pair_rows[[length(pair_rows) + 1L]] <- diff_vec
         } else {
-          parent[find_root(i)] <- find_root(j)
+          same[[i]] <- c(same[[i]], j)
+          same[[j]] <- c(same[[j]], i)
         }
       }
     }
   }
 
-  roots <- vapply(seq_len(n_seg), find_root, integer(1))
-  groups <- split(order, roots)
-  indistinguishable <- unname(Filter(function(g) length(g) > 1L, groups))
+  indistinguishable <- lapply(.maximal_cliques(n_seg, same), function(k) order[k])
 
   if (length(pair_rows) == 0L) {
     chosen_cols <- character(0)
