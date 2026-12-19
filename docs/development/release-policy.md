@@ -47,13 +47,18 @@ packaging and DLL import and export are not tested.
 
 ## Version numbers
 
-A release bumps the version in six places: `project(VERSION ...)` in
-`CMakeLists.txt`, `MK_VERSION_*` in `include/merkmal.h`, `pyproject.toml`,
-`python/merkmal/__init__.py`, `r/DESCRIPTION` and `CITATION.cff`. The C smoke
-test fails if the header and CMake disagree, and the Python and R tests fail if
-the package version and the linked library disagree; run
-`tools/sync_r_sources.py` first, so that the R package carries the new
-header.
+A release bumps the version wherever it is written: `project(VERSION ...)` in
+`CMakeLists.txt`, `MK_VERSION_*` in `include/merkmal.h` (and its copy in the R
+package, through `tools/sync_r_sources.py`), `pyproject.toml`,
+`python/merkmal/__init__.py`, `r/DESCRIPTION`, `CITATION.cff` (with
+`date-released`), `PROJECT_NUMBER` in `Doxyfile`, the build identity in
+`docs/guide/c-api.md`, the `merkmal_version()` row in
+`docs/guide/webassembly.md`, the placeholder of the bug-report form, and the
+release's heading in `CHANGELOG.md`; then `web/build-wasm.sh` rebuilds the
+demo, which embeds it. `python tools/check_version.py` (in CI) fails, naming
+the file, if any of them disagrees with the header. The C smoke test also
+fails if the header and CMake disagree, and the Python and R tests fail if
+the package version and the linked library disagree.
 
 ## Validation gates
 
@@ -73,7 +78,9 @@ Before a release is tagged, the following pass:
   pair, and no label unable to affect a distance;
 - `python tools/generate_notice.py --check`, so that `NOTICE` matches the
   provenance manifests;
-- `python tools/regenerate_golden.py --check`.
+- `python tools/regenerate_golden.py --check`, `python tools/record_queries.py
+  --check` and `python tools/record_bindings.py --check`;
+- `python tools/check_version.py`.
 
 ## Data releases
 

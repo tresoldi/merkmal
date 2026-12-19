@@ -50,6 +50,7 @@ checking, has the full table with the build options.
 | `src/`, `include/`, `web/` or `CMakeLists.txt` | `python tools/wasm_inputs.py --check`; if it fails, rebuild with `web/build-wasm.sh` (needs Emscripten) |
 | Python | `python -m ruff check python/merkmal python/tests python/typology tools bench setup.py` and `python -m mypy python/merkmal` |
 | `r/` | `R CMD check` as above |
+| the version | `python tools/check_version.py` (every file that states it agrees) |
 
 ## Boundaries
 
