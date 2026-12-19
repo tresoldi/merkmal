@@ -40,3 +40,13 @@ test_that("segments outlive the registry object that made them", {
   rm(seg)
   expect_silent(gc())
 })
+
+test_that("an open duration cell admits long segments", {
+  blank <- abstract_segment("")
+  expect_true(is_compatible(blank, "s\u02d0"))
+  long_or_unmarked <- abstract_segment("duration=long|0")
+  expect_identical(is_compatible(long_or_unmarked, c("t\u02d0", "t")), c(TRUE, TRUE))
+  expect_false(is_compatible(abstract_segment("duration=long"), "t"))
+  expect_true(is_compatible(abstract_segment_covering(c("t\u02d0", "t")), "t\u02d0"))
+  expect_true(is_compatible(abstract_segment_covering(c("t\u02d0", "p")), "t\u02d0"))
+})

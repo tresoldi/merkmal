@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 from pathlib import Path
 
 import merkmal
@@ -234,3 +235,44 @@ def test_abstract_segments_take_node_weights_like_distance() -> None:
     assert a.compatible_graphemes(node_weights="ignore-length")
     with pytest.raises(TypeError):
         a.compare("aː", weights="ignore-length")  # type: ignore[call-arg]
+
+
+def _bundle_rows(system: str) -> list[str]:
+    out = []
+    for g in merkmal.inventory(system=system):
+        try:
+            merkmal.AbstractSegment.from_grapheme(g, system=system)
+        except NotImplementedError:
+            continue
+        out.append(g)
+    return out
+
+
+@pytest.mark.parametrize("system", ["descriptive", "distinctive", "pbase-jfh"])
+def test_widening_one_cell_keeps_the_row(system: str) -> None:
+    """A row's bundle, widened to `*` in any one column, still admits the row.
+    `*` on duration once dropped the marked levels, so long segments failed."""
+    if system not in merkmal.list_systems():
+        pytest.skip(f"{system} is not in this data profile")
+    for g in _bundle_rows(system):
+        segment = merkmal.AbstractSegment.from_grapheme(g, system=system)
+        for column in segment.cells:
+            assert segment.with_cells(**{column: "*"}).compatible(g), (system, g, column)
+
+
+def test_open_duration_admits_long_segments() -> None:
+    seg = merkmal.AbstractSegment
+    assert seg().compatible("sː")
+    assert seg("duration=long|0").compatible("tː") and seg("duration=long|0").compatible("t")
+    assert not seg("duration=long").compatible("t")
+
+
+def test_covering_admits_every_member() -> None:
+    """covering(S) is compatible with every member of S, over random sets."""
+    rng = random.Random(3)
+    for system in merkmal.list_systems():
+        rows = _bundle_rows(system)
+        for _ in range(60):
+            members = rng.sample(rows, rng.randint(1, 6))
+            cover = merkmal.AbstractSegment.covering(members, system=system)
+            assert all(cover.compatible(g) for g in members), (system, members)

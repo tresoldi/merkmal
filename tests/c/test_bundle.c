@@ -1,7 +1,8 @@
 /* Abstract segments through the public API only. The exhaustive checks --
  * bundles from graphemes score as the graphemes do in every system, and the
- * bounds equal brute-force enumeration -- run in the Python suite, which can
- * walk the inventories; this one pins the contract a C consumer sees. */
+ * bounds equal brute-force enumeration -- run in the Python suite; this one
+ * pins the contract a C consumer sees, and walks every inventory row for
+ * compatibility under widening. */
 #include "merkmal.h"
 #include "profile.h"
 
@@ -39,6 +40,52 @@ static void check_grapheme_parity(const mk_system *system, const char *a, const 
     check(cmp.minimum == cmp.distance && cmp.maximum == cmp.distance, label);
     mk_bundle_free(ba);
     mk_bundle_free(bb);
+}
+
+/* Every inventory row's bundle, widened to `*` in any one column, still
+ * admits the row; and a new bundle (every cell `*`) admits every row. A cell
+ * that may be unmarked on a scale with a default once lost its marked levels,
+ * so `*` rejected every long segment. */
+static void check_widening_keeps_rows(const mk_system *system, const char *name)
+{
+    mk_string_list *rows = NULL;
+    mk_bundle *blank = NULL;
+    size_t columns = 0;
+    size_t r;
+    size_t c;
+    char label[160];
+
+    check(mk_system_inventory(system, &rows) == MK_OK, name);
+    check(mk_bundle_new(system, &blank) == MK_OK, name);
+    check(mk_bundle_column_count(blank, &columns) == MK_OK, name);
+    for (r = 0; r < mk_string_list_size(rows); r++) {
+        const char *g = mk_string_list_get(rows, r);
+        mk_bundle *row = NULL;
+        bool ok = false;
+
+        if (mk_bundle_from_grapheme(system, g, &row) != MK_OK) {
+            continue; /* a tone or a synthesized cluster is not a bundle */
+        }
+        snprintf(label, sizeof(label), "%s: blank admits %s", name, g);
+        check(mk_bundle_compatible(blank, g, &ok) == MK_OK && ok, label);
+        snprintf(label, sizeof(label), "%s: %s admits itself", name, g);
+        check(mk_bundle_compatible(row, g, &ok) == MK_OK && ok, label);
+        for (c = 0; c < columns; c++) {
+            const char *column = NULL;
+            mk_bundle *wide = NULL;
+
+            check(mk_bundle_column_name(row, c, &column) == MK_OK, name);
+            check(mk_bundle_copy(row, &wide) == MK_OK, name);
+            check(mk_bundle_set(wide, column, "*") == MK_OK, name);
+            ok = false;
+            snprintf(label, sizeof(label), "%s: %s with %s=* admits it", name, g, column);
+            check(mk_bundle_compatible(wide, g, &ok) == MK_OK && ok, label);
+            mk_bundle_free(wide);
+        }
+        mk_bundle_free(row);
+    }
+    mk_bundle_free(blank);
+    mk_string_list_free(rows);
 }
 
 int main(void)
@@ -116,6 +163,32 @@ int main(void)
     check(mk_bundle_get(empty, "voice", &cell) == MK_OK && strcmp(cell, "*") == 0, "new is *");
     mk_string_free(cell);
     mk_bundle_free(empty);
+
+    /* An open duration cell admits long segments (`*`, and `long|0`). */
+    check(mk_bundle_new(descriptive, &empty) == MK_OK, "new");
+    check(mk_bundle_compatible(empty, "sː", &ok) == MK_OK && ok, "* admits sː");
+    check(mk_bundle_set(empty, "duration", "long|0") == MK_OK, "long|0");
+    check(mk_bundle_compatible(empty, "tː", &ok) == MK_OK && ok, "long|0 admits tː");
+    check(mk_bundle_compatible(empty, "t", &ok) == MK_OK && ok, "long|0 admits t");
+    check(mk_bundle_set(empty, "duration", "long") == MK_OK, "long");
+    check(mk_bundle_compatible(empty, "t", &ok) == MK_OK && !ok, "long refuses t");
+    mk_bundle_free(empty);
+
+    {
+        const char *names[] = {"descriptive", "distinctive", "phoible", "pbase-jfh", "pbase-spe", "pbase-hc", "pbase-uftc"};
+        size_t k;
+        for (k = 0; k < sizeof(names) / sizeof(names[0]); k++) {
+            const mk_system *system = NULL;
+            if (k >= 2 && profile_lacks_system(registry, names[k])) {
+                continue;
+            }
+            check(mk_registry_get_system(registry, names[k], &system) == MK_OK, names[k]);
+            if (system == NULL) {
+                continue;
+            }
+            check_widening_keeps_rows(system, names[k]);
+        }
+    }
 
     mk_bundle_free(h);
     mk_bundle_free(round_trip);

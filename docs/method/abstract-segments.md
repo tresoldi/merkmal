@@ -97,7 +97,10 @@ and a tone has no segmental dimension.
   enumerated. The Python suite checks the bounds against brute-force
   enumeration on 12 random partial bundles per system.
 - **Compatibility:** a grapheme is compatible when its value lies in the
-  bundle's allowed set on every column; `0` matches only `0`.
+  bundle's allowed set on every column; `0` matches only `0`, except on a
+  scale with a default level, where it also matches that level (`duration=0`
+  is compatible with a short segment, and `duration=long|0` with both long
+  and unmarked segments).
 - **Display:** `mk_bundle_compatible_graphemes` lists the compatible graphemes
   of the system, nearest first. The ranking is for display and does not
   decide identity. In Python, `AbstractSegment.covering(graphemes)` returns the

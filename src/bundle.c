@@ -1312,12 +1312,16 @@ static bool mk_cells_intersect(const mk_column *col, const mk_cell *a, const mk_
     if (a->na && b->na) {
         return true;
     }
-    /* An unmarked value on a scale with a default is that default. */
+    /* An unmarked value on a scale with a default is that default. A cell
+     * that may be unmarked also keeps its marked levels: `long|0` holds the
+     * long and the unmarked (default) segments. */
     if (col->kind == MKI_DIM_ORDINAL && col->scale->default_level != MKI_ORDINAL_UNDEFINED &&
         (a->na || b->na)) {
         uint64_t fallback = (uint64_t)1 << col->scale->default_level;
+        uint64_t allowed_a = a->mask | (a->na ? fallback : 0);
+        uint64_t allowed_b = b->mask | (b->na ? fallback : 0);
 
-        return ((a->na ? fallback : a->mask) & (b->na ? fallback : b->mask)) != 0;
+        return (allowed_a & allowed_b) != 0;
     }
     if (col->kind == MKI_DIM_GROUP) {
         return mk_group_applies(a) && mk_group_applies(b) && mk_group_equal_possible(a, b);

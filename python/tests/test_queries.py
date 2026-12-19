@@ -175,3 +175,14 @@ def test_maximal_cliques() -> None:
     assert queries._maximal_cliques(4, triangle) == [(0, 1, 2)]
     assert queries._maximal_cliques(2, [set(), set()]) == []
 
+
+def test_matching_nothing_returns_every_segment() -> None:
+    """An empty query is all `*`, which admits every row of the table except
+    placeholders and tones, long segments included."""
+    for system in merkmal.list_systems():
+        expected = [
+            g
+            for g in merkmal.inventory(system=system)
+            if not g.startswith("Ø") and "tone=+" not in merkmal.get_features(g, system=system)
+        ]
+        assert sorted(merkmal.matching({}, system=system)) == sorted(expected), system

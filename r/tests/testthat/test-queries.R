@@ -55,3 +55,10 @@ test_that("minimal_matrix groups are pairwise indistinguishable", {
     list(1:3)
   )
 })
+
+test_that("matching an empty query returns every segment but placeholders", {
+  found <- matching("")
+  inventory <- system_inventory("descriptive")
+  expected <- inventory[!startsWith(inventory, "\u00d8")]
+  expect_setequal(found, expected)
+})
