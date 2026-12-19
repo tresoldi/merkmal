@@ -133,8 +133,16 @@ def test_operation_fingerprint_validates_the_options_that_change_results() -> No
         )
     }
     assert len(digests) == 7
-    payload, _ = merkmal.operation_fingerprint(missing="joint", unknown="half")
+    payload, digest = merkmal.operation_fingerprint(missing="joint", unknown="half")
     assert '"missingness_policy":"missing=joint;unknown=half;inapplicable=missing"' in payload
+    # The R package's tests hold these digests too.
+    assert digest == "3cded8a775192fd5a0a149a99ea034ee9d07c03d264ae679207ae84c4f08691a"
+    assert (
+        merkmal.operation_fingerprint(
+            tokenization="orthographic-merged", inapplicable="full", node_weights="flat", gap="1"
+        )[1]
+        == "0d4e3a65b03d04507787e99270639a01c86b6855089efd82aa494c4a46e9a55e"
+    )
     # A caller's own options are recorded verbatim.
     payload, _ = merkmal.operation_fingerprint(gap_cost="0.5")
     assert '"options":{"gap_cost":"0.5"}' in payload
