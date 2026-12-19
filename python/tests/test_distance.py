@@ -70,9 +70,8 @@ def test_coverage_separates_identical_from_incomparable() -> None:
     # systems: the declared cross-tier cost, not 0.0.
     score, coverage, why = merkmal.distance_with_coverage("˦˨", "d", system="phoible")
     assert (score, coverage, why) == (1.0, 0.0, "cross-tier")
-    assert merkmal.compatibility_dissimilarity("˦˨", "d", system="phoible") == (
-        score, coverage, why
-    )
+    assert merkmal.distance_with_coverage("˦˨", "d", system="phoible").distance == score
+    assert not hasattr(merkmal, "compatibility_dissimilarity")
 
     # Two segments can also share no dimension: nothing was compared.
     score, coverage, why = merkmal.distance_with_coverage("ae̯", "ɹ̪̹̩", system="phoible")
@@ -117,7 +116,7 @@ def test_fixed_space_distance_is_distinct_from_compatibility_score() -> None:
     value = merkmal.fixed_space_distance("p", "b", system="phoible")
     assert value > 0.0
     assert value == merkmal.fixed_space_distance("b", "p", system="phoible")
-    comparison = merkmal.compatibility_dissimilarity("ae̯", "ɹ̪̹̩", system="phoible")
+    comparison = merkmal.distance_with_coverage("ae̯", "ɹ̪̹̩", system="phoible")
     assert comparison.comparability == "no-shared-dimension"
 
 
@@ -176,7 +175,7 @@ def test_sound_distance_scores_bare_feature_sets() -> None:
         abs_tol=1e-12,
     )
     assert merkmal.sound_distance(p, b, node_weights="flat") != merkmal.sound_distance(p, b)
-    with pytest.raises(ValueError, match="invalid argument"):
+    with pytest.raises(ValueError, match="unknown weight preset 'no-such-preset'; valid presets"):
         merkmal.sound_distance(p, b, node_weights="no-such-preset")
     with pytest.raises(TypeError):
         merkmal.sound_distance([1], b)  # type: ignore[list-item]
@@ -349,11 +348,7 @@ def test_coverage_reports_a_pair_that_shares_nothing() -> None:
         "@model unrelated\n@type categorical\n@validation permissive\n"
         "grapheme X foo\ngrapheme Y bar\n"
     )
-    result = merkmal.Comparison(
-        *merkmal._native.distance_with_coverage(
-            "X", "Y", system="unrelated", registry=registry._handle
-        )
-    )
+    result = registry.distance_with_coverage("X", "Y", system="unrelated")
     assert result.coverage == 0.0
     assert result.comparability == "no-shared-dimension"
     # One difference and nothing else is the whole of the comparison.
@@ -444,7 +439,7 @@ def test_distance_matrix_matches_pairwise_distance() -> None:
 
 @requires_full_data
 def test_distance_matrix_refusals() -> None:
-    with pytest.raises(ValueError, match="segment .@@@."):
+    with pytest.raises(ValueError, match=r"unknown grapheme '@@@' \(segments\[1\]\)"):
         merkmal.distance_matrix(["p", "@@@"])
     with pytest.raises(TypeError):
         merkmal.distance_matrix("pb")  # type: ignore[arg-type]

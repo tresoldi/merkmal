@@ -26,7 +26,7 @@ def _inventory(system: str) -> list[str]:
 def test_abstract_segment_comparability_uses_the_comparison_labels() -> None:
     # The same labels as Comparison.comparability, so one test serves both.
     cmp = merkmal.AbstractSegment.from_grapheme("ae̯", system="phoible").compare("ɹ̪̹̩")
-    assert cmp.why == "no-shared-dimension"
+    assert cmp.comparability == "no-shared-dimension"
     # A PHOIBLE tone row is a tone, so it is not a segment bundle.
     with pytest.raises(NotImplementedError):
         merkmal.AbstractSegment.from_grapheme("˥", system="phoible")
@@ -116,7 +116,8 @@ def test_abstract_segment_bounds_are_exact() -> None:
             ]
             scores = [r.distance for r in results if r.coverage > 0.0]
             if not scores:
-                assert got.minimum == got.maximum == 0.0 and got.why == "no-shared-dimension"
+                assert got.minimum == got.maximum == 0.0
+                assert got.comparability == "no-shared-dimension"
                 checked += 1
                 continue
             assert math.isclose(got.minimum, min(scores), abs_tol=1e-12), (system, edits, other)
@@ -141,7 +142,7 @@ def test_abstract_segment_bounds_need_a_compared_dimension() -> None:
     assert got.minimum == 1.0 and got.maximum == 1.0
     nothing = merkmal.AbstractSegment(";".join(f"{k}=0" for k in columns), system="phoible")
     empty = nothing.compare("p")
-    assert empty.minimum == empty.maximum == 0.0 and empty.why == "no-shared-dimension"
+    assert empty.minimum == empty.maximum == 0.0 and empty.comparability == "no-shared-dimension"
 
 
 def test_abstract_segment_bounds_exact_on_sparse_bundles() -> None:
@@ -386,3 +387,20 @@ def test_covering_admits_every_member() -> None:
             members = rng.sample(rows, rng.randint(1, 6))
             cover = merkmal.AbstractSegment.covering(members, system=system)
             assert all(cover.compatible(g) for g in members), (system, members)
+
+
+def test_an_abstract_segment_is_immutable_and_hashable() -> None:
+    p = merkmal.AbstractSegment.from_grapheme("p")
+    for name in ("text", "system", "anchor", "_text", "_anchor", "other"):
+        with pytest.raises(AttributeError, match="immutable"):
+            setattr(p, name, "x")
+    with pytest.raises(AttributeError):
+        del p.text  # type: ignore[misc]
+    assert p.anchor == ("p",)
+    voiced = p.with_cells(voice="+")
+    assert p.cells["voice"] == "-" and voiced.cells["voice"] == "+"
+    assert voiced.anchor == ("p",)
+    assert {p, merkmal.AbstractSegment.from_grapheme("p"), voiced} == {p, voiced}
+    import pickle
+
+    assert pickle.loads(pickle.dumps(voiced)) == voiced

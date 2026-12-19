@@ -286,6 +286,40 @@ static mk_registry *resolve_registry(PyObject *registry_obj, const char *context
     return default_registry;
 }
 
+/* "a, b, c": a string list joined for a message. Frees the list; NULL with
+ * an exception set on failure. */
+static PyObject *joined_names(mk_string_list *names)
+{
+    PyObject *items = PyList_New(0);
+    PyObject *separator = NULL;
+    PyObject *result = NULL;
+    size_t i;
+
+    if (items == NULL) {
+        goto done;
+    }
+    for (i = 0; i < mk_string_list_size(names); i++) {
+        PyObject *item = PyUnicode_FromString(mk_string_list_get(names, i));
+
+        if (item == NULL || PyList_Append(items, item) < 0) {
+            Py_XDECREF(item);
+            goto done;
+        }
+        Py_DECREF(item);
+    }
+    separator = PyUnicode_FromString(", ");
+    if (separator != NULL) {
+        result = PyUnicode_Join(separator, items);
+    }
+
+done:
+    Py_XDECREF(separator);
+    Py_XDECREF(items);
+    mk_string_list_free(names);
+    return result;
+}
+
+/* An unknown system names itself and the systems the registry has. */
 static const mk_system *resolve_system(
     mk_registry *registry,
     const char *name,
@@ -295,11 +329,134 @@ static const mk_system *resolve_system(
     const mk_system *system = NULL;
     mk_status status = mk_registry_get_system(registry, name, &system);
 
+    if (status == MK_ERR_UNKNOWN_SYSTEM) {
+        mk_string_list *names = NULL;
+        PyObject *valid;
+
+        if (mk_registry_list_systems(registry, &names) != MK_OK) {
+            status_error(status, context);
+            return NULL;
+        }
+        valid = joined_names(names);
+        if (valid != NULL) {
+            PyErr_Format(
+                PyExc_KeyError, "%s: unknown system '%s'; valid systems: %U", context, name, valid
+            );
+            Py_DECREF(valid);
+        }
+        return NULL;
+    }
     if (status != MK_OK) {
         status_error(status, context);
         return NULL;
     }
     return system;
+}
+
+/* A weight preset by name, or None for the default weights; an unknown one
+ * names itself and the valid presets. The label is held in `bag`. */
+static int py_node_weights(py_utf8_args *bag, PyObject *obj, const char *where, const char **out)
+{
+    mk_string_list *names = NULL;
+    PyObject *valid;
+
+    *out = NULL;
+    if (py_utf8_take_optional(bag, obj, "node_weights", out) < 0) {
+        return -1;
+    }
+    if (*out == NULL || mk_weight_preset_valid(*out)) {
+        return 0;
+    }
+    if (mk_weight_presets(&names) != MK_OK) {
+        PyErr_NoMemory();
+        return -1;
+    }
+    valid = joined_names(names);
+    if (valid != NULL) {
+        PyErr_Format(
+            PyExc_ValueError, "%s: unknown weight preset '%s'; valid presets: %U", where, *out, valid
+        );
+        Py_DECREF(valid);
+    }
+    return -1;
+}
+
+/* What is wrong with a grapheme a call refused, or NULL when the status is
+ * not about one grapheme. */
+static const char *grapheme_problem(mk_status status)
+{
+    switch (status) {
+    case MK_ERR_UNKNOWN_GRAPHEME:
+        return "unknown grapheme";
+    case MK_ERR_PARSE:
+        return "malformed grapheme";
+    case MK_ERR_SOURCE_MARKER:
+        return "source markup, not a sound:";
+    case MK_ERR_UNSUPPORTED_MODEL:
+        return "unsupported grapheme";
+    default:
+        return NULL;
+    }
+}
+
+/* Raises for a grapheme the system refused, naming it and, for a call that
+ * takes several, which argument it was: `distance: unknown grapheme 'xx%'
+ * (second argument)`. The exception type is the status's, as status_error. */
+static PyObject *grapheme_error(
+    mk_status status,
+    const char *context,
+    const char *grapheme,
+    const char *position
+)
+{
+    const char *problem = grapheme_problem(status);
+    PyObject *detail;
+
+    if (problem == NULL || grapheme == NULL) {
+        return status_error(status, context);
+    }
+    detail = position != NULL
+        ? PyUnicode_FromFormat("%s '%s' (%s)", problem, grapheme, position)
+        : PyUnicode_FromFormat("%s '%s'", problem, grapheme);
+    if (detail != NULL) {
+        const char *text = PyUnicode_AsUTF8AndSize(detail, NULL);
+
+        if (text != NULL) {
+            status_error_detail(status, context, text);
+        }
+        Py_DECREF(detail);
+    }
+    return NULL;
+}
+
+/* Raises for a failed comparison of two graphemes, naming the one the system
+ * cannot read; a failure of the pair itself (two tones a valued system will
+ * not compare) keeps the plain message. */
+static PyObject *pair_error(
+    const mk_system *system,
+    mk_status status,
+    const char *context,
+    const char *a,
+    const char *b
+)
+{
+    const char *graphemes[2];
+    const char *positions[2] = {"first argument", "second argument"};
+    int i;
+
+    graphemes[0] = a;
+    graphemes[1] = b;
+    if (grapheme_problem(status) != NULL) {
+        for (i = 0; i < 2; i++) {
+            mk_diagnosis diagnosis;
+
+            mk_diagnosis_init(&diagnosis);
+            if (mk_system_diagnose(system, graphemes[i], &diagnosis) == MK_OK && diagnosis.status != MK_OK) {
+                return grapheme_error(diagnosis.status, context, graphemes[i], positions[i]);
+            }
+        }
+    }
+    return status_error(status, context);
 }
 
 static int py_list_set_steal(PyObject *list, Py_ssize_t index, PyObject *item)
@@ -464,82 +621,11 @@ static PyObject *py_get_features(PyObject *self, PyObject *args, PyObject *kwarg
     }
     status = mk_system_grapheme_features(system, grapheme, &features);
     if (status != MK_OK) {
-        status_error(status, "get_features");
+        grapheme_error(status, "get_features", grapheme, NULL);
         goto done;
     }
     result = py_string_list_to_frozenset(features);
     mk_string_list_free(features);
-
-done:
-    py_utf8_args_clear(&bag);
-    return result;
-}
-
-static PyObject *py_distance_with_coverage(PyObject *self, PyObject *args, PyObject *kwargs)
-{
-    static char *keywords[] = {"a", "b", "system", "node_weights", "registry", NULL};
-    PyObject *a_obj;
-    PyObject *b_obj;
-    PyObject *system_obj = Py_None;
-    PyObject *weights_obj = Py_None;
-    PyObject *registry_obj = Py_None;
-    py_utf8_args bag = {{{NULL, NULL}}, 0};
-    const char *a = NULL;
-    const char *b = NULL;
-    const char *system_name = mk_default_system();
-    const char *node_weights = NULL;
-    mk_registry *registry;
-    const mk_system *system;
-    double score = 0.0;
-    double coverage = 0.0;
-    mk_comparability why = MK_CMP_OK;
-    PyObject *result = NULL;
-    mk_status status;
-
-    (void)self;
-
-    if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOO:distance_with_coverage", keywords,
-            &a_obj, &b_obj, &system_obj, &weights_obj, &registry_obj
-        )) {
-        return NULL;
-    }
-    if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
-        py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
-        py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &node_weights) < 0) {
-        goto done;
-    }
-    registry = resolve_registry(registry_obj, "distance_with_coverage");
-    if (registry == NULL) {
-        goto done;
-    }
-    system = resolve_system(registry, system_name, "distance_with_coverage");
-    if (system == NULL) {
-        goto done;
-    }
-    {
-        mk_score_options options;
-        mk_segment_comparison c;
-
-        mk_score_options_init(&options);
-        mk_segment_comparison_init(&c);
-        options.node_weights = node_weights;
-        status = mk_system_segment_compare(system, a, b, &options, &c);
-        score = c.distance;
-        coverage = c.coverage;
-        why = c.comparability;
-    }
-    if (status != MK_OK) {
-        status_error(status, "distance_with_coverage");
-        goto done;
-    }
-    {
-        /* Three values, because two of them are only interpretable together:
-         * a 0.0 with coverage 0.0 is "nothing to compare", and a cross-tier
-         * score is a declared policy value rather than a measurement. */
-        result = Py_BuildValue("(dds)", score, coverage, mk_comparability_string(why));
-    }
 
 done:
     py_utf8_args_clear(&bag);
@@ -690,7 +776,7 @@ static PyObject *py_reading(PyObject *self, PyObject *args, PyObject *kwargs)
     }
     status = mk_system_reading(system, grapheme, &reading);
     if (status != MK_OK) {
-        status_error(status, "reading");
+        grapheme_error(status, "reading", grapheme, NULL);
         goto done;
     }
     steps = py_string_list_to_list(reading.steps);
@@ -830,7 +916,7 @@ static PyObject *py_feature_vector(PyObject *self, PyObject *args, PyObject *kwa
     }
     status = mk_system_feature_vector(system, grapheme, values, width, &written);
     if (status != MK_OK) {
-        status_error(status, "feature_vector");
+        grapheme_error(status, "feature_vector", grapheme, NULL);
         goto done;
     }
     result = PyTuple_New((Py_ssize_t)written);
@@ -895,7 +981,7 @@ static PyObject *py_is_segment(PyObject *self, PyObject *args, PyObject *kwargs)
     }
     status = mk_system_is_segment(system, grapheme, &is_segment);
     if (status != MK_OK) {
-        status_error(status, "is_segment");
+        grapheme_error(status, "is_segment", grapheme, NULL);
         goto done;
     }
     result = PyBool_FromLong(is_segment ? 1 : 0);
@@ -957,7 +1043,8 @@ static int py_cell_policy(
 static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     static char *keywords[] = {
-        "a", "b", "system", "node_weights", "missing", "registry", "unknown", "inapplicable", NULL
+        "a", "b", "system", "node_weights", "missing", "registry", "unknown", "inapplicable",
+        "context", NULL
     };
     PyObject *a_obj;
     PyObject *b_obj;
@@ -967,6 +1054,7 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
     PyObject *registry_obj = Py_None;
     PyObject *unknown_obj = Py_None;
     PyObject *inapplicable_obj = Py_None;
+    const char *context = "compare";
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *a = NULL;
     const char *b = NULL;
@@ -982,26 +1070,26 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
     mk_score_options_init(&options);
     mk_segment_comparison_init(&d);
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OO|OOOOOO:compare", keywords,
+            args, kwargs, "OO|OOOOOOs:compare", keywords,
             &a_obj, &b_obj, &system_obj, &weights_obj, &missing_obj, &registry_obj,
-            &unknown_obj, &inapplicable_obj
+            &unknown_obj, &inapplicable_obj, &context
         )) {
         return NULL;
     }
     if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
-        py_missing_policy(&bag, missing_obj, "compare", &options.missing) < 0 ||
-        py_cell_policy(&bag, unknown_obj, "unknown", "compare", &options.unknown) < 0 ||
-        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "compare", &options.inapplicable) < 0) {
+        py_node_weights(&bag, weights_obj, context, &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, context, &options.missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", context, &options.unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", context, &options.inapplicable) < 0) {
         goto done;
     }
-    registry = resolve_registry(registry_obj, "compare");
+    registry = resolve_registry(registry_obj, context);
     if (registry == NULL) {
         goto done;
     }
-    system = resolve_system(registry, system_name, "compare");
+    system = resolve_system(registry, system_name, context);
     if (system == NULL) {
         goto done;
     }
@@ -1009,7 +1097,7 @@ static PyObject *py_compare(PyObject *self, PyObject *args, PyObject *kwargs)
         status = mk_system_segment_compare(system, a, b, &options, &d);
     Py_END_ALLOW_THREADS if (status != MK_OK)
     {
-        status_error(status, "compare");
+        pair_error(system, status, context, a, b);
         goto done;
     }
     result = Py_BuildValue(
@@ -1039,19 +1127,16 @@ static mk_candidates *py_candidates_new(const mk_system *system, PyObject *obj, 
         return NULL;
     }
     if (arr.count == 0) {
-        PyErr_Format(PyExc_ValueError, "%s: no candidates", name);
+        PyErr_Format(PyExc_ValueError, "CandidateSet: no %s", name);
         py_str_array_clear(&arr);
         return NULL;
     }
     status = mk_candidates_new(system, arr.items, (size_t)arr.count, &set, &failed);
     if (status != MK_OK) {
-        char context[128];
-
         if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr.count) {
-            status_error(status, name);
+            status_error(status, "CandidateSet");
         } else {
-            snprintf(context, sizeof(context), "%s: candidate '%.80s'", name, arr.items[failed]);
-            status_error(status, context);
+            grapheme_error(status, "CandidateSet", arr.items[failed], name);
         }
         set = NULL;
     }
@@ -1120,20 +1205,20 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
         return NULL;
     }
     if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
-        py_missing_policy(&bag, missing_obj, "candidates", &options.missing) < 0 ||
-        py_cell_policy(&bag, unknown_obj, "unknown", "candidates", &options.unknown) < 0 ||
-        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "candidates", &options.inapplicable) < 0) {
+        py_node_weights(&bag, weights_obj, "CandidateSet.compare", &options.node_weights) < 0 ||
+        py_missing_policy(&bag, missing_obj, "CandidateSet.compare", &options.missing) < 0 ||
+        py_cell_policy(&bag, unknown_obj, "unknown", "CandidateSet.compare", &options.unknown) < 0 ||
+        py_cell_policy(&bag, inapplicable_obj, "inapplicable", "CandidateSet.compare", &options.inapplicable) < 0) {
         goto done;
     }
     if (PyUnicode_Check(other_obj) && py_utf8_take(&bag, other_obj, "other", &segment) < 0) {
         goto done;
     }
-    registry = resolve_registry(registry_obj, "candidates");
+    registry = resolve_registry(registry_obj, "CandidateSet");
     if (registry == NULL) {
         goto done;
     }
-    system = resolve_system(registry, system_name, "candidates");
+    system = resolve_system(registry, system_name, "CandidateSet");
     if (system == NULL) {
         goto done;
     }
@@ -1169,7 +1254,11 @@ static PyObject *py_candidates_compare(PyObject *self, PyObject *args, PyObject 
         Py_END_ALLOW_THREADS
     }
     if (status != MK_OK) {
-        status_error(status, "candidates");
+        if (segment != NULL) {
+            grapheme_error(status, "CandidateSet.compare", segment, NULL);
+        } else {
+            status_error(status, "CandidateSet.compare");
+        }
         goto done;
     }
     result = Py_BuildValue(
@@ -1233,18 +1322,18 @@ static PyObject *py_natural_classes(PyObject *self, PyObject *args, PyObject *kw
         goto done;
     }
     if (arr.count == 0) {
-        PyErr_SetString(PyExc_ValueError, "natural_classes: empty inventory");
+        PyErr_SetString(PyExc_ValueError, "NaturalClasses: empty inventory");
         goto done;
     }
     status = mk_natural_classes_new(system, arr.items, (size_t)arr.count, &nc, &failed);
     if (status != MK_OK) {
-        char context[128];
+        char position[64];
 
         if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr.count) {
-            status_error(status, "natural_classes");
+            status_error(status, "NaturalClasses");
         } else {
-            snprintf(context, sizeof(context), "natural_classes: segment '%.80s'", arr.items[failed]);
-            status_error(status, context);
+            snprintf(position, sizeof(position), "inventory[%zu]", failed);
+            grapheme_error(status, "NaturalClasses", arr.items[failed], position);
         }
         nc = NULL;
         goto done;
@@ -1362,7 +1451,7 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
     if (py_utf8_take(&bag, a_obj, "a", &a) < 0 ||
         py_utf8_take(&bag, b_obj, "b", &b) < 0 ||
         py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0 ||
+        py_node_weights(&bag, node_weights_obj, "distance", &node_weights) < 0 ||
         py_missing_policy(&bag, missing_obj, "distance", &missing) < 0 ||
         py_cell_policy(&bag, unknown_obj, "unknown", "distance", &unknown) < 0 ||
         py_cell_policy(&bag, inapplicable_obj, "inapplicable", "distance", &inapplicable) < 0) {
@@ -1387,7 +1476,7 @@ static PyObject *py_distance(PyObject *self, PyObject *args, PyObject *kwargs)
         status = mk_system_segment_distance(system, a, b, &options, &distance);
     }
     if (status != MK_OK) {
-        status_error(status, "distance");
+        pair_error(system, status, "distance", a, b);
         goto done;
     }
     result = PyFloat_FromDouble(distance);
@@ -1401,7 +1490,7 @@ done:
  * first the system cannot read. On 0 the caller frees the `arr->count`
  * segments (mk_segment_free) and the array (PyMem_Free). */
 static int py_segments_new(
-    const mk_system *system, const py_str_array *arr, const char *where, mk_segment ***out
+    const mk_system *system, const py_str_array *arr, const char *where, const char *name, mk_segment ***out
 )
 {
     mk_segment **segments = (mk_segment **)PyMem_Calloc((size_t)arr->count + 1, sizeof(*segments));
@@ -1416,10 +1505,10 @@ static int py_segments_new(
         mk_status status = mk_segment_new(system, arr->items[i], &segments[i]);
 
         if (status != MK_OK) {
-            char context[128];
+            char position[64];
 
-            snprintf(context, sizeof(context), "%s: segment '%.80s'", where, arr->items[i]);
-            status_error(status, context);
+            snprintf(position, sizeof(position), "%s[%zd]", name, i);
+            grapheme_error(status, where, arr->items[i], position);
             while (i > 0) {
                 mk_segment_free(segments[--i]);
             }
@@ -1493,14 +1582,10 @@ static PyObject *py_distance_matrix(PyObject *self, PyObject *args, PyObject *kw
         return NULL;
     }
     if (py_utf8_take_optional(&bag, system_obj, "system", &system_name) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &options.node_weights) < 0 ||
+        py_node_weights(&bag, weights_obj, "distance_matrix", &options.node_weights) < 0 ||
         py_missing_policy(&bag, missing_obj, "distance_matrix", &options.missing) < 0 ||
         py_cell_policy(&bag, unknown_obj, "unknown", "distance_matrix", &options.unknown) < 0 ||
         py_cell_policy(&bag, inapplicable_obj, "inapplicable", "distance_matrix", &options.inapplicable) < 0) {
-        goto done;
-    }
-    if (options.node_weights != NULL && !mk_weight_preset_valid(options.node_weights)) {
-        status_error(MK_ERR_INVALID_ARGUMENT, "distance_matrix: unknown weight preset");
         goto done;
     }
     registry = resolve_registry(registry_obj, "distance_matrix");
@@ -1515,9 +1600,9 @@ static PyObject *py_distance_matrix(PyObject *self, PyObject *args, PyObject *kw
         (columns_obj != Py_None && py_str_array_init(&columns, columns_obj, "other") < 0)) {
         goto done;
     }
-    if (py_segments_new(system, &rows, "distance_matrix", &row_segments) < 0 ||
+    if (py_segments_new(system, &rows, "distance_matrix", "segments", &row_segments) < 0 ||
         (columns_obj != Py_None &&
-         py_segments_new(system, &columns, "distance_matrix", &column_segments) < 0)) {
+         py_segments_new(system, &columns, "distance_matrix", "other", &column_segments) < 0)) {
         goto done;
     }
     row_count = rows.count;
@@ -1635,7 +1720,7 @@ static PyObject *py_sound_distance(PyObject *self, PyObject *args, PyObject *kwa
         )) {
         return NULL;
     }
-    if (py_utf8_take_optional(&bag, node_weights_obj, "node_weights", &node_weights) < 0) {
+    if (py_node_weights(&bag, node_weights_obj, "sound_distance", &node_weights) < 0) {
         goto done;
     }
     if (py_str_array_init(&a, a_obj, "features_a") < 0 ||
@@ -2080,6 +2165,7 @@ static PyObject *py_bundle_parse(PyObject *self, PyObject *args, PyObject *kwarg
     int from_grapheme = 0;
     py_utf8_args bag = {{{NULL, NULL}}, 0};
     const char *text = NULL;
+    const char *context;
     const mk_system *system;
     mk_bundle *bundle = NULL;
     PyObject *result = NULL;
@@ -2089,43 +2175,52 @@ static PyObject *py_bundle_parse(PyObject *self, PyObject *args, PyObject *kwarg
     if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOp:bundle_parse", keywords, &text_obj, &system_obj, &registry_obj, &from_grapheme)) {
         return NULL;
     }
+    context = from_grapheme ? "AbstractSegment.from_grapheme" : "AbstractSegment";
     if (py_utf8_take(&bag, text_obj, "text", &text) < 0) {
         goto done;
     }
-    system = py_bundle_system(system_obj, registry_obj, &bag, "bundle_parse");
+    system = py_bundle_system(system_obj, registry_obj, &bag, context);
     if (system == NULL) {
         goto done;
     }
-    status = from_grapheme ? mk_bundle_from_grapheme(system, text, &bundle)
-                           : mk_bundle_from_text(system, text, &bundle, NULL);
-    if (status != MK_OK) {
-        status_error(status, "bundle_parse");
-        goto done;
+    if (from_grapheme) {
+        status = mk_bundle_from_grapheme(system, text, &bundle);
+        if (status != MK_OK) {
+            grapheme_error(status, context, text, NULL);
+            goto done;
+        }
+    } else {
+        char *diagnostic = NULL;
+
+        status = mk_bundle_from_text(system, text, &bundle, &diagnostic);
+        if (status != MK_OK) {
+            status_error_detail(status, context, diagnostic);
+            mk_string_free(diagnostic);
+            goto done;
+        }
     }
-    result = py_bundle_text_result(bundle, "bundle_parse");
+    result = py_bundle_text_result(bundle, context);
 done:
     mk_bundle_free(bundle);
     py_utf8_args_clear(&bag);
     return result;
 }
 
-static PyObject *py_weight_preset_valid(PyObject *self, PyObject *args)
+/* weight_presets() -> list[str]: the compiled-in preset names, in table order. */
+static PyObject *py_weight_presets(PyObject *self, PyObject *args)
 {
-    PyObject *preset_obj = Py_None;
-    py_utf8_args bag = {{{NULL, NULL}}, 0};
-    const char *preset = NULL;
-    PyObject *result = NULL;
+    mk_string_list *names = NULL;
+    PyObject *result;
+    mk_status status;
 
     (void)self;
-    if (!PyArg_ParseTuple(args, "|O:weight_preset_valid", &preset_obj)) {
-        return NULL;
+    (void)args;
+    status = mk_weight_presets(&names);
+    if (status != MK_OK) {
+        return status_error(status, "weight_presets");
     }
-    if (preset_obj != Py_None && py_utf8_take(&bag, preset_obj, "node_weights", &preset) < 0) {
-        goto done;
-    }
-    result = PyBool_FromLong(mk_weight_preset_valid(preset) ? 1 : 0);
-done:
-    py_utf8_args_clear(&bag);
+    result = py_string_list_to_list(names);
+    mk_string_list_free(names);
     return result;
 }
 
@@ -2157,10 +2252,10 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
     }
     if (py_utf8_take(&bag, a_obj, "a", &a_text) < 0 ||
         py_utf8_take(&bag, b_obj, "b", &b_text) < 0 ||
-        py_utf8_take_optional(&bag, weights_obj, "node_weights", &weights) < 0) {
+        py_node_weights(&bag, weights_obj, "AbstractSegment.compare", &weights) < 0) {
         goto done;
     }
-    system = py_bundle_system(system_obj, registry_obj, &bag, "bundle_compare");
+    system = py_bundle_system(system_obj, registry_obj, &bag, "AbstractSegment.compare");
     if (system == NULL) {
         goto done;
     }
@@ -2173,7 +2268,7 @@ static PyObject *py_bundle_compare(PyObject *self, PyObject *args, PyObject *kwa
         status = mk_bundle_compare(a, b, &options, &cmp);
     }
     if (status != MK_OK) {
-        status_error(status, "bundle_compare");
+        status_error(status, "AbstractSegment.compare");
         goto done;
     }
     result = Py_BuildValue("(ddddz)", cmp.distance, cmp.coverage, cmp.minimum, cmp.maximum, mk_comparability_string(cmp.comparability));
@@ -2208,16 +2303,18 @@ static PyObject *py_bundle_compatible(PyObject *self, PyObject *args, PyObject *
         py_utf8_take(&bag, grapheme_obj, "grapheme", &grapheme) < 0) {
         goto done;
     }
-    system = py_bundle_system(system_obj, registry_obj, &bag, "bundle_compatible");
+    system = py_bundle_system(system_obj, registry_obj, &bag, "AbstractSegment.compatible");
     if (system == NULL) {
         goto done;
     }
     status = mk_bundle_from_text(system, text, &bundle, NULL);
-    if (status == MK_OK) {
-        status = mk_bundle_compatible(bundle, grapheme, &compatible);
-    }
     if (status != MK_OK) {
-        status_error(status, "bundle_compatible");
+        status_error(status, "AbstractSegment.compatible");
+        goto done;
+    }
+    status = mk_bundle_compatible(bundle, grapheme, &compatible);
+    if (status != MK_OK) {
+        grapheme_error(status, "AbstractSegment.compatible", grapheme, NULL);
         goto done;
     }
     result = PyBool_FromLong(compatible ? 1 : 0);
@@ -2256,7 +2353,7 @@ static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, 
     if (anchors_obj != Py_None && py_str_array_init(&anchors, anchors_obj, "anchor") < 0) {
         goto done;
     }
-    system = py_bundle_system(system_obj, registry_obj, &bag, "bundle_compatible_graphemes");
+    system = py_bundle_system(system_obj, registry_obj, &bag, "AbstractSegment.compatible_graphemes");
     if (system == NULL) {
         goto done;
     }
@@ -2265,7 +2362,19 @@ static PyObject *py_bundle_compatible_graphemes(PyObject *self, PyObject *args, 
         status = mk_bundle_compatible_graphemes(bundle, anchors.items, (size_t)anchors.count, &graphemes);
     }
     if (status != MK_OK) {
-        status_error(status, "compatible_graphemes");
+        size_t i;
+
+        /* An anchor the system cannot read, named; any other failure plain. */
+        for (i = 0; grapheme_problem(status) != NULL && i < (size_t)anchors.count; i++) {
+            mk_diagnosis diagnosis;
+
+            mk_diagnosis_init(&diagnosis);
+            if (mk_system_diagnose(system, anchors.items[i], &diagnosis) == MK_OK && diagnosis.status != MK_OK) {
+                grapheme_error(diagnosis.status, "AbstractSegment.compatible_graphemes", anchors.items[i], "anchor");
+                goto done;
+            }
+        }
+        status_error(status, "AbstractSegment.compatible_graphemes");
         goto done;
     }
     result = py_string_list_to_list(graphemes);
@@ -2281,14 +2390,14 @@ done:
  * that failed when the library says which. */
 static void py_graphemes_error(mk_status status, const char *context, const py_str_array *arr, size_t failed)
 {
-    char message[160];
+    char position[64];
 
     if (status == MK_ERR_OOM || (Py_ssize_t)failed >= arr->count) {
         status_error(status, context);
         return;
     }
-    snprintf(message, sizeof(message), "%s: segment '%.80s'", context, arr->items[failed]);
-    status_error(status, message);
+    snprintf(position, sizeof(position), "graphemes[%zu]", failed);
+    grapheme_error(status, context, arr->items[failed], position);
 }
 
 /* Parses (graphemes, system=None, registry=None) for the set queries. The
@@ -2346,10 +2455,15 @@ static PyObject *py_matching(PyObject *self, PyObject *args, PyObject *kwargs)
     if (system == NULL) {
         goto done;
     }
-    status = mk_system_matching(system, query, exact != 0, &graphemes, NULL);
-    if (status != MK_OK) {
-        status_error(status, "matching");
-        goto done;
+    {
+        char *diagnostic = NULL;
+
+        status = mk_system_matching(system, query, exact != 0, &graphemes, &diagnostic);
+        if (status != MK_OK) {
+            status_error_detail(status, "matching", diagnostic);
+            mk_string_free(diagnostic);
+            goto done;
+        }
     }
     result = py_string_list_to_list(graphemes);
 done:
@@ -2370,16 +2484,16 @@ static PyObject *py_bundle_covering(PyObject *self, PyObject *args, PyObject *kw
     mk_status status;
 
     (void)self;
-    system = py_set_query_args(args, kwargs, "O|OO:covering", "covering", &arr, &bag);
+    system = py_set_query_args(args, kwargs, "O|OO:covering", "AbstractSegment.covering", &arr, &bag);
     if (system == NULL) {
         goto done;
     }
     status = mk_bundle_covering(system, arr.items, (size_t)arr.count, &bundle, &failed);
     if (status != MK_OK) {
-        py_graphemes_error(status, "covering", &arr, failed);
+        py_graphemes_error(status, "AbstractSegment.covering", &arr, failed);
         goto done;
     }
-    result = py_bundle_text_result(bundle, "covering");
+    result = py_bundle_text_result(bundle, "AbstractSegment.covering");
 done:
     mk_bundle_free(bundle);
     py_str_array_clear(&arr);
@@ -2566,10 +2680,6 @@ static PyMethodDef methods[] = {
     {"distance_matrix", (PyCFunction)py_distance_matrix, METH_VARARGS | METH_KEYWORDS,
      "distance_matrix(segments, other=None, system=None, node_weights=None, missing=None,"
      " registry=None, unknown=None, inapplicable=None) -> list[list[float]]"},
-    {"distance_with_coverage", (PyCFunction)py_distance_with_coverage,
-     METH_VARARGS | METH_KEYWORDS,
-     "distance_with_coverage(a, b, system=None, node_weights=None, registry=None)"
-     " -> tuple[float, float, str]"},
     {"system_fingerprint", (PyCFunction)py_system_fingerprint,
      METH_VARARGS | METH_KEYWORDS,
      "system_fingerprint(system=None, registry=None) -> tuple[str, str]"},
@@ -2617,8 +2727,8 @@ static PyMethodDef methods[] = {
     {"registry_new", py_registry_new, METH_NOARGS, "Create a native registry capsule."},
     {"add_model_text", (PyCFunction)py_add_model_text, METH_VARARGS | METH_KEYWORDS,
      "Add runtime model text to a registry and return its registered name."},
-    {"weight_preset_valid", py_weight_preset_valid, METH_VARARGS,
-     "Return whether a weight preset name is valid."},
+    {"weight_presets", py_weight_presets, METH_NOARGS,
+     "weight_presets() -> list[str]"},
     {NULL, NULL, 0, NULL}
 };
 

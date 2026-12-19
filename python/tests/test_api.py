@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
 
 import merkmal
 import pytest
-from conftest import requires_checkout, requires_full_data, requires_native
+from conftest import requires_full_data, requires_native
 
 pytestmark = requires_native
 
@@ -113,75 +112,140 @@ def test_operation_fingerprint_includes_result_options() -> None:
     assert runtime_digest != digest_a
 
 
-@requires_checkout
-def test_alternative_geometry_is_explicit_and_fingerprinted() -> None:
-    geometry = merkmal.load_geometry(
-        Path(__file__).resolve().parents[2] / "data" / "geometries" / "merkmal-deep.json"
-    )
-    assert geometry.name == "merkmal-deep"
-    assert len(geometry.digest) == 64
-    assert merkmal.geometry_distance("p", "b", geometry=geometry, system="descriptive") > 0.0
-    payload, digest = merkmal.operation_fingerprint(system="descriptive", geometry=geometry)
-    assert geometry.digest in payload
-    assert len(digest) == 64
+def test_operation_fingerprint_validates_the_options_that_change_results() -> None:
+    # A configuration that sets none of the scoring options keeps the digest
+    # the schema has always given it (bench/system_fingerprints.tsv).
+    default_payload, _ = merkmal.operation_fingerprint()
+    assert '"missingness_policy":"default"' in default_payload
+    assert '"tokenization_policy":"default"' in default_payload
+    assert merkmal.operation_fingerprint(missing="system") == merkmal.operation_fingerprint()
+    # Each option is recorded, and different values give different digests.
+    digests = {
+        merkmal.operation_fingerprint(**options)[1]
+        for options in (
+            {},
+            {"missing": "joint"},
+            {"missing": "joint", "unknown": "half"},
+            {"inapplicable": "full"},
+            {"tokenization": "system"},
+            {"tokenization": "orthographic"},
+            {"node_weights": "segmental"},
+        )
+    }
+    assert len(digests) == 7
+    payload, _ = merkmal.operation_fingerprint(missing="joint", unknown="half")
+    assert '"missingness_policy":"missing=joint;unknown=half;inapplicable=missing"' in payload
+    # A caller's own options are recorded verbatim.
+    payload, _ = merkmal.operation_fingerprint(gap_cost="0.5")
+    assert '"options":{"gap_cost":"0.5"}' in payload
+    # Unknown presets, policies and tokenizations are refused, naming the
+    # valid ones.
+    with pytest.raises(ValueError, match="unknown weight preset 'bogus'; valid presets: balanced"):
+        merkmal.operation_fingerprint(node_weights="bogus")
+    with pytest.raises(ValueError, match="valid policies: system, joint, half, full"):
+        merkmal.operation_fingerprint(missing="skip")
+    with pytest.raises(ValueError, match="invalid unknown policy 'joint'"):
+        merkmal.operation_fingerprint(unknown="joint")
+    with pytest.raises(ValueError, match="valid tokenizations: orthographic"):
+        merkmal.operation_fingerprint(tokenization="words")
+    with pytest.raises(KeyError, match="unknown system 'nope'"):
+        merkmal.operation_fingerprint(system="nope")
+    with pytest.raises(TypeError):
+        merkmal.operation_fingerprint("descriptive")  # type: ignore[misc]
 
 
-@requires_checkout
-def test_loaded_geometry_matches_native_leaf_scorer() -> None:
-    geometry = merkmal.load_geometry(
-        Path(__file__).resolve().parents[2] / "data" / "geometries" / "merkmal-default.json"
-    )
-    pairs = [
-        ("p", "b"),
-        ("p", "t"),
-        ("p", "pʰ"),
-        ("a", "aː"),
-        ("a", "i"),
-        ("a¹", "a⁵"),
-        ("a¹⁵", "a⁵¹"),
-        ("s", "ʃ"),
-        ("ǃ", "ǂ"),
-    ]
-    presets = (
-        None,
-        "flat",
-        "ignore-tone",
-        "ignore-prosodic",
-        "ignore-length",
-        "segmental",
-        "tone-only",
-        "tone-heavy",
-        "balanced",
-    )
-    for left, right in pairs:
-        fa = merkmal.get_features(left, system="descriptive")
-        fb = merkmal.get_features(right, system="descriptive")
-        for preset in presets:
-            expected = merkmal.sound_distance(fa, fb, node_weights=preset)
-            actual = geometry.distance(fa, fb, preset=preset)
-            assert actual == pytest.approx(expected, abs=1e-12), (left, right, preset)
+def test_options_are_keyword_only_and_signatures_are_public() -> None:
+    import inspect
 
-    # A negative pole against an unmarked set is a half-step, not 0.0.
-    assert geometry.distance(["voiceless"], []) == pytest.approx(
-        merkmal.sound_distance(["voiceless"], []), abs=1e-12
-    )
-    assert geometry.distance(["voiceless"], []) == pytest.approx(0.5, abs=1e-12)
-    with pytest.raises(merkmal.GeometryError):
-        geometry.distance([], [], preset="no-such-preset")
+    for name in merkmal.__all__:
+        value = getattr(merkmal, name)
+        if not callable(value) or isinstance(value, type):
+            continue
+        signature = inspect.signature(value)
+        assert value.__doc__, name
+        assert "registry" not in signature.parameters or name in {
+            "matching",
+            "shared_features",
+            "minimal_matrix",
+        }, name
+        for parameter in signature.parameters.values():
+            if parameter.name in {"system", "node_weights", "missing", "unknown", "inapplicable"}:
+                assert parameter.kind is inspect.Parameter.KEYWORD_ONLY, (name, parameter.name)
+    for name, method in inspect.getmembers(merkmal.Registry, inspect.isfunction):
+        if name.startswith("_"):
+            continue
+        assert method.__doc__, name
+        for parameter in inspect.signature(method).parameters.values():
+            if parameter.name in {"system", "node_weights", "missing", "unknown", "inapplicable"}:
+                assert parameter.kind is inspect.Parameter.KEYWORD_ONLY, (name, parameter.name)
+    with pytest.raises(TypeError):
+        merkmal.distance("p", "b", "phoible")  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        merkmal.get_features("p", "phoible")  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        merkmal.Registry().distance("p", "b", "phoible")  # type: ignore[misc]
+    for removed in (
+        "compatibility_dissimilarity",
+        "geometry_distance",
+        "load_geometry",
+        "Geometry",
+        "GeometryError",
+    ):
+        assert not hasattr(merkmal, removed), removed
+
+
+def test_weight_presets_are_listed() -> None:
+    presets = merkmal.weight_presets()
+    assert "flat" in presets and "ignore-tone" in presets
+    for preset in presets:
+        assert merkmal.distance("p", "b", node_weights=preset) >= 0.0
+
+
+def test_errors_name_what_failed() -> None:
+    with pytest.raises(ValueError, match=r"^distance: unknown grapheme 'xx%' \(second argument\)"):
+        merkmal.distance("p", "xx%")
+    with pytest.raises(ValueError, match=r"^compare: unknown grapheme 'xx%' \(first argument\)$"):
+        merkmal.compare("xx%", "p")
+    with pytest.raises(
+        ValueError, match=r"^distance_with_coverage: unknown grapheme 'xx%' \(second argument\)$"
+    ):
+        merkmal.distance_with_coverage("p", "xx%")
+    with pytest.raises(KeyError, match="unknown system 'nope'; valid systems: descriptive, "):
+        merkmal.distance("p", "b", system="nope")
+    with pytest.raises(ValueError, match="unknown weight preset 'nope'; valid presets: "):
+        merkmal.distance_matrix(["p"], node_weights="nope")
+    with pytest.raises(ValueError, match=r"unknown grapheme 'xx%' \(other\[0\]\)"):
+        merkmal.distance_matrix(["p"], ["xx%"])
+    with pytest.raises(ValueError, match=r"^matching: unknown column 'voiced'$"):
+        merkmal.matching("voiced=+")
+    with pytest.raises(merkmal.ParseError, match=r"^matching: column 'voice' given twice$"):
+        merkmal.matching("voice=+;voice=-")
+    with pytest.raises(merkmal.ParseError, match="column 'voice' given twice"):
+        merkmal.AbstractSegment("voice=+; voice = +")
+    with pytest.raises(merkmal.ParseError, match="cell voice='x' does not parse"):
+        merkmal.AbstractSegment.from_grapheme("p").with_cells(voice="x")
+    with pytest.raises(ValueError, match=r"unknown grapheme 'xx%' \(graphemes\[1\]\)"):
+        merkmal.shared_features(["p", "xx%"])
+    with pytest.raises(ValueError, match=r"unknown grapheme 'xx%' \(anchor\)"):
+        merkmal.AbstractSegment("voice=+").compatible_graphemes(anchor="xx%")
+    with pytest.raises(ValueError, match=r"unknown grapheme 'xx%' \(candidates\)"):
+        merkmal.CandidateSet(["p", "xx%"])
+    # Blanks around names, cells and separators are not part of a query.
+    assert merkmal.matching(" vocoid = - ; voice=- ") == merkmal.matching("vocoid=-;voice=-")
 
 
 @requires_full_data
 def test_error_messages_come_from_the_c_library() -> None:
-    """Error messages are mk_status_string's text, not the wrapper's own words."""
+    """Error messages begin with mk_status_string's text and name the input."""
     with pytest.raises(KeyError, match="unknown system"):
         merkmal.get_features("p", system="no-such-system")
     with pytest.raises(ValueError, match="unknown grapheme"):
         merkmal.get_features("not-ipa")
     with pytest.raises(merkmal.SourceMarkerError, match="source markup"):
         merkmal.get_features("<?>")
-    with pytest.raises(ValueError, match="invalid argument"):
+    with pytest.raises(ValueError, match="unknown weight preset 'no-such-preset'"):
         merkmal.distance("p", "b", node_weights="no-such-preset")
-    with pytest.raises(NotImplementedError, match="unsupported model"):
+    with pytest.raises(NotImplementedError, match="unsupported grapheme 'a⁵⁵'"):
         merkmal.get_features("a⁵⁵", system="phoible")
 
 
@@ -255,7 +319,7 @@ def test_long_input_costs_are_bounded() -> None:
     # Diagnosis tries prefixes up to 256 bytes, so a long refused input is
     # answered without resolving every prefix of it.
     report = merkmal.diagnose("a" + "\u0303" * 2000 + "@")
-    assert not report["ok"] and report["offset"] <= 257
+    assert not report.ok and report.offset <= 257
 
     # A long run of marks is put in canonical order, as unicodedata does.
     run = "a" + "\u0301\u0323\u0308" * 200

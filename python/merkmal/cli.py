@@ -165,24 +165,24 @@ def _run(args: argparse.Namespace) -> tuple[list[str], dict[str, Any], list[dict
                 {
                     "system": system,
                     "grapheme": grapheme,
-                    "ok": diag["ok"],
-                    "status": diag["status"],
-                    "valid_prefix": diag["valid_prefix"],
-                    "offset": diag["offset"],
-                    "offending": diag["offending"],
+                    "ok": diag.ok,
+                    "status": diag.status,
+                    "valid_prefix": diag.valid_prefix,
+                    "offset": diag.offset,
+                    "offending": diag.offending,
                 }
             )
-            if diag["ok"]:
+            if diag.ok:
                 lines.append(f"{grapheme}\tok")
             else:
                 lines.append(
-                    f"{grapheme}\t{diag['status']}"
-                    f"\tvalid_prefix={diag['valid_prefix']!r}"
-                    f"\toffending={diag['offending']!r}"
+                    f"{grapheme}\t{diag.status}"
+                    f"\tvalid_prefix={diag.valid_prefix!r}"
+                    f"\toffending={diag.offending!r}"
                 )
         return lines, {"system": system, "diagnoses": records}, records
     if args.command == "distance":
-        score, coverage, why = merkmal.distance_with_coverage(
+        comparison = merkmal.distance_with_coverage(
             args.a, args.b, system=system, node_weights=args.node_weights
         )
         record: dict[str, Any] = {"system": system}
@@ -192,12 +192,12 @@ def _run(args: argparse.Namespace) -> tuple[list[str], dict[str, Any], list[dict
             {
                 "a": args.a,
                 "b": args.b,
-                "distance": score,
-                "coverage": coverage,
-                "comparability": why,
+                "distance": comparison.distance,
+                "coverage": comparison.coverage,
+                "comparability": comparison.comparability,
             }
         )
-        return [str(score)], record, [record]
+        return [str(comparison.distance)], record, [record]
     if args.command == "normalize":
         normalized = merkmal.normalize(args.grapheme)
         record = {"input": args.grapheme, "normalized": normalized}
@@ -207,8 +207,6 @@ def _run(args: argparse.Namespace) -> tuple[list[str], dict[str, Any], list[dict
             payload, digest = merkmal.system_fingerprint(system=system)
             record = {"system": system, "sha256": digest, "payload": payload}
         else:
-            if not merkmal._native.weight_preset_valid(args.node_weights):
-                raise ValueError(f"unknown weight preset: {args.node_weights}")
             payload, digest = merkmal.operation_fingerprint(
                 system=system, node_weights=args.node_weights
             )

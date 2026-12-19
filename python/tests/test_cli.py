@@ -45,8 +45,9 @@ def test_cli_reports_user_mistakes_without_a_traceback(
     assert captured.out == ""
     assert captured.err.startswith("error: ")
     assert expected in captured.err
-    # KeyError renders its argument with repr(); the message is for a person.
-    assert "'" not in captured.err
+    # KeyError renders its argument with repr(), which would wrap the message,
+    # quotes around the offending input included, in double quotes.
+    assert '"' not in captured.err and not captured.err.startswith("error: '")
 
 
 def test_cli_machine_modes_are_a_stable_contract(capsys: pytest.CaptureFixture[str]) -> None:

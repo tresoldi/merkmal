@@ -96,7 +96,7 @@ def test_registry_and_module_share_one_implementation() -> None:
     assert registry.get_features("p") == merkmal.get_features("p")
     assert registry.is_segment("a") == merkmal.is_segment("a")
     assert registry.inventory() == merkmal.inventory()
-    assert "p" in merkmal.inventory("descriptive")
+    assert "p" in merkmal.inventory(system="descriptive")
     assert registry.distance("p", "b") == merkmal.distance("p", "b")
     assert registry.list_systems() == merkmal.list_systems()
     assert registry.system_segment_ipa("tʃa") == merkmal.system_segment_ipa("tʃa")
@@ -139,10 +139,10 @@ def test_registry_methods_and_abstract_segments_work_with_runtime_models() -> No
     registry.add_model_text(model_text)
     assert registry.inventory(system="toy") == ["p", "b", "m"]
     diag = registry.diagnose("q", system="toy")
-    assert not diag["ok"] and diag["offending"] == "q"
+    assert not diag.ok and diag.offending == "q"
     cmp = registry.distance_with_coverage("p", "b", system="toy")
-    assert cmp.score > 0.0 and 0.0 < cmp.coverage <= 1.0 and cmp.comparability == "ok"
-    assert registry.compatibility_dissimilarity("p", "b", system="toy") == cmp
+    assert cmp.distance > 0.0 and 0.0 < cmp.coverage <= 1.0 and cmp.comparability == "ok"
+    assert not hasattr(registry, "compatibility_dissimilarity")
     labels = registry.vector_labels(system="toy")
     vec_p = registry.feature_vector("p", system="toy")
     assert len(labels) == len(vec_p)

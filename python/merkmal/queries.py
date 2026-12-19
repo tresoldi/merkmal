@@ -44,27 +44,24 @@ def matching(
 ) -> list[str]:
     """The graphemes of the system's table that match a set of feature values.
 
-    ``query`` is bundle text (``"vocoid=-;voice=-;continuant=+"``) or a
-    mapping of columns to cells. Columns left out are ``*`` (unknown, and may
-    not apply), so a grapheme matches when its values agree with every column
-    given; with ``exact=True`` they are ``0`` instead, so a grapheme matches
-    only when no other column applies to it. Graphemes come in the order of
-    the system's table; placeholder rows (such as ``Ø``) and tones are left
-    out.
+    ``query`` is bundle text (``"vocoid=-;voice=-;continuant=+"``; blanks
+    around names, cells, ``=`` and ``;`` are ignored) or a mapping of columns
+    to cells. Columns left out are ``*`` (unknown, and may not apply), so a
+    grapheme matches when its values agree with every column given; with
+    ``exact=True`` they are ``0`` instead, so a grapheme matches only when no
+    other column applies to it. Graphemes come in the order of the system's
+    table; placeholder rows (such as ``Ø``) and tones are left out. An unknown
+    column raises ``ValueError``, and a cell that does not parse or a column
+    given twice ``ParseError``, naming it.
 
     >>> import merkmal
     >>> found = merkmal.matching({"vocoid": "-", "voice": "-", "continuant": "+"})
     >>> all(g in found for g in ["f", "s", "x"]), "p" in found
     (True, False)
     """
-    from . import DEFAULT_SYSTEM, ParseError, _bundle_parse_failure
-
-    text = _query_text(query)
-    name = system or DEFAULT_SYSTEM
-    try:
-        return _native.matching(text, system=name, exact=exact, registry=_handle(registry))
-    except ParseError as err:
-        raise ParseError(_bundle_parse_failure(text, name, _handle(registry)) or str(err)) from err
+    return _native.matching(
+        _query_text(query), system=system, exact=exact, registry=_handle(registry)
+    )
 
 
 def shared_features(

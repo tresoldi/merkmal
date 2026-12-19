@@ -1,4 +1,8 @@
-"""Type stubs for the compiled C extension ``merkmal._native``."""
+"""Type stubs for the compiled C extension ``merkmal._native``.
+
+A private module: the public functions in ``merkmal`` wrap these, keep
+options keyword-only and hide the ``registry`` capsule.
+"""
 
 from __future__ import annotations
 
@@ -60,13 +64,6 @@ def distance_matrix(
     unknown: str | None = None,
     inapplicable: str | None = None,
 ) -> list[list[float]]: ...
-def distance_with_coverage(
-    a: str,
-    b: str,
-    system: str | None = None,
-    node_weights: str | None = None,
-    registry: Any | None = None,
-) -> tuple[float, float, str]: ...
 def compare(
     a: str,
     b: str,
@@ -76,6 +73,7 @@ def compare(
     registry: Any | None = None,
     unknown: str | None = None,
     inapplicable: str | None = None,
+    context: str = "compare",
 ) -> tuple[float, float, float, int, int, int, int, float, float, str, bool]: ...
 def feature_vector(
     grapheme: str,
@@ -107,7 +105,7 @@ def system_fingerprint(
     system: str | None = None,
     registry: Any | None = None,
 ) -> tuple[str, str]: ...
-def weight_preset_valid(node_weights: str | None) -> bool: ...
+def weight_presets() -> list[str]: ...
 def bundle_columns(
     system: str | None = None,
     registry: Any | None = None,
