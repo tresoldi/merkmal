@@ -8,6 +8,7 @@ authors:
   - family-names: Tresoldi
     given-names: Tiago
     affiliation: Uppsala University
+    email: tiago.tresoldi@lingfil.uu.se
 version: 1.0.0
 date-released: "2026-12-19"
 repository-code: "https://github.com/tresoldi/merkmal"

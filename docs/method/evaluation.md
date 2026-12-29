@@ -77,7 +77,13 @@ The tuned gap costs are specific to each scorer, because the distributions of
 distances differ between systems. Several of the library's choices were made
 while looking at this benchmark (the default system, the cross-tier cost, the
 vowel/consonant dimension of `distinctive`), so it is not an independent test
-of them.
+of them. Note also that the committed baseline here sweeps gap costs on a
+0.10-step grid (`0.20..1.00`), whereas finer evaluation grids (such as the
+0.05-step grid `0.05..2.00` used in the accompanying manuscript) select
+slightly different gap thresholds for individual scorers (for example, `0.35`
+vs. `0.30` for SCA) and therefore shift pooled column accuracy and CogCore
+AUC point estimates by a few hundredths of a point without any change to
+merkmal's underlying distances.
 
 **Reproduction.** `bench/bench_alignment.py --bdpa <BDPA checkout> [--record]`.
 The benchmark requires a local BDPA checkout and is therefore not run in CI.
